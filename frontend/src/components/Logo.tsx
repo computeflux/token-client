@@ -1,0 +1,28 @@
+import type React from "react";
+
+interface LogoProps {
+  className?: string;
+}
+
+const Logo: React.FC<LogoProps> = ({ className }) => (
+  <svg
+    viewBox="0 0 1024 1024"
+    className={className}
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <path
+      d="M122.82 122.82m1 0l326.74 0q1 0 1 1l0 326.74q0 1-1 1l-326.74 0q-1 0-1-1l0-326.74q0-1 1-1Z"
+      className="fill-primary"
+    />
+    <path
+      d="M572.43 572.43m1 0l326.74 0q1 0 1 1l0 326.74q0 1-1 1l-326.74 0q-1 0-1-1l0-326.74q0-1 1-1Z"
+      className="fill-primary"
+    />
+    <path
+      d="M506.69 779.16H374.87a130.18 130.18 0 0 1-130-130V517.32h65.75v131.81a64.35 64.35 0 0 0 64.28 64.28h131.79zM779.16 506.68h-65.75V374.87a64.35 64.35 0 0 0-64.28-64.28H517.31v-65.75h131.82a130.18 130.18 0 0 1 130 130z"
+      className="fill-foreground"
+    />
+  </svg>
+);
+
+export default Logo;
