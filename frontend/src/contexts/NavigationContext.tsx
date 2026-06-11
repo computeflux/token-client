@@ -1,17 +1,21 @@
 import type React from "react";
 import { createContext, useContext, useState } from "react";
 
-type Page = "welcome" | "claude" | "chatgpt" | "ollama";
+type Page = "models" | "claude" | "chatgpt" | "ollama";
 
 interface NavigationContextType {
   currentPage: Page;
   setCurrentPage: (page: Page) => void;
 }
 
-const NavigationContext = createContext<NavigationContextType | undefined>(undefined);
+const NavigationContext = createContext<NavigationContextType | undefined>(
+  undefined,
+);
 
-export const NavigationProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [currentPage, setCurrentPage] = useState<Page>("welcome");
+export const NavigationProvider: React.FC<{ children: React.ReactNode }> = ({
+  children,
+}) => {
+  const [currentPage, setCurrentPage] = useState<Page>("models");
 
   return (
     <NavigationContext.Provider value={{ currentPage, setCurrentPage }}>

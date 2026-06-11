@@ -24,10 +24,22 @@ declare global {
             loggedIn: boolean;
             accessToken?: string;
             refreshToken?: string;
-            userInfo?: string;
+            user?: {
+              username: string;
+              address: string;
+              logo: string;
+              walletAddress: string;
+            } | null;
             loginUrl?: string;
             port: number;
           }>;
+          GetModels(): Promise<any[]>;
+          GetUserInfo(): Promise<{
+            username: string;
+            address: string;
+            logo: string;
+            walletAddress: string;
+          } | null>;
           GetRelayStatus(): Promise<{ running: boolean; port: number }>;
           ListKeys(provider: string): Promise<any[]>;
           ListModels(): Promise<any[]>;
@@ -35,13 +47,11 @@ declare global {
           SetRelayPort(
             port: number,
           ): Promise<{ running: boolean; port: number }>;
-          StartLogin(
-            authUrl: string,
-          ): Promise<{
+          StartLogin(authUrl: string): Promise<{
             loggedIn: boolean;
             accessToken?: string;
             refreshToken?: string;
-            userInfo?: string;
+            user?: any;
             loginUrl?: string;
             port: number;
           }>;

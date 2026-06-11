@@ -22,8 +22,16 @@ export function GetAuthStatus() {
   return window['go']['main']['App']['GetAuthStatus']();
 }
 
+export function GetModels() {
+  return window['go']['main']['App']['GetModels']();
+}
+
 export function GetRelayStatus() {
   return window['go']['main']['App']['GetRelayStatus']();
+}
+
+export function GetUserInfo() {
+  return window['go']['main']['App']['GetUserInfo']();
 }
 
 export function ListKeys(arg1) {

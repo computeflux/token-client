@@ -12,7 +12,11 @@ export function DeleteModel(arg1:string):Promise<string>;
 
 export function GetAuthStatus():Promise<main.AuthStatus>;
 
+export function GetModels():Promise<Array<main.ModelInfo>>;
+
 export function GetRelayStatus():Promise<main.RelayStatus>;
+
+export function GetUserInfo():Promise<main.UserInfo>;
 
 export function ListKeys(arg1:string):Promise<Array<main.APIKeyInfo>>;
 

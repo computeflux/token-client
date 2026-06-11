@@ -1,7 +1,7 @@
 import { useNavigation } from "@/contexts/NavigationContext";
 import ApiKeysPage from "@/pages/ApiKeys";
+import ModelsSection from "@/pages/ModelsSection";
 import OllamaPage from "@/pages/Ollama";
-import WelcomePage from "@/pages/Welcome";
 import type React from "react";
 
 const PageRouter: React.FC = () => {
@@ -14,9 +14,9 @@ const PageRouter: React.FC = () => {
       return <ApiKeysPage provider="openai" title="ChatGPT" />;
     case "ollama":
       return <OllamaPage />;
-    case "welcome":
+    case "models":
     default:
-      return <WelcomePage />;
+      return <ModelsSection />;
   }
 };
 

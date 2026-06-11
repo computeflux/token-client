@@ -1,8 +1,14 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { useNavigation } from "@/contexts/NavigationContext";
-import { MessageSquare, Zap, Box } from "lucide-react";
+import { MessageSquare, Zap, Box, Cpu } from "lucide-react";
 
 const quickLinks = [
+  {
+    id: "models" as const,
+    label: "Models",
+    desc: "AI Models · Pricing · Context",
+    icon: Cpu,
+  },
   {
     id: "claude" as const,
     label: "Claude",

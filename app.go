@@ -12,9 +12,10 @@ type App struct {
 
 	// auth
 	authServer   *AuthServer
+	authState    string
 	accessToken  string
 	refreshToken string
-	user         *userInfo
+	user         *UserInfo
 	mu           sync.Mutex
 }
 
@@ -55,6 +56,7 @@ func NewApp() *App {
 
 func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
+	a.loadAuth()
 	go a.startTray()
 }
 

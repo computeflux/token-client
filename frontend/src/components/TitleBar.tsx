@@ -1,12 +1,21 @@
-import { LogIn, LogOut, Loader2, Minus, X } from "lucide-react";
+import {
+  LogIn,
+  LogOut,
+  Loader2,
+  Minus,
+  X,
+  User,
+  ChevronDown,
+} from "lucide-react";
 import type React from "react";
+import { useState, useRef, useEffect } from "react";
 import { WindowMinimise, WindowHide } from "../../wailsjs/runtime/runtime";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigation } from "@/contexts/NavigationContext";
 import { toast } from "sonner";
 
 const pageTitles: Record<string, string> = {
-  welcome: "Token Client",
+  models: "Models",
   claude: "Claude - API Keys",
   chatgpt: "ChatGPT - API Keys",
   ollama: "Ollama - Models",
@@ -15,11 +24,25 @@ const pageTitles: Record<string, string> = {
 const TitleBar: React.FC = () => {
   const { currentPage } = useNavigation();
   const title = pageTitles[currentPage] || "Token Client";
-  const { loggedIn, loading, startLogin, logout } = useAuth();
+  const { loggedIn, user, loading, startLogin, logout } = useAuth();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    if (menuOpen) {
+      document.addEventListener("mousedown", handler);
+    }
+    return () => document.removeEventListener("mousedown", handler);
+  }, [menuOpen]);
 
   const handleLogin = async () => {
     try {
-      await startLogin("https://test.computeflux.ai/login");
+      await startLogin("http://192.168.110.205:5174/login");
       toast.info("已打开浏览器登录页面");
     } catch (err) {
       toast.error("打开登录页面失败: " + String(err));
@@ -27,6 +50,7 @@ const TitleBar: React.FC = () => {
   };
 
   const handleLogout = async () => {
+    setMenuOpen(false);
     try {
       await logout();
       toast.success("已登出");
@@ -45,20 +69,56 @@ const TitleBar: React.FC = () => {
         className="flex items-center h-full gap-1"
         style={{ "--wails-draggable": "no-drag" } as React.CSSProperties}
       >
-        {/* Auth */}
-        {loggedIn ? (
-          <button
-            onClick={handleLogout}
-            disabled={loading}
-            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors disabled:opacity-50"
-          >
-            {loading ? (
-              <Loader2 size={12} className="animate-spin" />
-            ) : (
-              <LogOut size={12} />
+        {loggedIn && user ? (
+          <div className="relative" ref={menuRef}>
+            <button
+              onClick={() => setMenuOpen(!menuOpen)}
+              className="inline-flex items-center gap-1.5 px-2 py-1 text-xs rounded-md text-muted-foreground hover:bg-accent transition-colors"
+            >
+              {user.logo ? (
+                <img
+                  src={user.logo}
+                  alt="logo"
+                  className="w-5 h-5 rounded-full object-cover"
+                />
+              ) : (
+                <span className="w-5 h-5 rounded-full bg-primary/10 flex items-center justify-center">
+                  <User size={10} className="text-primary" />
+                </span>
+              )}
+              <span className="max-w-[80px] truncate">
+                {user.username || "用户"}
+              </span>
+              <ChevronDown size={10} className={menuOpen ? "rotate-180" : ""} />
+            </button>
+
+            {menuOpen && (
+              <div className="absolute right-0 top-full mt-1 w-48 bg-popover border border-border rounded-md shadow-lg z-50">
+                <div className="px-3 py-2 border-b border-border">
+                  <p className="text-sm font-medium text-foreground truncate">
+                    {user.username || "用户"}
+                  </p>
+                  {user.address && (
+                    <p className="text-xs text-muted-foreground truncate">
+                      {user.address}
+                    </p>
+                  )}
+                </div>
+                <button
+                  onClick={handleLogout}
+                  disabled={loading}
+                  className="w-full flex items-center gap-1.5 px-3 py-2 text-xs text-destructive hover:bg-destructive/10 transition-colors disabled:opacity-50"
+                >
+                  {loading ? (
+                    <Loader2 size={12} className="animate-spin" />
+                  ) : (
+                    <LogOut size={12} />
+                  )}
+                  登出
+                </button>
+              </div>
             )}
-            登出
-          </button>
+          </div>
         ) : (
           <button
             onClick={handleLogin}
@@ -74,7 +134,6 @@ const TitleBar: React.FC = () => {
           </button>
         )}
 
-        {/* Separator */}
         <span className="w-px h-5 bg-border mx-1" />
 
         <button

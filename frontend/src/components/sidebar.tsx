@@ -1,6 +1,7 @@
 import { ModeToggle } from "@/components/mode-toggle";
 import { useNavigation } from "@/contexts/NavigationContext";
-import { ChevronLeft, Home, MessageSquare, Zap, Box } from "lucide-react";
+import { useModels } from "@/contexts/ModelsContext";
+import { ChevronLeft, Cpu, Loader2 } from "lucide-react";
 import type React from "react";
 import Logo from "@/components/Logo";
 import { cn } from "@/lib/utils";
@@ -12,22 +13,20 @@ interface SidebarProps {
 
 const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, toggleSidebar }) => {
   const { currentPage, setCurrentPage } = useNavigation();
+  const { models, loading, selectedModel, selectModel } = useModels();
 
-  const navItems = [
-    { id: "welcome" as const, icon: Home, label: "Home" },
-    { id: "claude" as const, icon: MessageSquare, label: "Claude" },
-    { id: "chatgpt" as const, icon: Zap, label: "ChatGPT" },
-    { id: "ollama" as const, icon: Box, label: "Ollama" },
-  ];
+  const handleModelClick = (model: (typeof models)[number]) => {
+    selectModel(model);
+    setCurrentPage("models");
+  };
 
   return (
     <aside
       className={cn(
         "bg-background text-foreground flex flex-col border-r border-border transition-all duration-300 ease-in-out flex-shrink-0",
-        isCollapsed ? "w-16" : "w-52",
+        isCollapsed ? "w-16" : "w-56",
       )}
     >
-      {/* Brand — draggable */}
       <div
         className="flex items-center gap-2 p-3 border-b border-border h-[52px]"
         style={{ "--wails-draggable": "drag" } as React.CSSProperties}
@@ -39,44 +38,137 @@ const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, toggleSidebar }) => {
             isCollapsed && "opacity-0",
           )}
         >
-          &nbsp;TOKEN<span className="text-primary"> PROXY</span>
+          &nbsp;TOKEN<span className="text-muted-foreground"> PROXY</span>
         </span>
       </div>
-      {/* Nav */}
-      <nav className="flex-1 p-2.5 space-y-1.5">
-        {navItems.map(({ id, icon: Icon, label }) => (
+
+      <nav className="flex-1 flex flex-col overflow-hidden">
+        {/* Models header */}
+        <div className="p-2.5 pb-0">
           <button
             type="button"
-            key={id}
-            onClick={() => setCurrentPage(id)}
+            onClick={() => {
+              selectModel(null);
+              setCurrentPage("models");
+            }}
             style={{ "--wails-draggable": "no-drag" } as React.CSSProperties}
             className={cn(
-              "w-full flex items-center gap-2.5 p-2.5 rounded-lg text-sm font-medium transition-all duration-200",
-              currentPage === id
-                ? "bg-primary text-primary-foreground shadow-md"
-                : "text-muted-foreground hover:bg-accent hover:text-accent-foreground",
-              isCollapsed && "justify-center",
+              "w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-sm font-medium transition-colors",
+              currentPage === "models" && !selectedModel
+                ? "bg-accent text-foreground"
+                : currentPage === "models" && selectedModel
+                  ? "bg-accent/30 text-muted-foreground"
+                  : "text-muted-foreground/60 hover:bg-accent/30 hover:text-muted-foreground",
+              isCollapsed && "justify-center px-2",
             )}
           >
-            <Icon size={18} />
-            <span
-              className={cn(
-                "transition-opacity",
-                isCollapsed && "opacity-0 hidden",
-              )}
-            >
-              {label}
+            <Cpu size={16} />
+            <span className={cn(isCollapsed && "opacity-0 hidden")}>
+              Models
             </span>
           </button>
-        ))}
+        </div>
+
+        {/* Tree */}
+        <div className="flex-1 overflow-y-auto pb-2.5">
+          {loading ? (
+            <div className="flex justify-center py-8">
+              <Loader2
+                size={14}
+                className="animate-spin text-muted-foreground"
+              />
+            </div>
+          ) : isCollapsed ? (
+            <div className="space-y-0">
+              {models.map((model) => (
+                <button
+                  type="button"
+                  key={model.id}
+                  onClick={() => handleModelClick(model)}
+                  style={
+                    { "--wails-draggable": "no-drag" } as React.CSSProperties
+                  }
+                  className={cn(
+                    "w-full flex items-center justify-center px-2 py-1.5 rounded-md text-sm",
+                    selectedModel?.id === model.id
+                      ? "bg-accent text-foreground"
+                      : "text-muted-foreground/70 hover:text-foreground hover:bg-accent/50",
+                  )}
+                >
+                  <Cpu size={14} />
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className="ml-[23px] border-l border-border">
+              <div className="space-y-0 relative">
+                {models.map((model, i) => {
+                  const isLast = i === models.length - 1;
+                  return (
+                    <div key={model.id} className="relative">
+                      {/* Vertical line cap for last item */}
+                      {isLast && (
+                        <span className="absolute left-[-1px] top-1/2 bottom-0 w-px bg-background" />
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => handleModelClick(model)}
+                        style={
+                          {
+                            "--wails-draggable": "no-drag",
+                          } as React.CSSProperties
+                        }
+                        className={cn(
+                          "w-full flex items-center gap-2 pl-4 pr-2.5 py-4 text-sm transition-all duration-100 text-left",
+                          selectedModel?.id === model.id
+                            ? "text-foreground font-medium"
+                            : "text-foreground/70 hover:text-foreground",
+                        )}
+                        title={model.displayName || model.name}
+                      >
+                        {/* Horizontal line */}
+                        <span className="flex items-center shrink-0 -ml-4 -m-2">
+                          <span className="w-2.5 h-px bg-border" />
+                        </span>
+                        {/* Dot */}
+                        <span
+                          className={cn(
+                            "w-[7px] h-[7px] rounded-full shrink-0",
+                            model.isActive
+                              ? "bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.5)]"
+                              : "bg-foreground/20",
+                          )}
+                        />
+                        <span className="truncate flex-1 -translate-y-[2px]">
+                          {model.providerName ? (
+                            <>
+                              <span className="text-current/40 font-normal">
+                                {model.providerName}
+                              </span>
+                              <span className="text-current/15 mx-0.5">/</span>
+                            </>
+                          ) : null}
+                          {model.displayName.charAt(0).toUpperCase() +
+                            model.displayName.slice(1)}
+                        </span>
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
       </nav>
 
-      {/* Footer: Collapse & Mode Toggle */}
-      <div className="p-2 border-t border-border flex items-center justify-between">
+      <div className="p-2 border-t border-border flex items-center justify-between shrink-0">
         <button
           onClick={toggleSidebar}
           style={{ "--wails-draggable": "no-drag" } as React.CSSProperties}
-          className={`p-2 ${cn(isCollapsed && "m-auto")} rounded-lg hover:bg-accent`}
+          className={cn(
+            "p-2 rounded-lg hover:bg-accent",
+            isCollapsed && "m-auto",
+          )}
         >
           <ChevronLeft
             size={18}

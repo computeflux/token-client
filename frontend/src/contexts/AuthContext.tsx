@@ -9,10 +9,18 @@ import React, {
 
 // ── Types ───────────────────────────────────────────────────
 
+export interface UserInfo {
+  username: string;
+  address: string;
+  logo: string;
+  walletAddress: string;
+}
+
 interface AuthState {
   loggedIn: boolean;
   accessToken: string;
   refreshToken: string;
+  user: UserInfo | null;
   loginUrl: string;
   port: number;
   loading: boolean;
@@ -29,6 +37,7 @@ const defaultAuthState: AuthState = {
   loggedIn: false,
   accessToken: "",
   refreshToken: "",
+  user: null,
   loginUrl: "",
   port: 0,
   loading: false,
@@ -56,15 +65,16 @@ interface AuthProviderProps {
 export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [state, setState] = useState<AuthState>(defaultAuthState);
 
-  // Get current auth status from Go backend
   const getAuthStatus = useCallback(async () => {
     try {
       const status = await window.go.main.App.GetAuthStatus();
       setState((prev) => ({
         ...prev,
         loggedIn: status.loggedIn,
-        accessToken: status.accessToken || "",
-        refreshToken: status.refreshToken || "",
+        // 不覆盖真实 token（GetAuthStatus 返回的是脱敏 token）
+        accessToken: prev.accessToken || status.accessToken || "",
+        refreshToken: prev.refreshToken || status.refreshToken || "",
+        user: status.user || null,
         loading: false,
         error: null,
       }));
@@ -73,7 +83,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
   }, []);
 
-  // Start web login flow
   const startLogin = useCallback(async (authUrl?: string) => {
     setState((prev) => ({ ...prev, loading: true, error: null }));
     try {
@@ -93,7 +102,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
   }, []);
 
-  // Logout
   const logout = useCallback(async () => {
     setState((prev) => ({ ...prev, loading: true }));
     try {
@@ -107,27 +115,26 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
   // Listen for auth events from Go backend
   useEffect(() => {
-    // Listen for login event
     const loginHandler = (data: {
       accessToken: string;
       refreshToken: string;
+      user: UserInfo;
     }) => {
       setState((prev) => ({
         ...prev,
         loggedIn: true,
         accessToken: data.accessToken || "",
         refreshToken: data.refreshToken || "",
+        user: data.user || null,
         loading: false,
         error: null,
       }));
     };
 
-    // Listen for logout event
     const logoutHandler = () => {
       setState({ ...defaultAuthState, loading: false });
     };
 
-    // Subscribe to events (EventsOn returns an unsubscribe function)
     let cancelLogin: () => void = () => {};
     let cancelLogout: () => void = () => {};
 
@@ -138,7 +145,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       console.error("Failed to subscribe to auth events:", err);
     }
 
-    // Check initial auth status
     getAuthStatus();
 
     return () => {
