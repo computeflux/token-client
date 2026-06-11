@@ -22,6 +22,28 @@ export namespace main {
 	        this.isPaused = source["isPaused"];
 	    }
 	}
+	export class AuthStatus {
+	    loggedIn: boolean;
+	    accessToken?: string;
+	    refreshToken?: string;
+	    userInfo?: string;
+	    loginUrl?: string;
+	    port: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new AuthStatus(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.loggedIn = source["loggedIn"];
+	        this.accessToken = source["accessToken"];
+	        this.refreshToken = source["refreshToken"];
+	        this.userInfo = source["userInfo"];
+	        this.loginUrl = source["loginUrl"];
+	        this.port = source["port"];
+	    }
+	}
 	export class OllamaModelInfo {
 	    name: string;
 	    port: number;

@@ -10,15 +10,23 @@ export function DeleteKey(arg1:number):Promise<string>;
 
 export function DeleteModel(arg1:string):Promise<string>;
 
+export function GetAuthStatus():Promise<main.AuthStatus>;
+
 export function GetRelayStatus():Promise<main.RelayStatus>;
 
 export function ListKeys(arg1:string):Promise<Array<main.APIKeyInfo>>;
 
 export function ListModels():Promise<Array<main.OllamaModelInfo>>;
 
+export function Logout():Promise<string>;
+
 export function SetRelayPort(arg1:number):Promise<main.RelayStatus>;
 
+export function StartLogin(arg1:string):Promise<main.AuthStatus>;
+
 export function StartModel(arg1:string):Promise<main.OllamaModelInfo>;
+
+export function StopAuthServer():Promise<void>;
 
 export function StopModel(arg1:string):Promise<main.OllamaModelInfo>;
 

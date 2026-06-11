@@ -4,3 +4,67 @@ declare module "*.svg" {
   const src: string;
   export default src;
 }
+
+// Wails runtime types
+declare global {
+  interface Window {
+    go: {
+      main: {
+        App: {
+          AddKey(
+            label: string,
+            key: string,
+            provider: string,
+            quota: number,
+          ): Promise<any>;
+          CreateModel(name: string, port: number): Promise<any>;
+          DeleteKey(id: number): Promise<string>;
+          DeleteModel(name: string): Promise<string>;
+          GetAuthStatus(): Promise<{
+            loggedIn: boolean;
+            accessToken?: string;
+            refreshToken?: string;
+            userInfo?: string;
+            loginUrl?: string;
+            port: number;
+          }>;
+          GetRelayStatus(): Promise<{ running: boolean; port: number }>;
+          ListKeys(provider: string): Promise<any[]>;
+          ListModels(): Promise<any[]>;
+          Logout(): Promise<string>;
+          SetRelayPort(
+            port: number,
+          ): Promise<{ running: boolean; port: number }>;
+          StartLogin(
+            authUrl: string,
+          ): Promise<{
+            loggedIn: boolean;
+            accessToken?: string;
+            refreshToken?: string;
+            userInfo?: string;
+            loginUrl?: string;
+            port: number;
+          }>;
+          StartModel(name: string): Promise<any>;
+          StopAuthServer(): Promise<void>;
+          StopModel(name: string): Promise<any>;
+          TogglePauseKey(id: number): Promise<any>;
+          ToggleRelay(): Promise<{ running: boolean; port: number }>;
+        };
+      };
+    };
+    runtime: {
+      EventsOn(eventName: string, callback: (...data: any) => void): () => void;
+      EventsOff(eventName: string): void;
+      EventsEmit(eventName: string, ...data: any): void;
+      BrowserOpenURL(url: string): void;
+      WindowShow(): void;
+      WindowHide(): void;
+      Quit(): void;
+      LogPrint(message: string): void;
+      LogError(message: string): void;
+    };
+  }
+}
+
+export {};

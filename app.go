@@ -3,11 +3,19 @@ package main
 import (
 	"context"
 	"fmt"
+	"sync"
 )
 
 type App struct {
 	ctx   context.Context
 	relay *RelayServer
+
+	// auth
+	authServer   *AuthServer
+	accessToken  string
+	refreshToken string
+	user         *userInfo
+	mu           sync.Mutex
 }
 
 type RelayServer struct {

@@ -18,6 +18,10 @@ export function DeleteModel(arg1) {
   return window['go']['main']['App']['DeleteModel'](arg1);
 }
 
+export function GetAuthStatus() {
+  return window['go']['main']['App']['GetAuthStatus']();
+}
+
 export function GetRelayStatus() {
   return window['go']['main']['App']['GetRelayStatus']();
 }
@@ -30,12 +34,24 @@ export function ListModels() {
   return window['go']['main']['App']['ListModels']();
 }
 
+export function Logout() {
+  return window['go']['main']['App']['Logout']();
+}
+
 export function SetRelayPort(arg1) {
   return window['go']['main']['App']['SetRelayPort'](arg1);
 }
 
+export function StartLogin(arg1) {
+  return window['go']['main']['App']['StartLogin'](arg1);
+}
+
 export function StartModel(arg1) {
   return window['go']['main']['App']['StartModel'](arg1);
+}
+
+export function StopAuthServer() {
+  return window['go']['main']['App']['StopAuthServer']();
 }
 
 export function StopModel(arg1) {
