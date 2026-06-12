@@ -1,0 +1,413 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"log"
+	"net"
+	"net/http"
+	"strings"
+	"sync"
+	"time"
+
+	localtunnel "github.com/computeflux/tee-provider/pkg/services/local_tunnel"
+	"github.com/libp2p/go-yamux/v5"
+)
+
+// GatewayClient 管理与 TEE-Node 网关的连接
+type GatewayClient struct {
+	mu            sync.Mutex
+	session       *yamux.Session
+	conn          net.Conn
+	addr          string
+	apiKey        string
+	baseURL       string
+	models        map[string]string // modelName -> localURL
+	reconnecting  bool
+	tokenProvider func() string // 获取登录 token
+}
+
+var gatewayClient = &GatewayClient{
+	addr:    "localhost:19000",
+	apiKey:  "",
+	baseURL: "",
+	models:  make(map[string]string),
+}
+
+// ── Connect ─────────────────────────────────────────────────
+
+func (gc *GatewayClient) Connect() error {
+	gc.mu.Lock()
+	defer gc.mu.Unlock()
+
+	if gc.conn != nil {
+		gc.conn.Close()
+	}
+
+	dialer := net.Dialer{Timeout: 10 * time.Second}
+	conn, err := dialer.Dial("tcp", gc.addr)
+	if err != nil {
+		return fmt.Errorf("gateway dial: %w", err)
+	}
+
+	// 构建握手
+	modelIDs := make([]string, 0, len(gc.models))
+	for name := range gc.models {
+		modelIDs = append(modelIDs, name)
+	}
+
+	// 获取 API Key（来自登录 token）
+	apiKey := gc.apiKey
+	if apiKey == "" {
+		apiKey = gc.getLoginToken()
+	}
+
+	hs := localtunnel.Handshake{
+		Version:   localtunnel.ProtocolVersion,
+		APIKey:    apiKey,
+		BaseURL:   gc.baseURL,
+		Models:    modelIDs,
+		ModelURLs: gc.models,
+	}
+
+	if err := localtunnel.WriteHandshake(conn, hs); err != nil {
+		conn.Close()
+		return fmt.Errorf("send handshake: %w", err)
+	}
+
+	// 创建 yamux client session
+	config := yamux.DefaultConfig()
+	config.KeepAliveInterval = 10 * time.Second
+	config.ConnectionWriteTimeout = 5 * time.Second
+	config.MaxStreamWindowSize = 1024 * 1024
+	config.AcceptBacklog = 256
+
+	session, err := yamux.Client(conn, config, nil)
+	if err != nil {
+		conn.Close()
+		return fmt.Errorf("yamux client: %w", err)
+	}
+
+	gc.conn = conn
+	gc.session = session
+	gc.reconnecting = false
+
+	log.Printf("[GATEWAY] connected to %s, registered %d models", gc.addr, len(modelIDs))
+
+	// 启动 stream 处理循环
+	go gc.acceptStreams()
+
+	return nil
+}
+
+// acceptStreams 接受 yamux stream 并转发到本地模型
+func (gc *GatewayClient) acceptStreams() {
+	for {
+		gc.mu.Lock()
+		session := gc.session
+		gc.mu.Unlock()
+
+		if session == nil {
+			return
+		}
+
+		stream, err := session.AcceptStream()
+		if err != nil {
+			log.Printf("[GATEWAY] accept stream error: %v", err)
+			gc.Disconnect()
+			go gc.reconnect()
+			return
+		}
+
+		go gc.handleStream(stream)
+	}
+}
+
+// handleStream 处理单个 yamux stream — 完整的请求转发
+func (gc *GatewayClient) handleStream(stream net.Conn) {
+	defer stream.Close()
+
+	// 读取请求帧
+	ft, payload, err := localtunnel.ReadTypedFrame(stream)
+	if err != nil {
+		log.Printf("[GATEWAY] read frame error: %v", err)
+		return
+	}
+
+	if ft != localtunnel.FrameTypeRequest {
+		log.Printf("[GATEWAY] unexpected frame type: %d", ft)
+		return
+	}
+
+	var req localtunnel.RequestFrame
+	if err := json.Unmarshal(payload, &req); err != nil {
+		log.Printf("[GATEWAY] unmarshal request error: %v", err)
+		return
+	}
+
+	// 转发到本地模型
+	gc.forwardRequest(stream, req)
+}
+
+// forwardRequest 将请求转发到本地模型服务
+func (gc *GatewayClient) forwardRequest(stream net.Conn, req localtunnel.RequestFrame) {
+	modelName := req.ModelID
+	path := req.Path
+	method := req.Method
+	if method == "" {
+		method = "POST"
+	}
+
+	// 查找模型对应的本地 URL
+	gc.mu.Lock()
+	localURL, ok := gc.models[modelName]
+	gc.mu.Unlock()
+
+	if !ok || localURL == "" {
+		log.Printf("[GATEWAY] no local URL for model %s", modelName)
+		localtunnel.WriteJSONFrame(stream, localtunnel.FrameTypeError, localtunnel.ErrorFrame{
+			Message: fmt.Sprintf("model %s not found", modelName),
+		})
+		return
+	}
+
+	// 构建 HTTP 请求
+	targetURL := strings.TrimRight(localURL, "/") + path
+	if !strings.HasPrefix(targetURL, "http") {
+		targetURL = "http://" + targetURL
+	}
+
+	var bodyReader io.Reader
+	if len(req.Body) > 0 {
+		// 注入 stream_options
+		body := injectStreamOptions(req.Body)
+		bodyReader = bytes.NewReader(body)
+	}
+
+	httpReq, err := http.NewRequest(method, targetURL, bodyReader)
+	if err != nil {
+		log.Printf("[GATEWAY] create request error: %v", err)
+		localtunnel.WriteJSONFrame(stream, localtunnel.FrameTypeError, localtunnel.ErrorFrame{
+			Message: err.Error(),
+		})
+		return
+	}
+
+	// 复制请求头
+	for k, v := range req.Headers {
+		httpReq.Header.Set(k, v)
+	}
+
+	log.Printf("[GATEWAY] %s %s → %s", method, path, targetURL)
+
+	client := &http.Client{Timeout: 120 * time.Second}
+	httpResp, err := client.Do(httpReq)
+	if err != nil {
+		log.Printf("[GATEWAY] request error: %v", err)
+		localtunnel.WriteJSONFrame(stream, localtunnel.FrameTypeError, localtunnel.ErrorFrame{
+			Message: err.Error(),
+		})
+		return
+	}
+	defer httpResp.Body.Close()
+
+	log.Printf("[GATEWAY] response: %d %s", httpResp.StatusCode, path)
+
+	// 发送响应头
+	headers := make(map[string]string)
+	for k := range httpResp.Header {
+		headers[k] = httpResp.Header.Get(k)
+	}
+	if err := localtunnel.WriteJSONFrame(stream, localtunnel.FrameTypeHeader, localtunnel.HeaderFrame{
+		Status:  httpResp.StatusCode,
+		Headers: headers,
+	}); err != nil {
+		log.Printf("[GATEWAY] write header error: %v", err)
+		return
+	}
+
+	// 流式发送响应体
+	buf := make([]byte, 32*1024)
+	total := 0
+	for {
+		n, err := httpResp.Body.Read(buf)
+		if n > 0 {
+			total += n
+			if err := localtunnel.WriteTypedFrame(stream, localtunnel.FrameTypeData, buf[:n]); err != nil {
+				log.Printf("[GATEWAY] write data error: %v", err)
+				return
+			}
+		}
+		if err != nil {
+			if err != io.EOF {
+				log.Printf("[GATEWAY] read body error: %v", err)
+			}
+			break
+		}
+	}
+
+	// 发送完成帧
+	localtunnel.WriteTypedFrame(stream, localtunnel.FrameTypeDone, nil)
+	log.Printf("[GATEWAY] done: %s %s (%d bytes)", method, path, total)
+}
+
+// ── Model Registration ──────────────────────────────────────
+
+// RegisterModel 向网关注册模型
+func (gc *GatewayClient) RegisterModel(modelName, localURL string) {
+	gc.mu.Lock()
+	gc.models[modelName] = localURL
+	conn := gc.conn
+	session := gc.session
+	gc.mu.Unlock()
+
+	if conn != nil && session != nil {
+		// 通过 yamux stream 发送增量注册
+		gc.sendModelControl(modelName, localURL, localtunnel.FrameTypeModelRegister)
+	} else {
+		go gc.reconnect()
+	}
+}
+
+// UnregisterModel 从网关注销模型
+func (gc *GatewayClient) UnregisterModel(modelName string) {
+	gc.mu.Lock()
+	delete(gc.models, modelName)
+	conn := gc.conn
+	session := gc.session
+	hasModels := len(gc.models) > 0
+	gc.mu.Unlock()
+
+	if conn != nil && session != nil {
+		gc.sendModelControl(modelName, "", localtunnel.FrameTypeModelUnregister)
+	}
+
+	if !hasModels {
+		gc.Disconnect()
+	}
+}
+
+// sendModelControl 通过 yamux stream 发送模型控制帧
+func (gc *GatewayClient) sendModelControl(modelName, baseURL string, ft localtunnel.FrameType) {
+	gc.mu.Lock()
+	session := gc.session
+	gc.mu.Unlock()
+
+	if session == nil {
+		return
+	}
+
+	stream, err := session.OpenStream(context.Background())
+	if err != nil {
+		log.Printf("[GATEWAY] open stream error: %v", err)
+		return
+	}
+	defer stream.Close()
+
+	control := localtunnel.ModelControlFrame{
+		ModelID: modelName,
+		BaseURL: baseURL,
+	}
+
+	if err := localtunnel.WriteJSONFrame(stream, ft, control); err != nil {
+		log.Printf("[GATEWAY] send model control error: %v", err)
+	}
+}
+
+// ── Disconnect / Reconnect ──────────────────────────────────
+
+func (gc *GatewayClient) Disconnect() {
+	gc.mu.Lock()
+	defer gc.mu.Unlock()
+
+	if gc.session != nil {
+		gc.session.Close()
+		gc.session = nil
+	}
+	if gc.conn != nil {
+		gc.conn.Close()
+		gc.conn = nil
+	}
+	log.Printf("[GATEWAY] disconnected")
+}
+
+func (gc *GatewayClient) reconnect() {
+	gc.reconnecting = true
+	defer func() { gc.reconnecting = false }()
+
+	backoff := 2 * time.Second
+	maxBackoff := 60 * time.Second
+
+	for {
+		gc.mu.Lock()
+		hasModels := len(gc.models) > 0
+		gc.mu.Unlock()
+		if !hasModels {
+			return
+		}
+
+		log.Printf("[GATEWAY] reconnecting in %v...", backoff)
+		time.Sleep(backoff)
+
+		err := gc.Connect()
+		if err == nil {
+			return
+		}
+		log.Printf("[GATEWAY] reconnect failed: %v", err)
+		backoff *= 2
+		if backoff > maxBackoff {
+			backoff = maxBackoff
+		}
+	}
+}
+
+// ── App methods ─────────────────────────────────────────────
+
+func (a *App) SetGatewayConfig(addr, apiKey string) {
+	gatewayClient.mu.Lock()
+	gatewayClient.addr = addr
+	gatewayClient.apiKey = apiKey
+	gatewayClient.mu.Unlock()
+
+	if len(gatewayClient.models) > 0 {
+		gatewayClient.Disconnect()
+		go gatewayClient.reconnect()
+	}
+}
+
+func (a *App) GetGatewayStatus() map[string]interface{} {
+	gatewayClient.mu.Lock()
+	defer gatewayClient.mu.Unlock()
+
+	connected := gatewayClient.conn != nil
+
+	return map[string]interface{}{
+		"connected":  connected,
+		"addr":       gatewayClient.addr,
+		"modelCount": len(gatewayClient.models),
+		"models":     gatewayClient.models,
+	}
+}
+
+// injectStreamOptions 在请求体是流式请求时注入 stream_options
+func injectStreamOptions(body []byte) []byte {
+	var m map[string]interface{}
+	if err := json.Unmarshal(body, &m); err != nil {
+		return body
+	}
+	if stream, ok := m["stream"]; ok {
+		if s, ok := stream.(bool); ok && s {
+			m["stream_options"] = map[string]interface{}{
+				"include_usage": true,
+			}
+		}
+	}
+	modified, err := json.Marshal(m)
+	if err != nil {
+		return body
+	}
+	return modified
+}

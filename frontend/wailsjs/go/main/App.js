@@ -6,6 +6,14 @@ export function AddKey(arg1, arg2, arg3, arg4) {
   return window['go']['main']['App']['AddKey'](arg1, arg2, arg3, arg4);
 }
 
+export function CheckAuth() {
+  return window['go']['main']['App']['CheckAuth']();
+}
+
+export function CheckModelBackend(arg1, arg2, arg3) {
+  return window['go']['main']['App']['CheckModelBackend'](arg1, arg2, arg3);
+}
+
 export function CreateModel(arg1, arg2) {
   return window['go']['main']['App']['CreateModel'](arg1, arg2);
 }
@@ -22,8 +30,24 @@ export function GetAuthStatus() {
   return window['go']['main']['App']['GetAuthStatus']();
 }
 
+export function GetGatewayStatus() {
+  return window['go']['main']['App']['GetGatewayStatus']();
+}
+
+export function GetLoginURL() {
+  return window['go']['main']['App']['GetLoginURL']();
+}
+
+export function GetModelBackendConfig(arg1) {
+  return window['go']['main']['App']['GetModelBackendConfig'](arg1);
+}
+
 export function GetModels() {
   return window['go']['main']['App']['GetModels']();
+}
+
+export function GetProxyStatus() {
+  return window['go']['main']['App']['GetProxyStatus']();
 }
 
 export function GetRelayStatus() {
@@ -32,6 +56,10 @@ export function GetRelayStatus() {
 
 export function GetUserInfo() {
   return window['go']['main']['App']['GetUserInfo']();
+}
+
+export function IsModelProxyRunning(arg1) {
+  return window['go']['main']['App']['IsModelProxyRunning'](arg1);
 }
 
 export function ListKeys(arg1) {
@@ -46,6 +74,14 @@ export function Logout() {
   return window['go']['main']['App']['Logout']();
 }
 
+export function SetGatewayConfig(arg1, arg2) {
+  return window['go']['main']['App']['SetGatewayConfig'](arg1, arg2);
+}
+
+export function SetModelBackend(arg1, arg2, arg3, arg4) {
+  return window['go']['main']['App']['SetModelBackend'](arg1, arg2, arg3, arg4);
+}
+
 export function SetRelayPort(arg1) {
   return window['go']['main']['App']['SetRelayPort'](arg1);
 }
@@ -58,12 +94,20 @@ export function StartModel(arg1) {
   return window['go']['main']['App']['StartModel'](arg1);
 }
 
+export function StartModelProxy(arg1, arg2, arg3) {
+  return window['go']['main']['App']['StartModelProxy'](arg1, arg2, arg3);
+}
+
 export function StopAuthServer() {
   return window['go']['main']['App']['StopAuthServer']();
 }
 
 export function StopModel(arg1) {
   return window['go']['main']['App']['StopModel'](arg1);
+}
+
+export function StopModelProxy(arg1) {
+  return window['go']['main']['App']['StopModelProxy'](arg1);
 }
 
 export function TogglePauseKey(arg1) {

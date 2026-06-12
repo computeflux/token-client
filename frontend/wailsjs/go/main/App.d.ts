@@ -4,6 +4,10 @@ import {main} from '../models';
 
 export function AddKey(arg1:string,arg2:string,arg3:string,arg4:number):Promise<main.APIKeyInfo>;
 
+export function CheckAuth():Promise<Record<string, any>>;
+
+export function CheckModelBackend(arg1:string,arg2:string,arg3:string):Promise<Record<string, any>>;
+
 export function CreateModel(arg1:string,arg2:number):Promise<main.OllamaModelInfo>;
 
 export function DeleteKey(arg1:number):Promise<string>;
@@ -12,11 +16,21 @@ export function DeleteModel(arg1:string):Promise<string>;
 
 export function GetAuthStatus():Promise<main.AuthStatus>;
 
+export function GetGatewayStatus():Promise<Record<string, any>>;
+
+export function GetLoginURL():Promise<string>;
+
+export function GetModelBackendConfig(arg1:string):Promise<main.ModelBackendConfig>;
+
 export function GetModels():Promise<Array<main.ModelInfo>>;
+
+export function GetProxyStatus():Promise<Array<Record<string, any>>>;
 
 export function GetRelayStatus():Promise<main.RelayStatus>;
 
 export function GetUserInfo():Promise<main.UserInfo>;
+
+export function IsModelProxyRunning(arg1:string):Promise<boolean>;
 
 export function ListKeys(arg1:string):Promise<Array<main.APIKeyInfo>>;
 
@@ -24,15 +38,23 @@ export function ListModels():Promise<Array<main.OllamaModelInfo>>;
 
 export function Logout():Promise<string>;
 
+export function SetGatewayConfig(arg1:string,arg2:string):Promise<void>;
+
+export function SetModelBackend(arg1:string,arg2:main.BackendType,arg3:string,arg4:boolean):Promise<void>;
+
 export function SetRelayPort(arg1:number):Promise<main.RelayStatus>;
 
 export function StartLogin(arg1:string):Promise<main.AuthStatus>;
 
 export function StartModel(arg1:string):Promise<main.OllamaModelInfo>;
 
+export function StartModelProxy(arg1:string,arg2:string,arg3:string):Promise<Record<string, any>>;
+
 export function StopAuthServer():Promise<void>;
 
 export function StopModel(arg1:string):Promise<main.OllamaModelInfo>;
+
+export function StopModelProxy(arg1:string):Promise<void>;
 
 export function TogglePauseKey(arg1:number):Promise<main.APIKeyInfo>;
 

@@ -42,7 +42,8 @@ const TitleBar: React.FC = () => {
 
   const handleLogin = async () => {
     try {
-      await startLogin("http://192.168.110.205:5174/login");
+      const loginURL = await window.go.main.App.GetLoginURL();
+      await startLogin(loginURL);
       toast.info("已打开浏览器登录页面");
     } catch (err) {
       toast.error("打开登录页面失败: " + String(err));

@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"log"
 	"sync"
 )
 
@@ -57,6 +58,27 @@ func NewApp() *App {
 func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
 	a.loadAuth()
+	a.loadAppConfig()
+	a.loadModelConfigs()
+
+	// 网关注册时使用登录 token 作为 API Key
+	gatewayClient.tokenProvider = func() string {
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		return a.accessToken
+	}
+
+	// 检查 token 是否有效，无效则清理
+	if a.accessToken != "" && !a.checkSession(a.accessToken) {
+		log.Printf("[AUTH] token expired, clearing state")
+		a.Logout()
+		proxyManager.StopAll()
+		gatewayClient.Disconnect()
+	} else {
+		// 恢复之前启用的代理
+		a.restoreProxies()
+	}
+
 	go a.startTray()
 }
 

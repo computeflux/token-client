@@ -1,0 +1,178 @@
+package main
+
+import (
+	"encoding/json"
+	"log"
+	"os"
+	"path/filepath"
+	"sync"
+)
+
+// ── Types ───────────────────────────────────────────────────
+
+type BackendType string
+
+const (
+	BackendOllama   BackendType = "ollama"
+	BackendVLLM     BackendType = "vllm"
+	BackendLMStudio BackendType = "lmstudio"
+	BackendLlamaCpp BackendType = "llamacpp"
+)
+
+var AllBackends = []BackendType{BackendOllama, BackendVLLM, BackendLMStudio, BackendLlamaCpp}
+
+type BackendLabels = map[BackendType]string
+
+var BackendLabelMap = BackendLabels{
+	BackendOllama:   "Ollama",
+	BackendVLLM:     "vLLM",
+	BackendLMStudio: "LM Studio",
+	BackendLlamaCpp: "llama.cpp",
+}
+
+type BackendConfig struct {
+	URL     string `json:"url"`
+	Enabled bool   `json:"enabled"`
+}
+
+type ModelBackendConfig struct {
+	Backends map[BackendType]BackendConfig `json:"backends"`
+}
+
+type ModelsConfigFile struct {
+	Models map[string]ModelBackendConfig `json:"models"`
+}
+
+// ── Global state ────────────────────────────────────────────
+
+var (
+	modelConfigs   = ModelsConfigFile{Models: make(map[string]ModelBackendConfig)}
+	modelConfigsMu sync.RWMutex
+)
+
+// ── Persistence ─────────────────────────────────────────────
+
+func modelConfigsPath() string {
+	dir, err := os.UserConfigDir()
+	if err != nil {
+		dir = os.TempDir()
+	}
+	path := filepath.Join(dir, "token-client")
+	os.MkdirAll(path, 0700)
+	return filepath.Join(path, "model_backends.json")
+}
+
+func (a *App) loadModelConfigs() {
+	f, err := os.Open(modelConfigsPath())
+	if err != nil {
+		return
+	}
+	defer f.Close()
+
+	var cfg ModelsConfigFile
+	if err := json.NewDecoder(f).Decode(&cfg); err != nil {
+		return
+	}
+
+	modelConfigsMu.Lock()
+	modelConfigs = cfg
+	if modelConfigs.Models == nil {
+		modelConfigs.Models = make(map[string]ModelBackendConfig)
+	}
+	modelConfigsMu.Unlock()
+}
+
+func (a *App) saveModelConfigs() {
+	modelConfigsMu.RLock()
+	data := modelConfigs
+	modelConfigsMu.RUnlock()
+
+	f, err := os.Create(modelConfigsPath())
+	if err != nil {
+		return
+	}
+	defer f.Close()
+	json.NewEncoder(f).Encode(data)
+}
+
+// ── Exported methods ────────────────────────────────────────
+
+// GetModelBackendConfig 获取指定模型的全部后端配置
+func (a *App) GetModelBackendConfig(modelName string) ModelBackendConfig {
+	modelConfigsMu.RLock()
+	defer modelConfigsMu.RUnlock()
+
+	if cfg, ok := modelConfigs.Models[modelName]; ok {
+		return cfg
+	}
+
+	// 返回默认空配置
+	backends := make(map[BackendType]BackendConfig)
+	for _, bt := range AllBackends {
+		backends[bt] = BackendConfig{}
+	}
+	return ModelBackendConfig{Backends: backends}
+}
+
+// SetModelBackend 设置指定模型的某个后端配置
+func (a *App) SetModelBackend(modelName string, backend BackendType, url string, enabled bool) {
+	modelConfigsMu.Lock()
+	cfg, ok := modelConfigs.Models[modelName]
+	if !ok {
+		cfg = ModelBackendConfig{
+			Backends: make(map[BackendType]BackendConfig),
+		}
+	}
+	cfg.Backends[backend] = BackendConfig{URL: url, Enabled: enabled}
+	modelConfigs.Models[modelName] = cfg
+	modelConfigsMu.Unlock()
+
+	a.saveModelConfigs()
+
+	// 启用时启动本地转发代理，禁用时停止
+	if enabled && url != "" {
+		proxyManager.StartProxy(modelName, string(backend), url)
+	} else {
+		proxyManager.StopProxy(modelName)
+	}
+
+	// 通知前端配置已更新
+	if a.ctx != nil {
+		a.emitModelConfigs()
+	}
+}
+
+// emitModelConfigs 向前端推送所有模型配置
+func (a *App) emitModelConfigs() {
+	// 已简化，不再需要
+}
+
+// restoreProxies 启动时恢复之前启用的代理
+func (a *App) restoreProxies() {
+	modelConfigsMu.RLock()
+	defer modelConfigsMu.RUnlock()
+
+	for modelName, cfg := range modelConfigs.Models {
+		for backend, bc := range cfg.Backends {
+			if bc.Enabled && bc.URL != "" {
+				log.Printf("[RESTORE] restarting proxy: %s (%s) → %s", modelName, backend, bc.URL)
+				go proxyManager.StartProxy(modelName, string(backend), bc.URL)
+			}
+		}
+	}
+}
+
+// IsModelProxyRunning 检查模型代理是否在运行
+func (a *App) IsModelProxyRunning(modelName string) bool {
+	proxyManager.mu.Lock()
+	defer proxyManager.mu.Unlock()
+	if mp, ok := proxyManager.proxies[modelName]; ok {
+		return mp.running
+	}
+	return false
+}
+
+func init() {
+	// 注册默认配置
+	modelConfigs.Models = make(map[string]ModelBackendConfig)
+}

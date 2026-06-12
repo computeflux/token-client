@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"strings"
 	"time"
@@ -32,9 +33,6 @@ type ModelInfo struct {
 	ApiKeys         []string `json:"apiKeys"`
 }
 
-const gqlURL = "https://xiaobai.asyou.me:30118/gql"
-const edgeAuthToken = "Bearer auth_tee_88fd396e36c7e3afc97a7f9ebed3673af037fa67fad8203f8d08a064597d52b6"
-
 var providerPrefixMap = map[string]string{
 	"openai:": "OpenAI", "anthropic:": "Anthropic", "google:": "Google",
 	"mistral:": "Mistral", "cohere:": "Cohere", "deepseek:": "DeepSeek",
@@ -46,9 +44,26 @@ var providerPrefixMap = map[string]string{
 	"sensetime:": "商汤", "minimax:": "MiniMax",
 }
 
-// ── GetModels ───────────────────────────────────────────────
+func getGqlURL() string {
+	return appConfig.API.BaseURL + "/gql"
+}
 
+// GetModels 获取模型列表
 func (a *App) GetModels() []ModelInfo {
+	a.mu.Lock()
+	token := a.accessToken
+	a.mu.Unlock()
+
+	if token == "" {
+		return nil
+	}
+
+	// 先检查 token 是否有效
+	if !a.checkSession(token) {
+		runtime.LogError(a.ctx, "GetModels: session expired")
+		return nil
+	}
+
 	query := `query {
 		EdgeModels {
 			name
@@ -70,12 +85,12 @@ func (a *App) GetModels() []ModelInfo {
 	bodyBytes, _ := json.Marshal(body)
 
 	client := &http.Client{Timeout: 15 * time.Second}
-	req, err := http.NewRequest("POST", gqlURL, bytes.NewReader(bodyBytes))
+	req, err := http.NewRequest("POST", getGqlURL(), bytes.NewReader(bodyBytes))
 	if err != nil {
 		runtime.LogError(a.ctx, "GetModels request error: "+err.Error())
 		return nil
 	}
-	req.Header.Set("Authorization", edgeAuthToken)
+	req.Header.Set("Authorization", "Bearer "+token)
 	req.Header.Set("Content-Type", "application/json")
 
 	resp, err := client.Do(req)
@@ -86,6 +101,10 @@ func (a *App) GetModels() []ModelInfo {
 	defer resp.Body.Close()
 
 	respBody, _ := io.ReadAll(resp.Body)
+
+	// DEBUG: 打印原始返回数据
+	log.Printf("[MODELS] raw response (%d bytes): %s", len(respBody),
+		string(respBody[:minInt(len(respBody), 2000)]))
 
 	if resp.StatusCode != http.StatusOK {
 		runtime.LogError(a.ctx, fmt.Sprintf("GetModels HTTP %d: %s", resp.StatusCode,
@@ -156,8 +175,6 @@ func (a *App) GetModels() []ModelInfo {
 	return models
 }
 
-// ── helpers ─────────────────────────────────────────────────
-
 func parseModalitiesInt(n int64) []string {
 	var labels []string
 	if n&0x01 != 0 {
@@ -183,4 +200,65 @@ func minInt(a, b int) int {
 		return a
 	}
 	return b
+}
+
+// checkSession 验证 token 是否有效
+func (a *App) checkSession(token string) bool {
+	query := `query { checkSession(token: "` + token + `") { success } }`
+	body := map[string]string{"query": query}
+	bodyBytes, _ := json.Marshal(body)
+
+	client := &http.Client{Timeout: 5 * time.Second}
+	req, _ := http.NewRequest("POST", getGqlURL(), bytes.NewReader(bodyBytes))
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := client.Do(req)
+	if err != nil {
+		runtime.LogError(a.ctx, "[AUTH] checkSession error: "+err.Error())
+		return false
+	}
+	defer resp.Body.Close()
+
+	respBody, _ := io.ReadAll(resp.Body)
+	// runtime.LogError(a.ctx, "[AUTH] checkSession response: "+string(respBody[:minInt(len(respBody), 500)]))
+
+	if resp.StatusCode != http.StatusOK {
+		runtime.LogError(a.ctx, "[AUTH] resp.StatusCode: "+fmt.Sprint(resp.StatusCode))
+		return false
+	}
+
+	var result struct {
+		Data struct {
+			CheckSession struct {
+				Success bool   `json:"success"`
+				Error   string `json:"error"`
+			} `json:"checkSession"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(respBody, &result); err != nil {
+		return false
+	}
+	return result.Data.CheckSession.Success
+}
+
+// CheckAuth 前端调用：检查登录状态是否有效
+func (a *App) CheckAuth() map[string]interface{} {
+	a.mu.Lock()
+	token := a.accessToken
+	fmt.Print("TOKEN  ", token)
+	a.mu.Unlock()
+
+	if token == "" {
+		return map[string]interface{}{"valid": false, "reason": "not logged in"}
+	}
+
+	if !a.checkSession(token) {
+		// Token 无效，清理状态
+		a.Logout()
+		proxyManager.StopAll()
+		gatewayClient.Disconnect()
+		return map[string]interface{}{"valid": false, "reason": "session expired"}
+	}
+
+	return map[string]interface{}{"valid": true}
 }

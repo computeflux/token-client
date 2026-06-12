@@ -1,5 +1,16 @@
+import { useState, useEffect, useCallback } from "react";
 import { useModels } from "@/contexts/ModelsContext";
-import { Loader2, Cpu, Globe, Power, Pencil } from "lucide-react";
+import {
+  Loader2,
+  Cpu,
+  Globe,
+  Play,
+  Square,
+  Link2,
+  RefreshCw,
+} from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { toast } from "sonner";
 
 const modalityColors: Record<string, string> = {
   Text: "bg-blue-500/10 text-blue-400 border-blue-500/20",
@@ -8,6 +19,19 @@ const modalityColors: Record<string, string> = {
   Audio: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20",
   Video: "bg-rose-500/10 text-rose-400 border-rose-500/20",
 };
+
+const BACKENDS = [
+  { key: "ollama", label: "Ollama", defaultPort: "11434" },
+  { key: "vllm", label: "vLLM", defaultPort: "8000" },
+  { key: "lmstudio", label: "LM Studio", defaultPort: "1234" },
+  { key: "llamacpp", label: "llama.cpp", defaultPort: "8080" },
+] as const;
+
+interface BackendState {
+  url: string;
+  enabled: boolean;
+  localURL?: string;
+}
 
 function formatContextLength(n: number): string {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(0)}M`;
@@ -28,11 +52,91 @@ function formatPrice(n: number): string {
 function ModelDetail() {
   const { selectedModel, selectModel } = useModels();
   const m = selectedModel;
+  const [activeTab, setActiveTab] = useState<string>("ollama");
+  const [backends, setBackends] = useState<Record<string, BackendState>>({});
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!m) return;
+    (async () => {
+      try {
+        const cfg = await window.go.main.App.GetModelBackendConfig(m.name);
+        const state: Record<string, BackendState> = {};
+        let activeBackend = "";
+        for (const bt of BACKENDS) {
+          const bc = cfg.backends?.[bt.key];
+          state[bt.key] = {
+            url: bc?.url || `http://localhost:${bt.defaultPort}`,
+            enabled: bc?.enabled || false,
+          };
+          if (bc?.enabled) activeBackend = bt.key;
+        }
+        setBackends(state);
+        if (activeBackend) setActiveTab(activeBackend);
+      } catch {
+        const state: Record<string, BackendState> = {};
+        for (const bt of BACKENDS) {
+          state[bt.key] = {
+            url: `http://localhost:${bt.defaultPort}`,
+            enabled: false,
+          };
+        }
+        setBackends(state);
+      }
+    })();
+  }, [m]);
+
+  // 是否有后端正在转发
+  const forwardingActive = Object.values(backends).some((b) => b.enabled);
+
+  const handleSave = async (backend: string, url: string, enabled: boolean) => {
+    if (!m) return;
+    setSaving(true);
+    try {
+      const result = await window.go.main.App.SetModelBackend(
+        m.name,
+        backend,
+        url,
+        enabled,
+      );
+      if (enabled && result?.localURL) {
+        setBackends((prev) => ({
+          ...prev,
+          [backend]: { ...prev[backend], localURL: result.localURL },
+        }));
+      }
+      toast.success(`${BACKENDS.find((b) => b.key === backend)?.label} saved`);
+    } catch (err) {
+      toast.error("Save failed: " + String(err));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const updateBackend = (key: string, patch: Partial<BackendState>) => {
+    setBackends((prev) => ({
+      ...prev,
+      [key]: { ...prev[key], ...patch },
+    }));
+  };
+
   if (!m) return null;
 
+  const current = backends[activeTab];
+
+  // 如果当前 tab 数据未加载，显示 loading
+  if (!current) {
+    return (
+      <div className="mx-auto px-6 py-6 max-w-3xl">
+        <div className="flex justify-center py-16">
+          <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="mx-auto px-6 py-6 max-w-2xl">
-      {/* Back + title */}
+    <div className="mx-auto px-6 py-6 max-w-3xl">
       <button
         onClick={() => selectModel(null)}
         className="text-xs text-muted-foreground hover:text-foreground mb-4 flex items-center gap-1"
@@ -40,9 +144,9 @@ function ModelDetail() {
         ← Back to all models
       </button>
 
-      {/* Hero card */}
+      {/* Model info card */}
       <div
-        className={`rounded-xl border p-6 ${
+        className={`rounded-xl border p-5 mb-4 ${
           m.isActive
             ? "border-foreground/[0.12] bg-background"
             : "border-foreground/[0.06] bg-muted/20"
@@ -50,11 +154,11 @@ function ModelDetail() {
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-foreground/5 flex items-center justify-center">
-              {m.uri ? <Globe size={18} /> : <Cpu size={18} />}
+            <div className="w-9 h-9 rounded-lg bg-foreground/5 flex items-center justify-center">
+              {m.uri ? <Globe size={16} /> : <Cpu size={16} />}
             </div>
             <div>
-              <h2 className="text-base font-bold text-foreground">
+              <h2 className="text-sm font-bold text-foreground">
                 {m.providerName ? (
                   <>
                     <span className="text-foreground/60 font-medium">
@@ -65,96 +169,154 @@ function ModelDetail() {
                 ) : null}
                 {m.displayName || m.name}
               </h2>
-              {m.uri && (
-                <p className="text-[11px] text-muted-foreground/60 font-mono mt-0.5">
-                  {m.uri}
-                </p>
+              {m.inputModalities.length > 0 && (
+                <div className="flex items-center gap-1 mt-1.5">
+                  {m.inputModalities.map((mod) => (
+                    <span
+                      key={mod}
+                      className={`inline-flex items-center px-1.5 py-0.5 rounded-[4px] text-[10px] font-medium border ${
+                        modalityColors[mod] ||
+                        "bg-foreground/5 text-muted-foreground border-foreground/10"
+                      }`}
+                    >
+                      {mod}
+                    </span>
+                  ))}
+                </div>
               )}
             </div>
           </div>
-          <div className="flex items-center gap-1.5">
-            <span
-              className={`w-2 h-2 rounded-full ${
-                m.isActive
-                  ? "bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.4)]"
-                  : "bg-foreground/20"
-              }`}
-            />
-            <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-              {m.isActive ? "Online" : "Offline"}
-            </span>
-          </div>
-        </div>
-
-        {/* Tags */}
-        {m.inputModalities.length > 0 && (
-          <div className="flex items-center gap-1 mt-4">
-            {m.inputModalities.map((mod) => (
-              <span
-                key={mod}
-                className={`inline-flex items-center px-2 py-0.5 rounded-[4px] text-[10px] font-medium border ${
-                  modalityColors[mod] ||
-                  "bg-foreground/5 text-muted-foreground border-foreground/10"
-                }`}
-              >
-                {mod}
-              </span>
-            ))}
-          </div>
-        )}
-
-        <div className="mt-4 pt-4 border-t border-foreground/[0.06]" />
-
-        {/* Actions */}
-        <div className="flex items-center gap-2 mb-4">
-          <button className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-md border border-border hover:bg-accent transition-colors">
-            <Pencil size={12} /> Edit
-          </button>
-          <button
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-md border transition-colors ${
-              m.isActive
-                ? "border-destructive/30 text-destructive hover:bg-destructive/10"
-                : "border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/10"
-            }`}
-          >
-            <Power size={12} />
-            {m.isActive ? "Deactivate" : "Activate"}
-          </button>
-        </div>
-
-        {/* Stats grid */}
-        <div className="grid grid-cols-3 gap-3">
-          {[
-            { label: "Context", value: formatContextLength(m.contextLength) },
-            {
-              label: "Input Price",
-              value: m.inPrice > 0 ? `$${formatPrice(m.inPrice / 10000)}` : "—",
-            },
-            {
-              label: "Output Price",
-              value:
-                m.outPrice > 0 ? `$${formatPrice(m.outPrice / 10000)}` : "—",
-            },
-            {
-              label: "Cached Price",
-              value:
-                m.cachedPrice > 0
-                  ? `$${formatPrice(m.cachedPrice / 10000)}`
-                  : "—",
-            },
-            { label: "Model ID", value: m.modelID || "—" },
-            { label: "Provider ID", value: String(m.providerID) },
-          ].map(({ label, value }) => (
-            <div key={label} className="rounded-lg bg-foreground/[0.03] p-3">
-              <p className="text-[10px] text-muted-foreground/60 uppercase tracking-wider mb-0.5">
-                {label}
-              </p>
-              <p className="text-sm font-medium text-foreground/80 tabular-nums truncate">
-                {value}
-              </p>
+          <div className="text-right shrink-0">
+            <div className="text-[11px] text-muted-foreground/60">
+              {formatContextLength(m.contextLength)} context
             </div>
+            <div className="text-[10px] text-muted-foreground/40 mt-0.5">
+              ${formatPrice(m.inPrice / 10000)} / $
+              {formatPrice(m.outPrice / 10000)}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Backend tabs */}
+      <div className="rounded-xl border border-foreground/[0.12] bg-background overflow-hidden">
+        {/* Tabs */}
+        <div className="flex border-b border-foreground/[0.08]">
+          {BACKENDS.map((bt) => (
+            <button
+              key={bt.key}
+              onClick={() => {
+                if (!forwardingActive) setActiveTab(bt.key);
+              }}
+              disabled={forwardingActive && activeTab !== bt.key}
+              className={`flex-1 px-3 py-2.5 text-xs font-medium transition-colors relative ${
+                forwardingActive && activeTab !== bt.key
+                  ? "opacity-30 cursor-not-allowed"
+                  : activeTab === bt.key
+                    ? "text-foreground"
+                    : "text-muted-foreground/50 hover:text-muted-foreground"
+              }`}
+            >
+              {bt.label}
+              {backends[bt.key]?.enabled && (
+                <span className="ml-1.5 w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block align-middle" />
+              )}
+              {activeTab === bt.key && (
+                <span className="absolute bottom-0 left-3 right-3 h-[2px] bg-foreground rounded-full" />
+              )}
+            </button>
           ))}
         </div>
+
+        {/* Tab content */}
+        {current && (
+          <div className="p-5">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-2">
+                <Link2 size={14} className="text-muted-foreground" />
+                <span className="text-sm font-medium text-foreground">
+                  {BACKENDS.find((b) => b.key === activeTab)?.label} Backend
+                </span>
+              </div>
+              <button
+                onClick={async () => {
+                  const newEnabled = !current.enabled;
+                  if (newEnabled) {
+                    // 先检查目标模型是否可用
+                    const check = await window.go.main.App.CheckModelBackend(
+                      m.name,
+                      activeTab,
+                      current.url,
+                    );
+                    if (!check.ok) {
+                      toast.error(check.message || "Model not available");
+                      return;
+                    }
+                    toast.success(check.message);
+                  }
+                  updateBackend(activeTab, { enabled: newEnabled });
+                  handleSave(activeTab, current.url, newEnabled);
+                }}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-md border transition-colors ${
+                  current.enabled
+                    ? "border-emerald-500/30 text-emerald-400 bg-emerald-500/5"
+                    : "border-border text-muted-foreground hover:border-foreground/20"
+                }`}
+              >
+                {current.enabled ? (
+                  <>
+                    <Square size={12} /> Stop Forwarding
+                  </>
+                ) : (
+                  <>
+                    <Play size={12} /> Start Forwarding
+                  </>
+                )}
+              </button>
+            </div>
+
+            {/* URL input */}
+            <label className="text-[11px] font-medium text-muted-foreground/60 mb-1.5 block uppercase tracking-wider">
+              Local URL
+            </label>
+            <div className="flex gap-2">
+              <Input
+                value={current.url}
+                onChange={(e) =>
+                  updateBackend(activeTab, { url: e.target.value })
+                }
+                placeholder="http://localhost:11434"
+                className="h-9 text-sm font-mono"
+                disabled={saving}
+              />
+              <button
+                onClick={() =>
+                  handleSave(activeTab, current.url, current.enabled)
+                }
+                disabled={saving}
+                className="px-4 py-0 text-xs rounded-md bg-foreground text-background hover:bg-foreground/90 transition-colors disabled:opacity-50 shrink-0"
+              >
+                {saving ? "..." : "Save"}
+              </button>
+            </div>
+
+            {/* Status */}
+            <div className="mt-4 flex items-center gap-2 text-xs">
+              <span
+                className={`w-1.5 h-1.5 rounded-full ${
+                  current.enabled
+                    ? "bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.4)]"
+                    : "bg-foreground/15"
+                }`}
+              />
+              <span className="text-muted-foreground/60">
+                {current.enabled
+                  ? `Forwarding ${m.displayName || m.name} → ${current.url}`
+                  : "Forwarding disabled"}
+              </span>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -163,7 +325,14 @@ function ModelDetail() {
 // ── Model List ─────────────────────────────────────────────
 
 function ModelList() {
-  const { models, selectModel } = useModels();
+  const { models, selectModel, refresh } = useModels();
+  const [refreshing, setRefreshing] = useState(false);
+
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    await refresh();
+    setRefreshing(false);
+  };
 
   return (
     <div className="mx-auto px-6 py-6">
@@ -174,6 +343,14 @@ function ModelList() {
             {models.length} model{models.length !== 1 ? "s" : ""} available
           </p>
         </div>
+        <button
+          onClick={handleRefresh}
+          disabled={refreshing}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-md border border-border hover:bg-accent transition-colors disabled:opacity-50"
+        >
+          <RefreshCw size={12} className={refreshing ? "animate-spin" : ""} />
+          Refresh
+        </button>
       </div>
 
       <div className="space-y-2">
@@ -218,11 +395,6 @@ function ModelList() {
                         </span>
                       ))}
                   </div>
-                  {model.uri && (
-                    <p className="mt-0.5 text-[10px] text-muted-foreground/60 truncate font-mono leading-tight">
-                      {model.uri}
-                    </p>
-                  )}
                 </div>
               </div>
               <div className="flex items-center gap-3 shrink-0">
@@ -243,15 +415,6 @@ function ModelList() {
                   </p>
                   <p className="text-[10px] text-muted-foreground/50">/M in</p>
                 </div>
-                <span className="text-foreground/[0.10]">|</span>
-                <div className="text-right">
-                  <p className="text-[11px] font-medium text-foreground/80 tabular-nums">
-                    {model.outPrice > 0
-                      ? `$${formatPrice(model.outPrice / 10000)}`
-                      : "—"}
-                  </p>
-                  <p className="text-[10px] text-muted-foreground/50">/M out</p>
-                </div>
               </div>
             </div>
           </button>
@@ -264,7 +427,7 @@ function ModelList() {
 // ── Main ───────────────────────────────────────────────────
 
 export default function ModelsSection() {
-  const { loading, error, selectedModel, refresh } = useModels();
+  const { loading, error, selectedModel } = useModels();
 
   if (loading) {
     return (

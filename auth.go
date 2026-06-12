@@ -294,6 +294,13 @@ func (a *App) StartLogin(authURL string) AuthStatus {
 
 // ── GetAuthStatus / GetUserInfo ─────────────────────────────
 
+// getAccessToken 返回真实 token（内部使用，不脱敏）
+func (a *App) getAccessToken() string {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.accessToken
+}
+
 func (a *App) GetAuthStatus() AuthStatus {
 	a.mu.Lock()
 	defer a.mu.Unlock()

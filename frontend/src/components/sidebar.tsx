@@ -119,10 +119,11 @@ const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, toggleSidebar }) => {
                           } as React.CSSProperties
                         }
                         className={cn(
-                          "w-full flex items-center gap-2 pl-4 pr-2.5 py-4 text-sm transition-all duration-100 text-left",
+                          "w-full flex items-center gap-2 pl-4 pr-2.5 py-1.5 text-sm transition-all duration-100 text-left",
                           selectedModel?.id === model.id
                             ? "text-foreground font-medium"
                             : "text-foreground/70 hover:text-foreground",
+                          i == 0 ? "pt-4" : "",
                         )}
                         title={model.displayName || model.name}
                       >

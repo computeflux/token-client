@@ -17,6 +17,12 @@ declare global {
             provider: string,
             quota: number,
           ): Promise<any>;
+          CheckModelBackend(
+            modelName: string,
+            backend: string,
+            targetURL: string,
+          ): Promise<{ ok: boolean; message?: string }>;
+          CheckAuth(): Promise<{ valid: boolean; reason?: string }>;
           CreateModel(name: string, port: number): Promise<any>;
           DeleteKey(id: number): Promise<string>;
           DeleteModel(name: string): Promise<string>;
@@ -33,6 +39,8 @@ declare global {
             loginUrl?: string;
             port: number;
           }>;
+          GetLoginURL(): Promise<string>;
+          GetModelBackendConfig(modelName: string): Promise<any>;
           GetModels(): Promise<any[]>;
           GetUserInfo(): Promise<{
             username: string;
@@ -44,6 +52,12 @@ declare global {
           ListKeys(provider: string): Promise<any[]>;
           ListModels(): Promise<any[]>;
           Logout(): Promise<string>;
+          SetModelBackend(
+            modelName: string,
+            backend: string,
+            url: string,
+            enabled: boolean,
+          ): Promise<{ localURL?: string; running?: boolean; error?: string }>;
           SetRelayPort(
             port: number,
           ): Promise<{ running: boolean; port: number }>;
