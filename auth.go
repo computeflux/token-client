@@ -348,6 +348,10 @@ func (a *App) Logout() string {
 	a.authState = ""
 	a.mu.Unlock()
 
+	// 断开所有转发和网关
+	proxyManager.StopAll()
+	gatewayClient.Disconnect()
+
 	// 清除持久化文件
 	a.clearAuth()
 

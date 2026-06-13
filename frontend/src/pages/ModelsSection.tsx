@@ -148,14 +148,14 @@ function ModelDetail() {
       <div
         className={`rounded-xl border p-5 mb-4 ${
           m.isActive
-            ? "border-foreground/[0.12] bg-background"
-            : "border-foreground/[0.06] bg-muted/20"
+            ? "border-foreground/12 bg-background"
+            : "border-foreground/6 bg-muted/20"
         }`}
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-foreground/5 flex items-center justify-center">
-              {m.uri ? <Globe size={16} /> : <Cpu size={16} />}
+            <div className="w-12 h-12 rounded-lg bg-foreground/5 flex items-center justify-center">
+              {m.uri ? <Globe size={22} /> : <Cpu size={22} />}
             </div>
             <div>
               <h2 className="text-sm font-bold text-foreground">
@@ -174,7 +174,7 @@ function ModelDetail() {
                   {m.inputModalities.map((mod) => (
                     <span
                       key={mod}
-                      className={`inline-flex items-center px-1.5 py-0.5 rounded-[4px] text-[10px] font-medium border ${
+                      className={`inline-flex items-center px-1.5 py-0.5 rounded-lg text-[10px] font-medium border ${
                         modalityColors[mod] ||
                         "bg-foreground/5 text-muted-foreground border-foreground/10"
                       }`}
@@ -199,9 +199,9 @@ function ModelDetail() {
       </div>
 
       {/* Backend tabs */}
-      <div className="rounded-xl border border-foreground/[0.12] bg-background overflow-hidden">
+      <div className="rounded-xl border border-foreground/12 bg-background overflow-hidden">
         {/* Tabs */}
-        <div className="flex border-b border-foreground/[0.08]">
+        <div className="flex border-b border-foreground/8">
           {BACKENDS.map((bt) => (
             <button
               key={bt.key}
@@ -222,7 +222,7 @@ function ModelDetail() {
                 <span className="ml-1.5 w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block align-middle" />
               )}
               {activeTab === bt.key && (
-                <span className="absolute bottom-0 left-3 right-3 h-[2px] bg-foreground rounded-full" />
+                <span className="absolute bottom-0 left-3 right-3 h-0.5 bg-foreground rounded-full" />
               )}
             </button>
           ))}
@@ -360,8 +360,8 @@ function ModelList() {
             onClick={() => selectModel(model)}
             className={`w-full text-left rounded-xl border p-4 transition-all duration-200 hover:border-foreground/20 hover:shadow-sm ${
               model.isActive
-                ? "border-foreground/[0.12] bg-background"
-                : "border-foreground/[0.06] bg-muted/20 opacity-60"
+                ? "border-foreground/12 bg-background"
+                : "border-foreground/6 bg-muted/20 opacity-60"
             }`}
           >
             <div className="flex items-center justify-between gap-3">
@@ -386,7 +386,7 @@ function ModelList() {
                       model.inputModalities.map((mod) => (
                         <span
                           key={mod}
-                          className={`inline-flex items-center px-1.5 py-0.5 rounded-[4px] text-[10px] font-medium border ${
+                          className={`inline-flex items-center px-1.5 py-0.5 rounded-lg text-[10px] font-medium border ${
                             modalityColors[mod] ||
                             "bg-foreground/5 text-muted-foreground border-foreground/10"
                           }`}
@@ -406,7 +406,7 @@ function ModelList() {
                     context
                   </p>
                 </div>
-                <span className="text-foreground/[0.10]">|</span>
+                <span className="text-foreground/10">|</span>
                 <div className="text-right">
                   <p className="text-[11px] font-medium text-foreground/80 tabular-nums">
                     {model.inPrice > 0

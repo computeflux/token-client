@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"log"
 	"net/http"
 	"strings"
 	"time"
@@ -101,10 +100,6 @@ func (a *App) GetModels() []ModelInfo {
 	defer resp.Body.Close()
 
 	respBody, _ := io.ReadAll(resp.Body)
-
-	// DEBUG: 打印原始返回数据
-	log.Printf("[MODELS] raw response (%d bytes): %s", len(respBody),
-		string(respBody[:minInt(len(respBody), 2000)]))
 
 	if resp.StatusCode != http.StatusOK {
 		runtime.LogError(a.ctx, fmt.Sprintf("GetModels HTTP %d: %s", resp.StatusCode,

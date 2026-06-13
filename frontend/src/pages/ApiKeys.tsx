@@ -72,7 +72,7 @@ export default function ApiKeysPage({ provider, title }: Props) {
                 className="h-8 text-sm"
               />
             </div>
-            <div className="flex-[2]">
+            <div className="flex-2">
               <label className="text-xs text-muted-foreground mb-1 block">
                 API Key
               </label>

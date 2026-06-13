@@ -1,4 +1,5 @@
 import Layout from "@/components/Layout";
+import LoginGuard from "@/components/LoginGuard";
 import PageRouter from "@/components/PageRouter";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
@@ -14,10 +15,12 @@ function App() {
         <ModelsProvider>
           <SettingsProvider>
             <NavigationProvider>
-              <Layout>
-                <Toaster />
-                <PageRouter />
-              </Layout>
+              <LoginGuard>
+                <Layout>
+                  <Toaster />
+                  <PageRouter />
+                </Layout>
+              </LoginGuard>
             </NavigationProvider>
           </SettingsProvider>
         </ModelsProvider>

@@ -1,5 +1,5 @@
 import ResizeHandles from "@/components/ResizeHandles";
-import Sidebar from "@/components/sidebar";
+import Sidebar from "@/components/Sidebar";
 import TitleBar from "@/components/TitleBar";
 import { cn } from "@/lib/utils";
 import type React from "react";

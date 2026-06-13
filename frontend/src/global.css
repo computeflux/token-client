@@ -1,20 +1,23 @@
-/* Custom smooth spin animation for reload icon */
-.animate-spin-smooth {
-    animation: spin-smooth 0.9s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-@keyframes spin-smooth {
-    0% {
-        transform: rotate(0deg);
-    }
-    100% {
-        transform: rotate(360deg);
-    }
-}
 @import "tailwindcss";
 @import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));
+
+@layer components {
+    /* Custom smooth spin animation for reload icon */
+    .animate-spin-smooth {
+        animation: spin-smooth 0.9s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    @keyframes spin-smooth {
+        0% {
+            transform: rotate(0deg);
+        }
+        100% {
+            transform: rotate(360deg);
+        }
+    }
+}
 
 :root {
     --background: oklch(1 0 0);
@@ -54,7 +57,7 @@
 }
 
 .dark {
-    --background: #121212;
+    --background: oklch(0.1822 0 0);
     --foreground: oklch(0.95 0 0);
     --card: oklch(0.25 0.005 260);
     --card-foreground: oklch(0.95 0 0);

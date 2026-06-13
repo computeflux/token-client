@@ -42,6 +42,7 @@ declare global {
           GetLoginURL(): Promise<string>;
           GetModelBackendConfig(modelName: string): Promise<any>;
           GetModels(): Promise<any[]>;
+          GetProxyStatus(): Promise<any[]>;
           GetUserInfo(): Promise<{
             username: string;
             address: string;

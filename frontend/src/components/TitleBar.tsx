@@ -1,12 +1,4 @@
-import {
-  LogIn,
-  LogOut,
-  Loader2,
-  Minus,
-  X,
-  User,
-  ChevronDown,
-} from "lucide-react";
+import { LogOut, Loader2, Minus, X, User, ChevronDown } from "lucide-react";
 import type React from "react";
 import { useState, useRef, useEffect } from "react";
 import { WindowMinimise, WindowHide } from "../../wailsjs/runtime/runtime";
@@ -24,7 +16,7 @@ const pageTitles: Record<string, string> = {
 const TitleBar: React.FC = () => {
   const { currentPage } = useNavigation();
   const title = pageTitles[currentPage] || "Token Client";
-  const { loggedIn, user, loading, startLogin, logout } = useAuth();
+  const { loggedIn, user, loading, logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -40,16 +32,6 @@ const TitleBar: React.FC = () => {
     return () => document.removeEventListener("mousedown", handler);
   }, [menuOpen]);
 
-  const handleLogin = async () => {
-    try {
-      const loginURL = await window.go.main.App.GetLoginURL();
-      await startLogin(loginURL);
-      toast.info("已打开浏览器登录页面");
-    } catch (err) {
-      toast.error("打开登录页面失败: " + String(err));
-    }
-  };
-
   const handleLogout = async () => {
     setMenuOpen(false);
     try {
@@ -62,7 +44,7 @@ const TitleBar: React.FC = () => {
 
   return (
     <div
-      className="h-[52px] flex items-center justify-between px-3 border-b border-border select-none"
+      className="h-13 flex items-center justify-between px-3 border-b border-border select-none"
       style={{ "--wails-draggable": "drag" } as React.CSSProperties}
     >
       <span className="text-sm text-muted-foreground pl-2">{title}</span>
@@ -87,7 +69,7 @@ const TitleBar: React.FC = () => {
                   <User size={10} className="text-primary" />
                 </span>
               )}
-              <span className="max-w-[80px] truncate">
+              <span className="max-w-20 truncate">
                 {user.username || "用户"}
               </span>
               <ChevronDown size={10} className={menuOpen ? "rotate-180" : ""} />
@@ -120,20 +102,7 @@ const TitleBar: React.FC = () => {
               </div>
             )}
           </div>
-        ) : (
-          <button
-            onClick={handleLogin}
-            disabled={loading}
-            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs rounded-md text-muted-foreground hover:bg-primary/10 hover:text-primary transition-colors disabled:opacity-50"
-          >
-            {loading ? (
-              <Loader2 size={12} className="animate-spin" />
-            ) : (
-              <LogIn size={12} />
-            )}
-            登录
-          </button>
-        )}
+        ) : null}
 
         <span className="w-px h-5 bg-border mx-1" />
 

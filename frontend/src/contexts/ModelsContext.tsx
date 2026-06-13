@@ -34,6 +34,7 @@ interface ModelsContextType {
   selectedModel: ModelItem | null;
   selectModel: (model: ModelItem | null) => void;
   refresh: () => void;
+  runningProxies: Set<string>;
 }
 
 const ModelsContext = createContext<ModelsContextType | undefined>(undefined);
@@ -51,6 +52,7 @@ export const ModelsProvider: React.FC<{ children: ReactNode }> = ({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedModel, setSelectedModel] = useState<ModelItem | null>(null);
+  const [runningProxies, setRunningProxies] = useState<Set<string>>(new Set());
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -58,6 +60,13 @@ export const ModelsProvider: React.FC<{ children: ReactNode }> = ({
     try {
       const result = await window.go.main.App.GetModels();
       setModels(result || []);
+      // 同步代理状态
+      const status = await window.go.main.App.GetProxyStatus();
+      const running = new Set<string>();
+      (status || []).forEach((s: any) => {
+        if (s.running) running.add(s.modelName);
+      });
+      setRunningProxies(running);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -75,7 +84,15 @@ export const ModelsProvider: React.FC<{ children: ReactNode }> = ({
 
   return (
     <ModelsContext.Provider
-      value={{ models, loading, error, selectedModel, selectModel, refresh }}
+      value={{
+        models,
+        loading,
+        error,
+        selectedModel,
+        selectModel,
+        refresh,
+        runningProxies,
+      }}
     >
       {children}
     </ModelsContext.Provider>

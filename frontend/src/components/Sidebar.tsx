@@ -13,7 +13,8 @@ interface SidebarProps {
 
 const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, toggleSidebar }) => {
   const { currentPage, setCurrentPage } = useNavigation();
-  const { models, loading, selectedModel, selectModel } = useModels();
+  const { models, loading, selectedModel, selectModel, runningProxies } =
+    useModels();
 
   const handleModelClick = (model: (typeof models)[number]) => {
     selectModel(model);
@@ -23,15 +24,15 @@ const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, toggleSidebar }) => {
   return (
     <aside
       className={cn(
-        "bg-background text-foreground flex flex-col border-r border-border transition-all duration-300 ease-in-out flex-shrink-0",
+        "bg-background text-foreground flex flex-col border-r border-border transition-all duration-300 ease-in-out shrink-0",
         isCollapsed ? "w-16" : "w-56",
       )}
     >
       <div
-        className="flex items-center gap-2 p-3 border-b border-border h-[52px]"
+        className="flex items-center gap-2 p-3 border-b border-border h-13"
         style={{ "--wails-draggable": "drag" } as React.CSSProperties}
       >
-        <Logo className="w-6 h-6 flex-shrink-0" />
+        <Logo className="w-6 h-6 shrink-0" />
         <span
           className={cn(
             "text-sm font-extrabold tracking-tight transition-opacity duration-300",
@@ -100,7 +101,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, toggleSidebar }) => {
               ))}
             </div>
           ) : (
-            <div className="ml-[23px] border-l border-border">
+            <div className="ml-5.75 border-l border-border">
               <div className="space-y-0 relative">
                 {models.map((model, i) => {
                   const isLast = i === models.length - 1;
@@ -108,7 +109,10 @@ const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, toggleSidebar }) => {
                     <div key={model.id} className="relative">
                       {/* Vertical line cap for last item */}
                       {isLast && (
-                        <span className="absolute left-[-1px] top-1/2 bottom-0 w-px bg-background" />
+                        <span
+                          className="absolute bottom-0 w-1 bg-background"
+                          style={{ left: "-2px", top: "calc(50% + 1px)" }}
+                        />
                       )}
                       <button
                         type="button"
@@ -134,13 +138,13 @@ const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, toggleSidebar }) => {
                         {/* Dot */}
                         <span
                           className={cn(
-                            "w-[7px] h-[7px] rounded-full shrink-0",
-                            model.isActive
+                            "w-1.75 h-1.75 rounded-full shrink-0",
+                            runningProxies.has(model.name)
                               ? "bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.5)]"
                               : "bg-foreground/20",
                           )}
                         />
-                        <span className="truncate flex-1 -translate-y-[2px]">
+                        <span className="truncate flex-1 -translate-y-0.5">
                           {model.providerName ? (
                             <>
                               <span className="text-current/40 font-normal">
