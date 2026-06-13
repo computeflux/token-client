@@ -44,7 +44,7 @@ var providerPrefixMap = map[string]string{
 }
 
 func getGqlURL() string {
-	return appConfig.API.BaseURL + "/gql"
+	return defaultAPIBaseURL + "/gql"
 }
 
 // GetModels 获取模型列表

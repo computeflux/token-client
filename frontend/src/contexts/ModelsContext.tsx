@@ -34,6 +34,7 @@ interface ModelsContextType {
   selectedModel: ModelItem | null;
   selectModel: (model: ModelItem | null) => void;
   refresh: () => void;
+  refreshRunningProxies: () => Promise<void>;
   runningProxies: Set<string>;
 }
 
@@ -74,6 +75,19 @@ export const ModelsProvider: React.FC<{ children: ReactNode }> = ({
     }
   }, []);
 
+  const refreshRunningProxies = useCallback(async () => {
+    try {
+      const status = await window.go.main.App.GetProxyStatus();
+      const running = new Set<string>();
+      (status || []).forEach((s: any) => {
+        if (s.running) running.add(s.modelName);
+      });
+      setRunningProxies(running);
+    } catch {
+      // silently ignore errors when refreshing proxy status
+    }
+  }, []);
+
   useEffect(() => {
     refresh();
   }, [refresh]);
@@ -91,6 +105,7 @@ export const ModelsProvider: React.FC<{ children: ReactNode }> = ({
         selectedModel,
         selectModel,
         refresh,
+        refreshRunningProxies,
         runningProxies,
       }}
     >

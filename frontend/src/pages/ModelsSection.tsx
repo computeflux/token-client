@@ -50,7 +50,7 @@ function formatPrice(n: number): string {
 // ── Model Detail ───────────────────────────────────────────
 
 function ModelDetail() {
-  const { selectedModel, selectModel } = useModels();
+  const { selectedModel, selectModel, refreshRunningProxies } = useModels();
   const m = selectedModel;
   const [activeTab, setActiveTab] = useState<string>("ollama");
   const [backends, setBackends] = useState<Record<string, BackendState>>({});
@@ -255,7 +255,8 @@ function ModelDetail() {
                     toast.success(check.message);
                   }
                   updateBackend(activeTab, { enabled: newEnabled });
-                  handleSave(activeTab, current.url, newEnabled);
+                  await handleSave(activeTab, current.url, newEnabled);
+                  await refreshRunningProxies();
                 }}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-md border transition-colors ${
                   current.enabled
