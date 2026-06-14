@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"log"
 	"net"
 	"net/http"
 	"os"
@@ -67,6 +68,7 @@ func (a *App) saveAuth() {
 
 	f, err := os.Create(authFilePath())
 	if err != nil {
+		log.Printf("[AUTH] saveAuth failed: %v", err)
 		return
 	}
 	defer f.Close()
@@ -173,26 +175,38 @@ func (a *App) StartLogin(authURL string) AuthStatus {
 			walletAddress string
 		)
 
+		// 优先从 POST body 读取（兼容 snake_case 和 camelCase）
 		if r.Method == "POST" {
 			var body map[string]string
 			if err := json.NewDecoder(r.Body).Decode(&body); err == nil {
-				accessToken = body["access_token"]
-				refreshToken = body["refresh_token"]
-				username = body["username"]
-				address = body["address"]
-				logo = body["logo"]
-				walletAddress = body["wallet_address"]
+				accessToken = val(body, "access_token", "accessToken")
+				refreshToken = val(body, "refresh_token", "refreshToken")
+				username = val(body, "username")
+				address = val(body, "address")
+				logo = val(body, "logo")
+				walletAddress = val(body, "wallet_address", "walletAddress")
 			}
 		}
 
+		// query 参数作为补充
+		q := r.URL.Query()
 		if accessToken == "" {
-			q := r.URL.Query()
-			accessToken = q.Get("access_token")
-			refreshToken = q.Get("refresh_token")
-			username = q.Get("username")
-			address = q.Get("address")
-			logo = q.Get("logo")
-			walletAddress = q.Get("wallet_address")
+			accessToken = qval(q, "access_token", "accessToken")
+		}
+		if refreshToken == "" {
+			refreshToken = qval(q, "refresh_token", "refreshToken")
+		}
+		if username == "" {
+			username = qval(q, "username")
+		}
+		if address == "" {
+			address = qval(q, "address")
+		}
+		if logo == "" {
+			logo = qval(q, "logo")
+		}
+		if walletAddress == "" {
+			walletAddress = qval(q, "wallet_address", "walletAddress")
 		}
 
 		if accessToken == "" {
@@ -307,8 +321,8 @@ func (a *App) GetAuthStatus() AuthStatus {
 
 	status := AuthStatus{
 		LoggedIn:     a.accessToken != "",
-		AccessToken:  maskToken(a.accessToken),
-		RefreshToken: maskToken(a.refreshToken),
+		AccessToken:  a.accessToken,
+		RefreshToken: a.refreshToken,
 	}
 
 	if a.user != nil {
@@ -376,9 +390,22 @@ func (a *App) StopAuthServer() {
 	}
 }
 
-func maskToken(t string) string {
-	if len(t) <= 8 {
-		return t
+// val 从 map 中取第一个非空值（按顺序尝试多个 key）
+func val(m map[string]string, keys ...string) string {
+	for _, k := range keys {
+		if v := m[k]; v != "" {
+			return v
+		}
 	}
-	return t[:4] + "****" + t[len(t)-4:]
+	return ""
+}
+
+// qval 从 url.Values 中取第一个非空值
+func qval(q map[string][]string, keys ...string) string {
+	for _, k := range keys {
+		if vs := q[k]; len(vs) > 0 && vs[0] != "" {
+			return vs[0]
+		}
+	}
+	return ""
 }

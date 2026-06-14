@@ -10,14 +10,6 @@ export function CheckModelBackend(arg1, arg2, arg3) {
   return window['go']['main']['App']['CheckModelBackend'](arg1, arg2, arg3);
 }
 
-export function CreateModel(arg1, arg2) {
-  return window['go']['main']['App']['CreateModel'](arg1, arg2);
-}
-
-export function DeleteModel(arg1) {
-  return window['go']['main']['App']['DeleteModel'](arg1);
-}
-
 export function GetAuthStatus() {
   return window['go']['main']['App']['GetAuthStatus']();
 }
@@ -54,10 +46,6 @@ export function IsModelProxyRunning(arg1) {
   return window['go']['main']['App']['IsModelProxyRunning'](arg1);
 }
 
-export function ListModels() {
-  return window['go']['main']['App']['ListModels']();
-}
-
 export function Logout() {
   return window['go']['main']['App']['Logout']();
 }
@@ -78,20 +66,12 @@ export function StartLogin(arg1) {
   return window['go']['main']['App']['StartLogin'](arg1);
 }
 
-export function StartModel(arg1) {
-  return window['go']['main']['App']['StartModel'](arg1);
-}
-
 export function StartModelProxy(arg1, arg2, arg3) {
   return window['go']['main']['App']['StartModelProxy'](arg1, arg2, arg3);
 }
 
 export function StopAuthServer() {
   return window['go']['main']['App']['StopAuthServer']();
-}
-
-export function StopModel(arg1) {
-  return window['go']['main']['App']['StopModel'](arg1);
 }
 
 export function StopModelProxy(arg1) {

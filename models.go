@@ -59,8 +59,12 @@ func (a *App) GetModels() []ModelInfo {
 
 	// 先检查 token 是否有效
 	if !a.checkSession(token) {
-		runtime.LogError(a.ctx, "GetModels: session expired")
-		return nil
+		newToken := a.tryRefreshToken()
+		if newToken == "" {
+			runtime.LogError(a.ctx, "GetModels: session expired and refresh failed")
+			return nil
+		}
+		token = newToken
 	}
 
 	query := `query {
@@ -236,6 +240,81 @@ func (a *App) checkSession(token string) bool {
 	return result.Data.CheckSession.Success
 }
 
+// tryRefreshToken 尝试用 refreshToken 刷新 accessToken
+// 成功返回新的 accessToken，失败返回空字符串
+func (a *App) tryRefreshToken() string {
+	a.mu.Lock()
+	refreshToken := a.refreshToken
+	a.mu.Unlock()
+
+	if refreshToken == "" {
+		runtime.LogError(a.ctx, "[AUTH] tryRefreshToken: no refreshToken")
+		return ""
+	}
+
+	mutation := `mutation { refreshToken(refreshToken: "` + refreshToken + `") { success token refreshToken address error userInfo { username address logo } } }`
+	body := map[string]string{"query": mutation}
+	bodyBytes, _ := json.Marshal(body)
+
+	client := &http.Client{Timeout: 10 * time.Second}
+	req, _ := http.NewRequest("POST", getGqlURL(), bytes.NewReader(bodyBytes))
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := client.Do(req)
+	if err != nil {
+		runtime.LogError(a.ctx, "[AUTH] refreshToken error: "+err.Error())
+		return ""
+	}
+	defer resp.Body.Close()
+
+	respBody, _ := io.ReadAll(resp.Body)
+
+	var result struct {
+		Data struct {
+			RefreshToken struct {
+				Success      bool      `json:"success"`
+				Token        string    `json:"token"`
+				RefreshToken string    `json:"refreshToken"`
+				Address      string    `json:"address"`
+				Error        string    `json:"error"`
+				UserInfo     *UserInfo `json:"userInfo"`
+			} `json:"refreshToken"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(respBody, &result); err != nil {
+		runtime.LogError(a.ctx, "[AUTH] refreshToken parse error: "+err.Error())
+		return ""
+	}
+
+	rt := result.Data.RefreshToken
+	if !rt.Success || rt.Token == "" {
+		runtime.LogError(a.ctx, "[AUTH] refreshToken failed: "+rt.Error)
+		return ""
+	}
+
+	// 更新 token
+	a.mu.Lock()
+	a.accessToken = rt.Token
+	if rt.RefreshToken != "" {
+		a.refreshToken = rt.RefreshToken
+	}
+	if rt.UserInfo != nil {
+		a.user = rt.UserInfo
+	}
+	a.mu.Unlock()
+
+	a.saveAuth()
+
+	runtime.EventsEmit(a.ctx, "auth:login", map[string]interface{}{
+		"accessToken":  rt.Token,
+		"refreshToken": a.refreshToken,
+		"user":         a.user,
+	})
+
+	runtime.LogInfo(a.ctx, "[AUTH] token refreshed successfully")
+	return rt.Token
+}
+
 // CheckAuth 前端调用：检查登录状态是否有效
 func (a *App) CheckAuth() map[string]interface{} {
 	a.mu.Lock()
@@ -248,11 +327,14 @@ func (a *App) CheckAuth() map[string]interface{} {
 	}
 
 	if !a.checkSession(token) {
-		// Token 无效，清理状态
-		a.Logout()
-		proxyManager.StopAll()
-		gatewayClient.Disconnect()
-		return map[string]interface{}{"valid": false, "reason": "session expired"}
+		// Token 无效，尝试刷新
+		if a.tryRefreshToken() == "" {
+			a.Logout()
+			proxyManager.StopAll()
+			gatewayClient.Disconnect()
+			return map[string]interface{}{"valid": false, "reason": "session expired"}
+		}
+		return map[string]interface{}{"valid": true}
 	}
 
 	return map[string]interface{}{"valid": true}

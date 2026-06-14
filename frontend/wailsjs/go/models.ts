@@ -146,26 +146,6 @@ export namespace main {
 	        this.apiKeys = source["apiKeys"];
 	    }
 	}
-	export class OllamaModelInfo {
-	    name: string;
-	    port: number;
-	    containerId: string;
-	    isActive: boolean;
-	    error?: string;
-	
-	    static createFrom(source: any = {}) {
-	        return new OllamaModelInfo(source);
-	    }
-	
-	    constructor(source: any = {}) {
-	        if ('string' === typeof source) source = JSON.parse(source);
-	        this.name = source["name"];
-	        this.port = source["port"];
-	        this.containerId = source["containerId"];
-	        this.isActive = source["isActive"];
-	        this.error = source["error"];
-	    }
-	}
 	export class RelayStatus {
 	    running: boolean;
 	    port: number;

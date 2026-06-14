@@ -67,16 +67,20 @@ func (a *App) startup(ctx context.Context) {
 		return a.accessToken
 	}
 
-	// 检查 token 是否有效，无效则清理
+	// 检查 token 是否有效，无效则尝试刷新
 	if a.accessToken != "" && !a.checkSession(a.accessToken) {
-		log.Printf("[AUTH] token expired, clearing state")
-		a.Logout()
-		proxyManager.StopAll()
-		gatewayClient.Disconnect()
-	} else {
-		// 恢复之前启用的代理
-		a.restoreProxies()
+		if a.tryRefreshToken() == "" {
+			log.Printf("[AUTH] token expired and refresh failed, clearing state")
+			a.Logout()
+			proxyManager.StopAll()
+			gatewayClient.Disconnect()
+			return
+		}
+		log.Printf("[AUTH] token refreshed on startup")
 	}
+
+	// 恢复之前启用的代理
+	a.restoreProxies()
 
 	a.startTray()
 }
