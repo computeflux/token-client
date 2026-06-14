@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"fmt"
 	"log"
 	"sync"
 )
@@ -79,7 +78,7 @@ func (a *App) startup(ctx context.Context) {
 		a.restoreProxies()
 	}
 
-	go a.startTray()
+	a.startTray()
 }
 
 // ── Relay ────────────────────────────────────────────────
@@ -96,47 +95,4 @@ func (a *App) ToggleRelay() RelayStatus {
 func (a *App) SetRelayPort(port int) RelayStatus {
 	a.relay.Port = port
 	return RelayStatus{Running: a.relay.running, Port: a.relay.Port}
-}
-
-// ── API Keys ─────────────────────────────────────────────
-
-var mockKeys = []APIKeyInfo{
-	{ID: 1, Label: "my-key-1", MaskedKey: "sk-abcd****xy12", QuotaUsed: 1500, QuotaLimit: 10000, IsPaused: false},
-	{ID: 2, Label: "dev-key", MaskedKey: "sk-efgh****ab34", QuotaUsed: 5000, QuotaLimit: 0, IsPaused: false},
-}
-
-func (a *App) ListKeys(provider string) []APIKeyInfo {
-	_ = provider
-	return mockKeys
-}
-
-func (a *App) AddKey(provider, label, key string, quota int64) APIKeyInfo {
-	id := int64(len(mockKeys) + 1)
-	masked := key
-	if len(key) > 12 {
-		masked = key[:8] + "****" + key[len(key)-4:]
-	}
-	k := APIKeyInfo{ID: id, Label: label, MaskedKey: masked, QuotaLimit: quota, QuotaUsed: 0, IsPaused: false}
-	mockKeys = append(mockKeys, k)
-	return k
-}
-
-func (a *App) TogglePauseKey(id int64) APIKeyInfo {
-	for i, k := range mockKeys {
-		if k.ID == id {
-			mockKeys[i].IsPaused = !k.IsPaused
-			return mockKeys[i]
-		}
-	}
-	return APIKeyInfo{}
-}
-
-func (a *App) DeleteKey(id int64) string {
-	for i, k := range mockKeys {
-		if k.ID == id {
-			mockKeys = append(mockKeys[:i], mockKeys[i+1:]...)
-			return fmt.Sprintf("Deleted key %d", id)
-		}
-	}
-	return "Key not found"
 }

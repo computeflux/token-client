@@ -2,7 +2,7 @@ package main
 
 import (
 	_ "embed"
-	"time"
+	"log"
 
 	"fyne.io/systray"
 	"github.com/wailsapp/wails/v2/pkg/runtime"
@@ -12,30 +12,37 @@ import (
 var trayPNG []byte
 
 func (a *App) startTray() {
-	go func() {
-		time.Sleep(3 * time.Second)
+	log.Printf("[TRAY] starting system tray")
 
-		systray.Run(func() {
-			systray.SetIcon(trayPNG)
-			systray.SetTitle("Token Proxy")
-			systray.SetTooltip("Token Proxy")
+	onReady := func() {
+		systray.SetTemplateIcon(trayPNG, trayPNG)
+		systray.SetTitle("")
+		systray.SetTooltip("Token Client")
 
-			mShow := systray.AddMenuItem("Show Window", "Restore")
-			systray.AddSeparator()
-			mQuit := systray.AddMenuItem("Quit", "Exit")
+		mShow := systray.AddMenuItem("Show Window", "Restore")
+		systray.AddSeparator()
+		mQuit := systray.AddMenuItem("Quit", "Exit")
 
-			go func() {
-				for range mShow.ClickedCh {
-					go runtime.WindowShow(a.ctx)
-				}
-			}()
-			go func() {
-				for range mQuit.ClickedCh {
-					systray.Quit()
-				}
-			}()
-		}, func() {
-			runtime.Quit(a.ctx)
-		})
-	}()
+		go func() {
+			for range mShow.ClickedCh {
+				runtime.WindowShow(a.ctx)
+			}
+		}()
+		go func() {
+			for range mQuit.ClickedCh {
+				systray.Quit()
+			}
+		}()
+	}
+
+	onExit := func() {
+		log.Println("[TRAY] exiting")
+		runtime.Quit(a.ctx)
+	}
+
+	// RunWithExternalLoop avoids calling [NSApp run] (Wails already owns the event loop).
+	// The returned start() creates NSStatusBar — it must run on the main thread,
+	// so we dispatch it via GCD (see tray_darwin.go).
+	start, _ := systray.RunWithExternalLoop(onReady, onExit)
+	startSystrayOnMainThread(start)
 }

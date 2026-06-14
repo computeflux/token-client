@@ -39,7 +39,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, toggleSidebar }) => {
             isCollapsed && "opacity-0",
           )}
         >
-          &nbsp;TOKEN<span className="text-muted-foreground"> PROXY</span>
+          &nbsp;TOKEN<span className="text-muted-foreground"> CLIENT</span>
         </span>
       </div>
 

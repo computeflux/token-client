@@ -15,6 +15,8 @@ var assets embed.FS
 func main() {
 	app := NewApp()
 
+	// app.startTray()
+
 	err := wails.Run(&options.App{
 		Title:     "Token Client",
 		Width:     960,
