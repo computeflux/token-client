@@ -4,18 +4,83 @@
 
 Token Proxy 是一个基于 Wails v2 的桌面应用，提供模型转发代理功能。  
 前端：React + TypeScript + Tailwind CSS v4  
-后端：Go  
+后端：Go
 
 ---
 
-## 环境要求
+## 自动构建
 
-### 1. 系统要求
+每次推送 `v*` 标签（如 `v1.0.0`）或手动触发 Workflow 时，GitHub Actions 自动编译三个平台：
+
+| 平台 | 产物 |
+|------|------|
+| Linux amd64 | `token-wails`（二进制） |
+| macOS universal | `token-proxy.dmg`（ad-hoc 签名） |
+| Windows amd64 | `token-wails.exe` |
+
+下载方式：GitHub 仓库 → Actions → 最近的 Build → Artifacts。
+
+---
+
+## 一、用户安装（已编译好的二进制）
+
+如果你拿到的是已经编译好的 `token-wails` 可执行文件，只需安装运行时库即可运行。
+
+### 系统要求
 
 - **操作系统**：Linux（推荐 Ubuntu 22.04+ / Debian 12+）
 - **架构**：amd64
 
-### 2. 安装系统依赖
+### 安装运行时依赖
+
+```bash
+# Ubuntu / Debian
+sudo apt update
+sudo apt install -y \
+  libgtk-3-0 \
+  libwebkit2gtk-4.1-0 \
+  libayatana-appindicator3-1 \
+  librsvg2-2
+```
+
+```bash
+# Fedora
+sudo dnf install gtk3 webkit2gtk4.1 libappindicator-gtk3 librsvg2
+```
+
+```bash
+# Arch Linux
+sudo pacman -S gtk3 webkit2gtk-4.1 libappindicator-gtk3 librsvg
+```
+
+> **注意**：以上是运行时库（不带 `-dev`），体积小，只需这些即可运行。
+
+###（可选）Docker
+
+如果使用容器的模型管理功能（Ollama 等），需要安装 Docker：
+
+```bash
+curl -fsSL https://get.docker.com | sudo sh
+sudo usermod -aG docker $USER
+# 重新登录后生效
+```
+
+### 运行
+
+```bash
+chmod +x token-wails
+./token-wails
+```
+
+首次启动会打开登录页面，登录后即可使用。
+
+---
+
+## 二、开发者编译
+
+以下是从源码编译所需的完整环境。
+
+### 安装系统依赖（编译用，带 -dev）
 
 ```bash
 # Ubuntu / Debian
@@ -31,8 +96,6 @@ sudo apt install -y \
 
 > **注意**：必须安装 `libwebkit2gtk-4.1-dev`（4.1 版本），不支持 4.0。
 
-其他发行版：
-
 ```bash
 # Fedora
 sudo dnf install gcc-c++ pkgconf-pkg-config gtk3-devel webkit2gtk4.1-devel libappindicator-gtk3-devel librsvg2-devel
@@ -41,12 +104,11 @@ sudo dnf install gcc-c++ pkgconf-pkg-config gtk3-devel webkit2gtk4.1-devel libap
 sudo pacman -S base-devel gtk3 webkit2gtk-4.1 libappindicator-gtk3 librsvg
 ```
 
-### 3. 安装 Go
+### 安装 Go
 
-需要 Go 1.21+（项目使用 Go 1.26，建议安装最新稳定版）。
+需要 Go 1.21+。
 
 ```bash
-# 方式一：官方二进制安装
 wget https://go.dev/dl/go1.24.5.linux-amd64.tar.gz
 sudo rm -rf /usr/local/go
 sudo tar -C /usr/local -xzf go1.24.5.linux-amd64.tar.gz
@@ -54,55 +116,38 @@ echo 'export PATH=$PATH:/usr/local/go/bin' >> ~/.bashrc
 echo 'export PATH=$PATH:$HOME/go/bin' >> ~/.bashrc
 source ~/.bashrc
 
-# 验证
 go version
 ```
 
-### 4. 安装 Node.js
+### 安装 Node.js
 
 需要 Node.js 18+。
 
 ```bash
-# 方式一：使用 nvm（推荐）
+# 使用 nvm（推荐）
 curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
 source ~/.bashrc
 nvm install 22
 nvm use 22
 
-# 方式二：使用 NodeSource
-curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
-sudo apt install -y nodejs
+# 或者使用 NodeSource
+# curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
+# sudo apt install -y nodejs
 
-# 验证
 node --version
 npm --version
 ```
 
-### 5. 安装 Wails CLI
+### 安装 Wails CLI
 
 ```bash
 go install github.com/wailsapp/wails/v2/cmd/wails@latest
 
-# 验证
 wails version
-
-# 检查环境是否完整（可选）
-wails doctor
+wails doctor    # 可选，检查环境
 ```
 
-### 6.（可选）安装 Docker
-
-如果使用容器的模型管理功能（Ollama 等），需要安装 Docker。
-
-```bash
-curl -fsSL https://get.docker.com | sudo sh
-sudo usermod -aG docker $USER
-# 重新登录后生效
-```
-
----
-
-## 获取代码
+### 获取代码
 
 ```bash
 git clone <仓库地址> token-client
@@ -110,70 +155,64 @@ cd token-client
 ```
 
 > **注意**：项目依赖本地的 `tee-node` 模块（`go.mod` 中 `replace github.com/computeflux/tee-provider => ../tee-node`），请确保 `../tee-node` 目录存在。  
-> 可在 `go.mod` 中删除或修改本行 `replace` 指令以跳过该依赖。
+> 如不需要该依赖，可编辑 `go.mod` 删除对应的 `replace` 行。
 
----
-
-## 编译
-
-### 前端构建
+### 编译
 
 ```bash
 cd frontend
 npm install
 npm run build
 cd ..
-```
 
-### 后端构建
-
-```bash
-# 完整构建（生成可执行文件）
+# 编译可执行文件
 CGO_ENABLED=1 wails build -tags webkit2_41
-
-# 仅构建 Go 二进制测试
-go build -tags webkit2_41 -o /dev/null ./...
 ```
 
-编译产物位于 `build/bin/token-wails`。
+产物：`build/bin/token-wails`
 
 ### 开发模式
 
 ```bash
-# 启动开发模式（前端热更新）
 CGO_ENABLED=1 wails dev -tags webkit2_41
 ```
 
 ---
 
-## 运行
-
-```bash
-# 直接运行编译产物
-./build/bin/token-wails
-```
-
-首次启动会打开登录页面，登录后即可使用。
-
----
-
-## 配置说明
+## 三、配置说明
 
 应用配置已硬编码在 `app_config.go` 中：
 
-| 参数 | 值 | 说明 |
+| 常量 | 值 | 说明 |
 |------|-----|------|
 | `defaultGatewayAddr` | `test-api.computeflux.ai:19000` | 网关地址 |
 | `defaultAPIBaseURL` | `https://test-api.computeflux.ai:88` | API 基础地址 |
 | `defaultLoginURL` | `https://test.computeflux.ai/login` | 登录页面地址 |
 
-如需修改，编辑 `app_config.go` 中的常量后重新编译即可。
+如需修改，编辑 `app_config.go` 后重新编译。
 
-模型后端配置保存在用户配置目录 `~/.config/token-client/model_backends.json` 中，由应用自动管理。
+模型后端配置保存在 `~/.config/token-client/model_backends.json`，由应用自动管理。
 
 ---
 
-## 目录结构
+## 四、依赖对照
+
+| 依赖 | 编译时需要 | 运行时需要 |
+|------|-----------|-----------|
+| `build-essential` | ✅ | ❌ |
+| `pkg-config` | ✅ | ❌ |
+| `libgtk-3-dev` / `libgtk-3-0` | `-dev` | `-0` |
+| `libwebkit2gtk-4.1-dev` / `libwebkit2gtk-4.1-0` | `-dev` | `-0` |
+| `libayatana-appindicator3-dev` / `libayatana-appindicator3-1` | `-dev` | `-1` |
+| `librsvg2-dev` / `librsvg2-2` | `-dev` | `-2` |
+| Go | ✅ | ❌ |
+| Node.js / npm | ✅ | ❌ |
+| Wails CLI | ✅ | ❌ |
+| Docker | ❌ | 可选 |
+
+---
+
+## 五、目录结构
 
 ```
 token-client/
@@ -199,34 +238,37 @@ token-client/
 
 ---
 
-## 常见问题
+## 六、常见问题
 
 ### `libwebkit2gtk-4.1 not found`
 
-确认安装了正确的版本：
-
 ```bash
+# 检查是否安装了运行时库
+ldconfig -p | grep webkit2gtk-4.1
+
+# 检查开发包
 pkg-config --cflags webkit2gtk-4.1
 ```
 
-如果没有输出，说明未安装或安装了错误版本（如 4.0）。
+没有输出说明未安装或安装了错误版本（如 4.0）。
 
 ### `CGO_ENABLED=0` 错误
 
-Wails 需要 CGO，确保使用 `CGO_ENABLED=1`。
+Wails 需要 CGO，编译时必须设置 `CGO_ENABLED=1`。
 
 ### 构建时缺少 `tee-node`
 
 如果不需要 `tee-provider` 依赖，编辑 `go.mod`，删除：
+
 ```
 replace github.com/computeflux/tee-provider => ../tee-node
 ```
 
 ### 窗口无法启动 / GTK 错误
 
-确保 `libgtk-3-dev` 已安装，并检查 `XDG_RUNTIME_DIR` 环境变量是否正常（通常 Wayland/X11 会话自动设置）。
+确保 `libgtk-3-0` 运行时库已安装，并检查 `XDG_RUNTIME_DIR` 环境变量（Wayland/X11 会话自动设置）。
 
-### Docker 操作权限不足
+### Docker 权限不足
 
 ```bash
 sudo usermod -aG docker $USER
