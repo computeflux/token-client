@@ -14,7 +14,7 @@ Token Proxy 是一个基于 Wails v2 的桌面应用，提供模型转发代理�
 
 | 平台 | 产物 |
 |------|------|
-| Linux amd64 | `token-wails`（二进制） |
+| Linux amd64 | `token-proxy_*.deb` + `token-wails`（二进制） |
 | macOS universal | `token-proxy.dmg`（ad-hoc 签名） |
 | Windows amd64 | `token-wails.exe` |
 
@@ -31,11 +31,28 @@ Token Proxy 是一个基于 Wails v2 的桌面应用，提供模型转发代理�
 - **操作系统**：Linux（推荐 Ubuntu 22.04+ / Debian 12+）
 - **架构**：amd64
 
-### 安装运行时依赖
+### 安装
+
+**方式一：.deb 包（推荐）**
 
 ```bash
-# Ubuntu / Debian
-sudo apt update
+sudo dpkg -i token-proxy_1.0.0_amd64.deb
+# .deb 自动声明依赖，如有缺失：
+sudo apt install -f
+```
+
+安装后可通过应用菜单或终端 `token-wails` 启动。
+
+**方式二：免安装运行**
+
+```bash
+chmod +x token-wails
+./token-wails
+```
+
+此方式需要手动安装运行时依赖：
+
+```bash
 sudo apt install -y \
   libgtk-3-0 \
   libwebkit2gtk-4.1-0 \

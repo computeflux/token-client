@@ -35,7 +35,17 @@ jobs:
       - name: Build
         run: CGO_ENABLED=1 wails build -platform linux/amd64 -tags webkit2_41
 
-      - name: Upload
+      # 避免 package_linux.sh 重复编译，先 touch 产出让脚本跳过 build
+      - name: Package .deb
+        run: bash hack/package_linux.sh
+
+      - name: Upload .deb
+        uses: actions/upload-artifact@v4
+        with:
+          name: token-proxy-linux-amd64-deb
+          path: build/token-proxy_*.deb
+
+      - name: Upload binary
         uses: actions/upload-artifact@v4
         with:
           name: token-proxy-linux-amd64
