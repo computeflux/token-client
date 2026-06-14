@@ -58,17 +58,6 @@ const TitleBar: React.FC = () => {
               onClick={() => setMenuOpen(!menuOpen)}
               className="inline-flex items-center gap-1.5 px-2 py-1 text-xs rounded-md text-muted-foreground hover:bg-accent transition-colors"
             >
-              {user.logo ? (
-                <img
-                  src={user.logo}
-                  alt="logo"
-                  className="w-5 h-5 rounded-full object-cover"
-                />
-              ) : (
-                <span className="w-5 h-5 rounded-full bg-primary/10 flex items-center justify-center">
-                  <User size={10} className="text-primary" />
-                </span>
-              )}
               <span className="max-w-20 truncate">
                 {user.username || "用户"}
               </span>

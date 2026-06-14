@@ -2,8 +2,8 @@
 set -e
 
 # ============================================================
-#  Token Proxy macOS 打包脚本
-#  产出: build/token-proxy.dmg (分发给用户)
+#  Token Client macOS 打包脚本
+#  产出: build/token-client.dmg (分发给用户)
 # ============================================================
 
 RED='\033[0;31m'
@@ -11,9 +11,9 @@ GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 NC='\033[0m'
 
-APP_NAME="Token Proxy"
-BINARY_NAME="token-wails"
-DMG_NAME="token-proxy.dmg"
+APP_NAME="Token Client"
+BINARY_NAME="token-client"
+DMG_NAME="token-client.dmg"
 BUILD_DIR="build/bin"
 APP_BUNDLE="$BUILD_DIR/$BINARY_NAME.app"
 
@@ -22,7 +22,7 @@ warn() { echo -e "${YELLOW}[!]${NC} $1"; }
 err()  { echo -e "${RED}[✗]${NC} $1"; exit 1; }
 
 echo ""
-echo "  Token Proxy — macOS 打包"
+echo "  Token Client — macOS 打包"
 echo "  =========================="
 echo ""
 
@@ -89,7 +89,6 @@ create-dmg \
     --icon-size 80 \
     --icon "$BINARY_NAME.app" 120 140 \
     --app-drop-link 370 140 \
-    --background none \
     "$DMG_NAME" \
     "$APP_BUNDLE"
 
@@ -108,6 +107,6 @@ echo "  签名: ad-hoc (用户首次需右键打开)"
 echo ""
 echo "  分发给用户的操作说明:"
 echo "    1. 打开 $DMG_NAME"
-echo "    2. 右键 $APP_NAME.app → 打开"
+echo "    2. 右键 Token Client.app → 打开"
 echo "    3. 拖入 Applications 文件夹"
 echo ""
