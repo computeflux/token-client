@@ -59,8 +59,12 @@ log "前端构建完成"
 
 log "编译 macOS universal 二进制..."
 
-# 如果有 tee-node 依赖问题，取消下面这行的注释
-# sed -i '' '/replace github.com\/computeflux\/tee-provider/d' go.mod
+if [ ! -d "../tee-node" ]; then
+    err "../tee-node not found (required by go.mod)"
+fi
+
+# Wails 需要项目根目录有 appicon.png 才能嵌入图标
+cp -f build/appicon.png appicon.png 2>/dev/null || true
 
 CGO_ENABLED=1 wails build -platform darwin/universal
 
@@ -69,6 +73,24 @@ if [ ! -d "$APP_BUNDLE" ]; then
 fi
 
 log "编译完成: $APP_BUNDLE"
+
+# ── 3.5. 生成 ICNS 图标 ────────────────────────────────
+
+log "生成 Dock 图标..."
+mkdir -p AppIcon.iconset
+sips -z 16 16     build/appicon.png --out AppIcon.iconset/icon_16x16.png
+sips -z 32 32     build/appicon.png --out AppIcon.iconset/icon_16x16@2x.png
+sips -z 32 32     build/appicon.png --out AppIcon.iconset/icon_32x32.png
+sips -z 64 64     build/appicon.png --out AppIcon.iconset/icon_32x32@2x.png
+sips -z 128 128   build/appicon.png --out AppIcon.iconset/icon_128x128.png
+sips -z 256 256   build/appicon.png --out AppIcon.iconset/icon_128x128@2x.png
+sips -z 256 256   build/appicon.png --out AppIcon.iconset/icon_256x256.png
+sips -z 512 512   build/appicon.png --out AppIcon.iconset/icon_256x256@2x.png
+sips -z 512 512   build/appicon.png --out AppIcon.iconset/icon_512x512.png
+iconutil -c icns AppIcon.iconset -o AppIcon.icns
+cp AppIcon.icns "$APP_BUNDLE/Contents/Resources/"
+rm -rf AppIcon.iconset AppIcon.icns
+log "图标已嵌入"
 
 # ── 4. Ad-hoc 代码签名 ───────────────────────────────────
 

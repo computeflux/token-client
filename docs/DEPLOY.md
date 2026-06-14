@@ -1,8 +1,8 @@
-# Token Proxy — Linux 部署指南
+# Token Client — Linux 部署指南
 
 ## 项目简介
 
-Token Proxy 是一个基于 Wails v2 的桌面应用，提供模型转发代理功能。  
+Token Proxy 是一个基于 Wails v2 的桌面应用，提供模型转发代理功能。
 前端：React + TypeScript + Tailwind CSS v4  
 后端：Go
 
@@ -14,9 +14,9 @@ Token Proxy 是一个基于 Wails v2 的桌面应用，提供模型转发代理�
 
 | 平台 | 产物 |
 |------|------|
-| Linux amd64 | `token-proxy_*.deb` + `token-wails`（二进制） |
-| macOS universal | `token-proxy.dmg`（ad-hoc 签名） |
-| Windows amd64 | `token-wails.exe` |
+| Linux amd64 | `token-client_*.deb` + `token-client`（二进制） |
+| macOS universal | `token-client.dmg`（ad-hoc 签名） |
+| Windows amd64 | `token-client.exe` |
 
 下载方式：GitHub 仓库 → Actions → 最近的 Build → Artifacts。
 
@@ -24,7 +24,7 @@ Token Proxy 是一个基于 Wails v2 的桌面应用，提供模型转发代理�
 
 ## 一、用户安装（已编译好的二进制）
 
-如果你拿到的是已经编译好的 `token-wails` 可执行文件，只需安装运行时库即可运行。
+如果你拿到的是已经编译好的 `token-client` 可执行文件，只需安装运行时库即可运行。
 
 ### 系统要求
 
@@ -36,18 +36,18 @@ Token Proxy 是一个基于 Wails v2 的桌面应用，提供模型转发代理�
 **方式一：.deb 包（推荐）**
 
 ```bash
-sudo dpkg -i token-proxy_1.0.0_amd64.deb
+sudo dpkg -i token-client_1.0.0_amd64.deb
 # .deb 自动声明依赖，如有缺失：
 sudo apt install -f
 ```
 
-安装后可通过应用菜单或终端 `token-wails` 启动。
+安装后可通过应用菜单或终端 `token-client` 启动。
 
 **方式二：免安装运行**
 
 ```bash
-chmod +x token-wails
-./token-wails
+chmod +x token-client
+./token-client
 ```
 
 此方式需要手动安装运行时依赖：
@@ -85,8 +85,8 @@ sudo usermod -aG docker $USER
 ### 运行
 
 ```bash
-chmod +x token-wails
-./token-wails
+chmod +x token-client
+./token-client
 ```
 
 首次启动会打开登录页面，登录后即可使用。
@@ -171,8 +171,11 @@ git clone <仓库地址> token-client
 cd token-client
 ```
 
-> **注意**：项目依赖本地的 `tee-node` 模块（`go.mod` 中 `replace github.com/computeflux/tee-provider => ../tee-node`），请确保 `../tee-node` 目录存在。  
-> 如不需要该依赖，可编辑 `go.mod` 删除对应的 `replace` 行。
+> **注意**：项目依赖 `tee-node` 模块（`go.mod` 中 `replace github.com/computeflux/tee-provider => ../tee-node`）。
+> 编译前请确保 `../tee-node` 目录存在：
+> ```bash
+> git clone <tee-node-url> ../tee-node
+> ```
 
 ### 编译
 
@@ -186,7 +189,7 @@ cd ..
 CGO_ENABLED=1 wails build -tags webkit2_41
 ```
 
-产物：`build/bin/token-wails`
+产物：`build/bin/token-client`
 
 ### 开发模式
 
@@ -275,10 +278,10 @@ Wails 需要 CGO，编译时必须设置 `CGO_ENABLED=1`。
 
 ### 构建时缺少 `tee-node`
 
-如果不需要 `tee-provider` 依赖，编辑 `go.mod`，删除：
+请确保 `../tee-node` 目录存在。这是必需依赖，不可删除 `go.mod` 中的 `replace` 指令。
 
-```
-replace github.com/computeflux/tee-provider => ../tee-node
+```bash
+git clone <tee-node-url> ../tee-node
 ```
 
 ### 窗口无法启动 / GTK 错误

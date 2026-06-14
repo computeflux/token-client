@@ -23,7 +23,7 @@ func main() {
 		MinHeight: 400,
 		Frameless: true,
 		SingleInstanceLock: &options.SingleInstanceLock{
-			UniqueId: "token-proxy-app",
+			UniqueId: "token-client-app",
 			OnSecondInstanceLaunch: func(data options.SecondInstanceData) {
 				runtime.WindowShow(app.ctx)
 			},

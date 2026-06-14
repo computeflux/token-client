@@ -1,0 +1,166 @@
+name: Build
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+jobs:
+  # ── Linux ──────────────────────────────────────────────
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with: { go-version: "1.24" }
+
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+
+      - name: Install system deps
+        run: |
+          sudo apt update
+          sudo apt install -y libgtk-3-dev libwebkit2gtk-4.1-dev
+
+      - name: Install Wails
+        run: go install github.com/wailsapp/wails/v2/cmd/wails@latest
+
+      - name: Build frontend
+        run: cd frontend && npm install && npm run build
+
+      - name: Check tee-node dependency
+        run: |
+          if [ ! -d "../tee-node" ]; then
+            echo "ERROR: ../tee-node not found. Skip or clone it first."
+            exit 1
+          fi
+
+      - name: Copy app icon
+        run: cp -f build/appicon.png appicon.png
+
+      - name: Build
+        run: CGO_ENABLED=1 wails build -platform linux/amd64 -tags webkit2_41
+
+      - name: Package .deb
+        run: bash hack/package_linux.sh
+
+      - name: Upload .deb
+        uses: actions/upload-artifact@v4
+        with:
+          name: token-client-linux-amd64-deb
+          path: build/token-client_*.deb
+
+      - name: Upload binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: token-client-linux-amd64
+          path: build/bin/token-client
+
+  # ── macOS ──────────────────────────────────────────────
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with: { go-version: "1.24" }
+
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+
+      - name: Install Wails
+        run: go install github.com/wailsapp/wails/v2/cmd/wails@latest
+
+      - name: Install create-dmg
+        run: brew install create-dmg
+
+      - name: Build frontend
+        run: cd frontend && npm install && npm run build
+
+      - name: Check tee-node dependency
+        run: |
+          if [ ! -d "../tee-node" ]; then
+            echo "ERROR: ../tee-node not found. Skip or clone it first."
+            exit 1
+          fi
+
+      - name: Copy app icon
+        run: cp -f build/appicon.png appicon.png
+
+      - name: Build universal
+        run: CGO_ENABLED=1 wails build -platform darwin/universal
+
+      - name: Generate ICNS icon
+        run: |
+          mkdir -p AppIcon.iconset
+          sips -z 16 16     build/appicon.png --out AppIcon.iconset/icon_16x16.png
+          sips -z 32 32     build/appicon.png --out AppIcon.iconset/icon_16x16@2x.png
+          sips -z 32 32     build/appicon.png --out AppIcon.iconset/icon_32x32.png
+          sips -z 64 64     build/appicon.png --out AppIcon.iconset/icon_32x32@2x.png
+          sips -z 128 128   build/appicon.png --out AppIcon.iconset/icon_128x128.png
+          sips -z 256 256   build/appicon.png --out AppIcon.iconset/icon_128x128@2x.png
+          sips -z 256 256   build/appicon.png --out AppIcon.iconset/icon_256x256.png
+          sips -z 512 512   build/appicon.png --out AppIcon.iconset/icon_256x256@2x.png
+          sips -z 512 512   build/appicon.png --out AppIcon.iconset/icon_512x512.png
+          iconutil -c icns AppIcon.iconset -o AppIcon.icns
+          cp AppIcon.icns build/bin/token-client.app/Contents/Resources/
+
+      - name: Ad-hoc sign
+        run: codesign --force --deep --sign - build/bin/token-client.app
+
+      - name: Create dmg
+        run: |
+          create-dmg \
+            --volname "Token Client" \
+            --window-pos 200 120 --window-size 500 320 \
+            --icon-size 80 \
+            --icon "token-client.app" 120 140 \
+            --app-drop-link 370 140 \
+            token-client.dmg \
+            build/bin/token-client.app
+
+      - name: Upload dmg
+        uses: actions/upload-artifact@v4
+        with:
+          name: token-client-macos-universal
+          path: token-client.dmg
+
+  # ── Windows ────────────────────────────────────────────
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with: { go-version: "1.24" }
+
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+
+      - name: Install Wails
+        run: go install github.com/wailsapp/wails/v2/cmd/wails@latest
+
+      - name: Build frontend
+        run: cd frontend && npm install && npm run build
+
+      - name: Check tee-node dependency
+        run: |
+          if (-not (Test-Path ../tee-node)) {
+            Write-Error "../tee-node not found. Skip or clone it first."
+            exit 1
+          }
+
+      - name: Copy app icon
+        run: copy build\appicon.png appicon.png
+
+      - name: Build
+        run: wails build -platform windows/amd64
+        env:
+          CGO_ENABLED: 1
+
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: token-client-windows-amd64
+          path: build/bin/token-client.exe
