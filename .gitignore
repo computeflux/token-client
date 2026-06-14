@@ -3,4 +3,5 @@ node_modules
 frontend/dist
 
 build/**.deb
+**.dmg
 .DS_Store
