@@ -19,7 +19,7 @@ type App struct {
 }
 
 func init() {
-	application.RegisterEvent[map[string]interface{}]("auth:login")
+	application.RegisterEvent[map[string]any]("auth:login")
 	application.RegisterEvent[struct{}]("auth:logout")
 	application.RegisterEvent[struct{}]("proxy:changed")
 }

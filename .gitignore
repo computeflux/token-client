@@ -7,4 +7,4 @@ build/**.deb
 .DS_Store
 bin
 .task
-appicon.png
+/appicon.png
