@@ -7,9 +7,8 @@ import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
   [
-    "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-all duration-150 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none",
+    "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-all duration-150 disabled:pointer-events-none disabled:opacity-50 outline-none",
     "focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-primary/60 dark:focus-visible:ring-primary/40",
-    "shadow-sm dark:shadow dark:shadow-black/30",
   ].join(" "),
   {
     variants: {
@@ -37,7 +36,7 @@ const buttonVariants = cva(
       variant: "default",
       size: "default",
     },
-  }
+  },
 );
 
 const Button = forwardRef(function Button(
@@ -51,7 +50,7 @@ const Button = forwardRef(function Button(
     VariantProps<typeof buttonVariants> & {
       asChild?: boolean;
     },
-  ref: React.ForwardedRef<HTMLButtonElement>
+  ref: React.ForwardedRef<HTMLButtonElement>,
 ) {
   const Comp = asChild ? Slot : "button";
 

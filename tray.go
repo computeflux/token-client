@@ -30,7 +30,7 @@ func (a *App) startTray() {
 		}()
 		go func() {
 			for range mQuit.ClickedCh {
-				systray.Quit()
+				runtime.Quit(a.ctx)
 			}
 		}()
 	}
