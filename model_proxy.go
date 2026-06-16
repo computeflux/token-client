@@ -12,17 +12,20 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 // ── Model Proxy ─────────────────────────────────────────────
 
 // ModelProxy 管理单个模型的本地转发
 type ModelProxy struct {
-	ModelName string
-	LocalURL  string
-	Backend   string // 后端类型：ollama/vllm/lmstudio/llamacpp
-	Port      int    // 本地监听端口
-	TargetURL string // 目标 URL
+	ModelName      string
+	LocalURL       string
+	Backend        string // 后端类型：ollama/vllm/lmstudio/llamacpp
+	Port           int    // 本地监听端口
+	TargetURL      string // 目标 URL
+	ModelAvailable bool   // 目标模型是否可达
 
 	listener net.Listener
 	server   *http.Server
@@ -32,9 +35,10 @@ type ModelProxy struct {
 
 // ProxyManager 管理所有模型的转发代理
 type ProxyManager struct {
-	mu       sync.Mutex
-	proxies  map[string]*ModelProxy // key: modelName
-	nextPort int                    // 下一个可用端口，从 19100 开始
+	mu         sync.Mutex
+	proxies    map[string]*ModelProxy // key: modelName
+	nextPort   int                    // 下一个可用端口，从 19100 开始
+	healthStop chan struct{}          // 停止健康检查
 }
 
 var proxyManager = &ProxyManager{
@@ -46,6 +50,9 @@ var proxyManager = &ProxyManager{
 
 // StartProxy 为指定模型启动本地转发代理
 func (pm *ProxyManager) StartProxy(modelName, backend, targetURL string) (*ModelProxy, error) {
+	// 先检查模型可用性（不加锁，避免阻塞）
+	modelAvailable, _ := checkModelAvailable(modelName, backend, targetURL)
+
 	pm.mu.Lock()
 	defer pm.mu.Unlock()
 
@@ -91,15 +98,16 @@ func (pm *ProxyManager) StartProxy(modelName, backend, targetURL string) (*Model
 	server := &http.Server{Handler: mux}
 
 	mp := &ModelProxy{
-		ModelName: modelName,
-		LocalURL:  fmt.Sprintf("http://127.0.0.1:%d", port),
-		Backend:   backend,
-		Port:      port,
-		TargetURL: targetURL,
-		listener:  listener,
-		server:    server,
-		cancel:    cancel,
-		running:   true,
+		ModelName:      modelName,
+		LocalURL:       fmt.Sprintf("http://127.0.0.1:%d", port),
+		Backend:        backend,
+		Port:           port,
+		TargetURL:      targetURL,
+		ModelAvailable: modelAvailable,
+		listener:       listener,
+		server:         server,
+		cancel:         cancel,
+		running:        true,
 	}
 
 	go func() {
@@ -117,8 +125,12 @@ func (pm *ProxyManager) StartProxy(modelName, backend, targetURL string) (*Model
 	pm.proxies[modelName] = mp
 	log.Printf("[PROXY] started %s (%s) on %s -> %s", modelName, backend, mp.LocalURL, targetURL)
 
-	// 向网关注册
-	gatewayClient.RegisterModel(modelName, mp.LocalURL)
+	// 只有模型可用才注册到网关
+	if modelAvailable {
+		gatewayClient.RegisterModel(modelName, mp.LocalURL)
+	} else {
+		log.Printf("[PROXY] %s not available at %s, skipping gateway registration", modelName, targetURL)
+	}
 
 	return mp, nil
 }
@@ -145,6 +157,71 @@ func (pm *ProxyManager) StopAll() {
 	}
 }
 
+// StartHealthCheck 启动定时健康检查，检测不可用模型是否恢复
+func (pm *ProxyManager) StartHealthCheck() {
+	if pm.healthStop != nil {
+		return
+	}
+	pm.healthStop = make(chan struct{})
+	go func() {
+		ticker := time.NewTicker(30 * time.Second)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-pm.healthStop:
+				return
+			case <-ticker.C:
+				pm.checkAndRecover()
+			}
+		}
+	}()
+}
+
+func (pm *ProxyManager) checkAndRecover() {
+	// 收集需要检查的代理（不加锁拿快照）
+	pm.mu.Lock()
+	type checkItem struct {
+		mp        *ModelProxy
+		available bool
+	}
+	items := make([]checkItem, 0)
+	for _, mp := range pm.proxies {
+		if mp.running {
+			items = append(items, checkItem{mp: mp, available: mp.ModelAvailable})
+		}
+	}
+	pm.mu.Unlock()
+
+	for _, item := range items {
+		nowAvailable, _ := checkModelAvailable(item.mp.ModelName, item.mp.Backend, item.mp.TargetURL)
+		if nowAvailable && !item.available {
+			// 不可用 → 可用：注册到网关
+			pm.mu.Lock()
+			if p, ok := pm.proxies[item.mp.ModelName]; ok && p.running {
+				p.ModelAvailable = true
+				log.Printf("[PROXY] %s recovered, registering to gateway", item.mp.ModelName)
+				gatewayClient.RegisterModel(item.mp.ModelName, p.LocalURL)
+			}
+			pm.mu.Unlock()
+			if runtimeCtx != nil {
+				runtime.EventsEmit(runtimeCtx, "proxy:changed")
+			}
+		} else if !nowAvailable && item.available {
+			// 可用 → 不可用：从网关注销
+			pm.mu.Lock()
+			if p, ok := pm.proxies[item.mp.ModelName]; ok && p.running {
+				p.ModelAvailable = false
+				log.Printf("[PROXY] %s went offline, unregistering from gateway", item.mp.ModelName)
+				gatewayClient.UnregisterModel(item.mp.ModelName)
+			}
+			pm.mu.Unlock()
+			if runtimeCtx != nil {
+				runtime.EventsEmit(runtimeCtx, "proxy:changed")
+			}
+		}
+	}
+}
+
 // GetProxyStatus 获取所有代理的运行状态
 func (pm *ProxyManager) GetProxyStatus() []map[string]interface{} {
 	pm.mu.Lock()
@@ -159,6 +236,7 @@ func (pm *ProxyManager) GetProxyStatus() []map[string]interface{} {
 			"targetURL": mp.TargetURL,
 			"port":      mp.Port,
 			"running":   mp.running,
+			"available": mp.ModelAvailable,
 		})
 	}
 	return status

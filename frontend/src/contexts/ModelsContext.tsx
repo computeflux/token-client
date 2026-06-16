@@ -36,6 +36,7 @@ interface ModelsContextType {
   refresh: () => void;
   refreshRunningProxies: () => Promise<void>;
   runningProxies: Set<string>;
+  proxyAvailable: Set<string>;
 }
 
 const ModelsContext = createContext<ModelsContextType | undefined>(undefined);
@@ -54,6 +55,7 @@ export const ModelsProvider: React.FC<{ children: ReactNode }> = ({
   const [error, setError] = useState<string | null>(null);
   const [selectedModel, setSelectedModel] = useState<ModelItem | null>(null);
   const [runningProxies, setRunningProxies] = useState<Set<string>>(new Set());
+  const [proxyAvailable, setProxyAvailable] = useState<Set<string>>(new Set());
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -64,10 +66,13 @@ export const ModelsProvider: React.FC<{ children: ReactNode }> = ({
       // 同步代理状态
       const status = await window.go.main.App.GetProxyStatus();
       const running = new Set<string>();
+      const available = new Set<string>();
       (status || []).forEach((s: any) => {
         if (s.running) running.add(s.modelName);
+        if (s.available) available.add(s.modelName);
       });
       setRunningProxies(running);
+      setProxyAvailable(available);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -79,10 +84,13 @@ export const ModelsProvider: React.FC<{ children: ReactNode }> = ({
     try {
       const status = await window.go.main.App.GetProxyStatus();
       const running = new Set<string>();
+      const available = new Set<string>();
       (status || []).forEach((s: any) => {
         if (s.running) running.add(s.modelName);
+        if (s.available) available.add(s.modelName);
       });
       setRunningProxies(running);
+      setProxyAvailable(available);
     } catch {
       // silently ignore errors when refreshing proxy status
     }
@@ -91,6 +99,22 @@ export const ModelsProvider: React.FC<{ children: ReactNode }> = ({
   useEffect(() => {
     refresh();
   }, [refresh]);
+
+  // 监听 Go 侧健康检查触发的 proxy:changed 事件
+  useEffect(() => {
+    const unlisten = window.runtime.EventsOn("proxy:changed", () => {
+      refreshRunningProxies();
+    });
+    return unlisten;
+  }, [refreshRunningProxies]);
+
+  // 定时轮询代理状态（15 秒一次，兜底）
+  useEffect(() => {
+    const interval = setInterval(() => {
+      refreshRunningProxies();
+    }, 15000);
+    return () => clearInterval(interval);
+  }, [refreshRunningProxies]);
 
   const selectModel = useCallback((model: ModelItem | null) => {
     setSelectedModel(model);
@@ -107,6 +131,7 @@ export const ModelsProvider: React.FC<{ children: ReactNode }> = ({
         refresh,
         refreshRunningProxies,
         runningProxies,
+        proxyAvailable,
       }}
     >
       {children}

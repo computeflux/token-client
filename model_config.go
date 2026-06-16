@@ -129,9 +129,14 @@ func (a *App) SetModelBackend(modelName string, backend BackendType, url string,
 
 	a.saveModelConfigs()
 
-	// 启用时启动本地转发代理，禁用时停止
+	// 启用时检查模型存在再启动代理，禁用时停止
 	if enabled && url != "" {
-		proxyManager.StartProxy(modelName, string(backend), url)
+		available, _ := checkModelAvailable(modelName, string(backend), url)
+		if !available {
+			log.Printf("[CONFIG] model %s not reachable at %s, proxy not started", modelName, url)
+		} else {
+			proxyManager.StartProxy(modelName, string(backend), url)
+		}
 	} else {
 		proxyManager.StopProxy(modelName)
 	}

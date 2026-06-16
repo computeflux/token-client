@@ -8,7 +8,7 @@ export function CheckModelBackend(arg1:string,arg2:string,arg3:string):Promise<R
 
 export function GetAuthStatus():Promise<main.AuthStatus>;
 
-export function GetGatewayStatus():Promise<Record<string, any>>;
+export function GetGatewayStatus():Promise<main.GatewayStatus>;
 
 export function GetLoginURL():Promise<string>;
 

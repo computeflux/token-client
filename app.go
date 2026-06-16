@@ -19,6 +19,9 @@ type App struct {
 	mu           sync.Mutex
 }
 
+// runtimeCtx 供 proxyManager 健康检查发送事件
+var runtimeCtx context.Context
+
 type RelayServer struct {
 	Port    int
 	running bool
@@ -56,6 +59,7 @@ func NewApp() *App {
 
 func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
+	runtimeCtx = ctx
 	a.loadAuth()
 	a.loadAppConfig()
 	a.loadModelConfigs()
@@ -81,6 +85,9 @@ func (a *App) startup(ctx context.Context) {
 
 	// 恢复之前启用的代理
 	a.restoreProxies()
+
+	// 启动定时健康检查（每 30 秒检测不可用模型是否恢复）
+	proxyManager.StartHealthCheck()
 
 	a.startTray()
 }

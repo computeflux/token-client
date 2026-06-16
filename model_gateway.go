@@ -346,6 +346,7 @@ func (gc *GatewayClient) reconnect() {
 		hasModels := len(gc.models) > 0
 		gc.mu.Unlock()
 		if !hasModels {
+			log.Printf("[GATEWAY] no models registered, stop reconnecting")
 			return
 		}
 
@@ -378,18 +379,40 @@ func (a *App) SetGatewayConfig(addr, apiKey string) {
 	}
 }
 
-func (a *App) GetGatewayStatus() map[string]interface{} {
-	gatewayClient.mu.Lock()
-	defer gatewayClient.mu.Unlock()
+func (gc *GatewayClient) IsConnected() bool {
+	gc.mu.Lock()
+	defer gc.mu.Unlock()
+	return gc.conn != nil && gc.session != nil && !gc.connClosed()
+}
 
-	connected := gatewayClient.conn != nil
-
-	return map[string]interface{}{
-		"connected":  connected,
-		"addr":       gatewayClient.addr,
-		"modelCount": len(gatewayClient.models),
-		"models":     gatewayClient.models,
+func (gc *GatewayClient) connClosed() bool {
+	// 需要持有锁
+	if gc.conn == nil {
+		return true
 	}
+	return false
+}
+
+type GatewayStatus struct {
+	Connected    bool   `json:"connected"`
+	Address      string `json:"address"`
+	Reconnecting bool   `json:"reconnecting"`
+	ModelCount   int    `json:"modelCount"`
+}
+
+func (gc *GatewayClient) GetGatewayStatus() GatewayStatus {
+	gc.mu.Lock()
+	defer gc.mu.Unlock()
+	return GatewayStatus{
+		Connected:    gc.conn != nil && gc.session != nil,
+		Address:      gc.addr,
+		Reconnecting: gc.reconnecting,
+		ModelCount:   len(gc.models),
+	}
+}
+
+func (a *App) GetGatewayStatus() GatewayStatus {
+	return gatewayClient.GetGatewayStatus()
 }
 
 // injectStreamOptions 在请求体是流式请求时注入 stream_options

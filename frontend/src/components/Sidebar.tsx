@@ -1,20 +1,47 @@
 import { ModeToggle } from "@/components/mode-toggle";
 import { useNavigation } from "@/contexts/NavigationContext";
 import { useModels } from "@/contexts/ModelsContext";
-import { ChevronLeft, Cpu, Loader2 } from "lucide-react";
+import { Cpu, Loader2, Wifi, WifiOff, Loader } from "lucide-react";
 import type React from "react";
+import { useState, useEffect } from "react";
 import Logo from "@/components/Logo";
 import { cn } from "@/lib/utils";
 
-interface SidebarProps {
-  isCollapsed: boolean;
-  toggleSidebar: () => void;
-}
-
-const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, toggleSidebar }) => {
+const Sidebar: React.FC = () => {
   const { currentPage, setCurrentPage } = useNavigation();
-  const { models, loading, selectedModel, selectModel, runningProxies } =
-    useModels();
+  const {
+    models,
+    loading,
+    selectedModel,
+    selectModel,
+    runningProxies,
+    proxyAvailable,
+  } = useModels();
+
+  const [gatewayStatus, setGatewayStatus] = useState<{
+    connected: boolean;
+    address: string;
+    reconnecting: boolean;
+    modelCount: number;
+  } | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+    const poll = async () => {
+      try {
+        const status = await window.go.main.App.GetGatewayStatus();
+        if (mounted) setGatewayStatus(status);
+      } catch {
+        // ignore errors
+      }
+    };
+    poll();
+    const interval = setInterval(poll, 5000);
+    return () => {
+      mounted = false;
+      clearInterval(interval);
+    };
+  }, []);
 
   const handleModelClick = (model: (typeof models)[number]) => {
     selectModel(model);
@@ -22,23 +49,13 @@ const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, toggleSidebar }) => {
   };
 
   return (
-    <aside
-      className={cn(
-        "bg-background text-foreground flex flex-col border-r border-border transition-all duration-300 ease-in-out shrink-0",
-        isCollapsed ? "w-16" : "w-56",
-      )}
-    >
+    <aside className="bg-background text-foreground flex flex-col border-r border-border w-56 shrink-0">
       <div
         className="flex items-center gap-2 p-3 border-b border-border h-13"
         style={{ "--wails-draggable": "drag" } as React.CSSProperties}
       >
         <Logo className="w-6 h-6 shrink-0" />
-        <span
-          className={cn(
-            "text-sm font-extrabold tracking-tight transition-opacity duration-300",
-            isCollapsed && "opacity-0",
-          )}
-        >
+        <span className="text-sm font-extrabold tracking-tight">
           &nbsp;TOKEN<span className="text-muted-foreground"> CLIENT</span>
         </span>
       </div>
@@ -60,13 +77,10 @@ const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, toggleSidebar }) => {
                 : currentPage === "models" && selectedModel
                   ? "bg-accent/30 text-muted-foreground"
                   : "text-muted-foreground/60 hover:bg-accent/30 hover:text-muted-foreground",
-              isCollapsed && "justify-center px-2",
             )}
           >
             <Cpu size={16} />
-            <span className={cn(isCollapsed && "opacity-0 hidden")}>
-              Models
-            </span>
+            <span>Models</span>
           </button>
         </div>
 
@@ -79,27 +93,6 @@ const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, toggleSidebar }) => {
                 className="animate-spin text-muted-foreground"
               />
             </div>
-          ) : isCollapsed ? (
-            <div className="space-y-0">
-              {models.map((model) => (
-                <button
-                  type="button"
-                  key={model.id}
-                  onClick={() => handleModelClick(model)}
-                  style={
-                    { "--wails-draggable": "no-drag" } as React.CSSProperties
-                  }
-                  className={cn(
-                    "w-full flex items-center justify-center px-2 py-1.5 rounded-md text-sm",
-                    selectedModel?.id === model.id
-                      ? "bg-accent text-foreground"
-                      : "text-muted-foreground/70 hover:text-foreground hover:bg-accent/50",
-                  )}
-                >
-                  <Cpu size={14} />
-                </button>
-              ))}
-            </div>
           ) : (
             <div className="ml-5.75 border-l border-border">
               <div className="space-y-0 relative">
@@ -107,7 +100,6 @@ const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, toggleSidebar }) => {
                   const isLast = i === models.length - 1;
                   return (
                     <div key={model.id} className="relative">
-                      {/* Vertical line cap for last item */}
                       {isLast && (
                         <span
                           className="absolute bottom-0 w-1 bg-background"
@@ -131,17 +123,18 @@ const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, toggleSidebar }) => {
                         )}
                         title={model.displayName || model.name}
                       >
-                        {/* Horizontal line */}
                         <span className="flex items-center shrink-0 -ml-4 -m-2">
                           <span className="w-2.5 h-px bg-border" />
                         </span>
-                        {/* Dot */}
                         <span
                           className={cn(
                             "w-1.75 h-1.75 rounded-full shrink-0",
-                            runningProxies.has(model.name)
+                            runningProxies.has(model.name) &&
+                              proxyAvailable.has(model.name)
                               ? "bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.5)]"
-                              : "bg-foreground/20",
+                              : runningProxies.has(model.name)
+                                ? "bg-red-400 shadow-[0_0_6px_rgba(248,113,113,0.5)]"
+                                : "bg-foreground/20",
                           )}
                         />
                         <span className="truncate flex-1 -translate-y-0.5">
@@ -166,26 +159,29 @@ const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, toggleSidebar }) => {
         </div>
       </nav>
 
-      <div className="p-2 border-t border-border flex items-center justify-between shrink-0">
-        <button
-          onClick={toggleSidebar}
-          style={{ "--wails-draggable": "no-drag" } as React.CSSProperties}
-          className={cn(
-            "p-2 rounded-lg hover:bg-accent",
-            isCollapsed && "m-auto",
-          )}
-        >
-          <ChevronLeft
-            size={18}
-            className={cn(
-              "transition-transform duration-300",
-              isCollapsed && "rotate-180",
+      <div className="py-2 px-4 border-t border-border flex items-center justify-between shrink-0">
+        {gatewayStatus ? (
+          <div
+            className="flex items-center gap-1.5 text-sm text-muted-foreground"
+            title={`Gateway: ${gatewayStatus.address}`}
+          >
+            {gatewayStatus.reconnecting ? (
+              <Loader size={18} className="animate-spin text-yellow-400" />
+            ) : gatewayStatus.connected ? (
+              <Wifi size={18} className="text-emerald-400" />
+            ) : (
+              <WifiOff size={18} className="text-red-400" />
             )}
-          />
-        </button>
-        <div className={cn(isCollapsed && "hidden")}>
-          <ModeToggle />
-        </div>
+            <span>
+              {gatewayStatus.reconnecting
+                ? "Reconnecting"
+                : gatewayStatus.connected
+                  ? "Connected"
+                  : "Offline"}
+            </span>
+          </div>
+        ) : null}
+        <ModeToggle />
       </div>
     </aside>
   );

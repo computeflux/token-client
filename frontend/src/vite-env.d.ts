@@ -50,6 +50,12 @@ declare global {
             walletAddress: string;
           } | null>;
           GetRelayStatus(): Promise<{ running: boolean; port: number }>;
+          GetGatewayStatus(): Promise<{
+            connected: boolean;
+            address: string;
+            reconnecting: boolean;
+            modelCount: number;
+          }>;
           ListKeys(provider: string): Promise<any[]>;
           ListModels(): Promise<any[]>;
           Logout(): Promise<string>;

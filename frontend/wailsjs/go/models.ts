@@ -72,6 +72,24 @@ export namespace main {
 	        this.enabled = source["enabled"];
 	    }
 	}
+	export class GatewayStatus {
+	    connected: boolean;
+	    address: string;
+	    reconnecting: boolean;
+	    modelCount: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new GatewayStatus(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.connected = source["connected"];
+	        this.address = source["address"];
+	        this.reconnecting = source["reconnecting"];
+	        this.modelCount = source["modelCount"];
+	    }
+	}
 	export class ModelBackendConfig {
 	    backends: Record<string, BackendConfig>;
 	

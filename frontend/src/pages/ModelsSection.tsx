@@ -50,7 +50,13 @@ function formatPrice(n: number): string {
 // ── Model Detail ───────────────────────────────────────────
 
 function ModelDetail() {
-  const { selectedModel, selectModel, refreshRunningProxies } = useModels();
+  const {
+    selectedModel,
+    selectModel,
+    refreshRunningProxies,
+    runningProxies,
+    proxyAvailable,
+  } = useModels();
   const m = selectedModel;
   const [activeTab, setActiveTab] = useState<string>("ollama");
   const [backends, setBackends] = useState<Record<string, BackendState>>({});
@@ -87,7 +93,7 @@ function ModelDetail() {
   }, [m]);
 
   // 是否有后端正在转发
-  const forwardingActive = Object.values(backends).some((b) => b.enabled);
+  const forwardingActive = m ? runningProxies.has(m.name) : false;
 
   const handleSave = async (backend: string, url: string, enabled: boolean) => {
     if (!m) return;
@@ -218,7 +224,7 @@ function ModelDetail() {
               }`}
             >
               {bt.label}
-              {backends[bt.key]?.enabled && (
+              {m && runningProxies.has(m.name) && (
                 <span className="ml-1.5 w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block align-middle" />
               )}
               {activeTab === bt.key && (
@@ -257,16 +263,30 @@ function ModelDetail() {
                   updateBackend(activeTab, { enabled: newEnabled });
                   await handleSave(activeTab, current.url, newEnabled);
                   await refreshRunningProxies();
+                  // 如果保存启用但代理实际未启动，回滚前端状态
+                  if (newEnabled && m && !runningProxies.has(m.name)) {
+                    updateBackend(activeTab, { enabled: false });
+                    toast.error("Model unreachable, forwarding not started");
+                  }
                 }}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-md border transition-colors ${
-                  current.enabled
+                  m && runningProxies.has(m.name) && proxyAvailable.has(m.name)
                     ? "border-emerald-500/30 text-emerald-400 bg-emerald-500/5"
-                    : "border-border text-muted-foreground hover:border-foreground/20"
+                    : m && runningProxies.has(m.name)
+                      ? "border-red-500/30 text-red-400 bg-red-500/5"
+                      : "border-border text-muted-foreground hover:border-foreground/20"
                 }`}
               >
-                {current.enabled ? (
+                {m &&
+                runningProxies.has(m.name) &&
+                proxyAvailable.has(m.name) ? (
                   <>
                     <Square size={12} /> Stop Forwarding
+                  </>
+                ) : m && runningProxies.has(m.name) ? (
+                  <>
+                    <Loader2 size={12} className="animate-spin" /> Reconnecting
+                    for Forwarding
                   </>
                 ) : (
                   <>
@@ -303,18 +323,42 @@ function ModelDetail() {
 
             {/* Status */}
             <div className="mt-4 flex items-center gap-2 text-xs">
-              <span
-                className={`w-1.5 h-1.5 rounded-full ${
-                  current.enabled
-                    ? "bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.4)]"
-                    : "bg-foreground/15"
-                }`}
-              />
-              <span className="text-muted-foreground/60">
-                {current.enabled
-                  ? `Forwarding ${m.displayName || m.name} → ${current.url}`
-                  : "Forwarding disabled"}
-              </span>
+              {(() => {
+                const isRunning = m ? runningProxies.has(m.name) : false;
+                const isAvailable = m ? proxyAvailable.has(m.name) : false;
+                return current.enabled && isRunning && isAvailable ? (
+                  <>
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.4)]" />
+                    <span className="text-muted-foreground/60">
+                      Forwarding {m?.displayName || m?.name} → {current.url}
+                    </span>
+                  </>
+                ) : current.enabled && isRunning ? (
+                  <>
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-400 shadow-[0_0_6px_rgba(251,191,36,0.4)]" />
+                    <span className="text-muted-foreground/60">
+                      Proxy running, model unreachable
+                    </span>
+                  </>
+                ) : current.enabled ? (
+                  <>
+                    <Loader2
+                      size={12}
+                      className="animate-spin text-muted-foreground"
+                    />
+                    <span className="text-muted-foreground/60">
+                      Starting proxy...
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <span className="w-1.5 h-1.5 rounded-full bg-foreground/15" />
+                    <span className="text-muted-foreground/60">
+                      Forwarding disabled
+                    </span>
+                  </>
+                );
+              })()}
             </div>
           </div>
         )}
