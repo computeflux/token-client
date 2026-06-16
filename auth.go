@@ -74,11 +74,16 @@ func (a *App) loadAuth() {
 	a.mu.Unlock()
 
 	// 通知前端恢复登录状态
-	if wailsApp != nil {
+	if wailsApp != nil && a.user != nil {
 		emit("auth:login", map[string]interface{}{
 			"accessToken":  a.accessToken,
 			"refreshToken": a.refreshToken,
-			"user":         a.user,
+			"user": map[string]interface{}{
+				"username":      a.user.Username,
+				"address":       a.user.Address,
+				"logo":          a.user.Logo,
+				"walletAddress": a.user.WalletAddress,
+			},
 		})
 	}
 }
@@ -90,7 +95,7 @@ func (a *App) clearAuth() {
 // ── StartLogin — 打开浏览器，用自定义协议回调 ──────────────────
 
 func (a *App) StartLogin(providedURL string) map[string]interface{} {
-	authURL := "https://test.computeflux.ai"
+	authURL := defaultLoginURL
 	if providedURL != "" {
 		authURL = providedURL
 	}
@@ -134,9 +139,6 @@ func (a *App) TestAuthCallback(rawURL string) {
 // ── handleAuthCallback — 处理自定义协议回调 ──────────────────
 
 func (a *App) handleAuthCallback(rawURL string) {
-	log.Printf("[AUTH] ====== protocol callback ======")
-	log.Printf("[AUTH] raw: %s", rawURL)
-
 	parsed, err := url.Parse(rawURL)
 	if err != nil {
 		log.Printf("[AUTH] invalid callback URL: %v", err)
@@ -161,8 +163,6 @@ func (a *App) handleAuthCallback(rawURL string) {
 	a.clearModelConfigs()
 	a.clearAuth()
 
-	log.Printf("[AUTH] accessToken=%s refreshToken=%s username=%s", accessToken[:min(8, len(accessToken))]+"...", refreshToken, username)
-
 	user := &UserInfo{
 		Username:      username,
 		Address:       address,
@@ -181,7 +181,12 @@ func (a *App) handleAuthCallback(rawURL string) {
 	emit("auth:login", map[string]interface{}{
 		"accessToken":  accessToken,
 		"refreshToken": refreshToken,
-		"user":         user,
+		"user": map[string]interface{}{
+			"username":      username,
+			"address":       address,
+			"logo":          logo,
+			"walletAddress": walletAddress,
+		},
 	})
 
 	windowRef.Show()

@@ -2,7 +2,6 @@ package main
 
 import (
 	"embed"
-	"log"
 	"strings"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -31,15 +30,12 @@ func main() {
 		SingleInstance: &application.SingleInstanceOptions{
 			UniqueID: "compute-flux-token-client",
 			OnSecondInstanceLaunch: func(data application.SecondInstanceData) {
-				log.Printf("[SI] OnSecondInstanceLaunch, args: %v", data.Args)
 				for _, arg := range data.Args {
 					if strings.HasPrefix(arg, "compute-flux-token-client://") {
-						log.Printf("[SI] found protocol URL: %s", arg)
 						app.handleAuthCallback(arg)
 						return
 					}
 				}
-				log.Printf("[SI] no protocol URL in args: %v", data.Args)
 			},
 		},
 	})

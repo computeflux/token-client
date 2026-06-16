@@ -6,6 +6,7 @@ import React, {
   useCallback,
   type ReactNode,
 } from "react";
+import { Events } from "@wailsio/runtime";
 import {
   GetAuthStatus,
   StartLogin,
@@ -150,6 +151,32 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     return () => {
       mounted = false;
     };
+  }, []);
+
+  // 监听 auth:login 事件（实时响应登录）
+  useEffect(() => {
+    try {
+      // @ts-ignore
+      const unlogin = Events.On("auth:login", (data: any) => {
+        setState((prev: any) => ({
+          ...prev,
+          loggedIn: true,
+          accessToken: data.accessToken || "",
+          refreshToken: data.refreshToken || "",
+          user: data.user || null,
+          loading: false,
+          error: null,
+        }));
+      });
+      // @ts-ignore
+      const unlogout = Events.On("auth:logout", () => {
+        setState({ ...defaultAuthState, loading: false });
+      });
+      return () => {
+        unlogin();
+        unlogout();
+      };
+    } catch {}
   }, []);
 
   return (
