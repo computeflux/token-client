@@ -96,6 +96,7 @@ EOF
 
 dpkg-deb --build "$DEB_DIR" "build/$DEB_NAME.deb"
 rm -rf "$DEB_DIR"
+rm appicon.png
 
 echo ""
 echo "  Done: build/$DEB_NAME.deb"
