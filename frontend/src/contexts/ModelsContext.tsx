@@ -6,6 +6,8 @@ import React, {
   useCallback,
   type ReactNode,
 } from "react";
+import { Events } from "@wailsio/runtime";
+import { GetModels, GetProxyStatus } from "../../bindings/token-wails/app";
 
 export interface ModelItem {
   id: number;
@@ -61,10 +63,10 @@ export const ModelsProvider: React.FC<{ children: ReactNode }> = ({
     setLoading(true);
     setError(null);
     try {
-      const result = await window.go.main.App.GetModels();
+      const result = await GetModels();
       setModels(result || []);
       // 同步代理状态
-      const status = await window.go.main.App.GetProxyStatus();
+      const status = await GetProxyStatus();
       const running = new Set<string>();
       const available = new Set<string>();
       (status || []).forEach((s: any) => {
@@ -82,7 +84,7 @@ export const ModelsProvider: React.FC<{ children: ReactNode }> = ({
 
   const refreshRunningProxies = useCallback(async () => {
     try {
-      const status = await window.go.main.App.GetProxyStatus();
+      const status = await GetProxyStatus();
       const running = new Set<string>();
       const available = new Set<string>();
       (status || []).forEach((s: any) => {
@@ -102,7 +104,8 @@ export const ModelsProvider: React.FC<{ children: ReactNode }> = ({
 
   // 监听 Go 侧健康检查触发的 proxy:changed 事件
   useEffect(() => {
-    const unlisten = window.runtime.EventsOn("proxy:changed", () => {
+    // @ts-ignore v3 custom event types
+    const unlisten = Events.On("proxy:changed", () => {
       refreshRunningProxies();
     });
     return unlisten;

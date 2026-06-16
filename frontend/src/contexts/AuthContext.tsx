@@ -6,6 +6,11 @@ import React, {
   useCallback,
   type ReactNode,
 } from "react";
+import {
+  GetAuthStatus,
+  StartLogin,
+  Logout,
+} from "../../bindings/token-wails/app";
 
 // ── Types ───────────────────────────────────────────────────
 
@@ -22,7 +27,6 @@ interface AuthState {
   refreshToken: string;
   user: UserInfo | null;
   loginUrl: string;
-  port: number;
   loading: boolean;
   error: string | null;
 }
@@ -39,7 +43,6 @@ const defaultAuthState: AuthState = {
   refreshToken: "",
   user: null,
   loginUrl: "",
-  port: 0,
   loading: false,
   error: null,
 };
@@ -67,8 +70,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
   const getAuthStatus = useCallback(async () => {
     try {
-      const status = await window.go.main.App.GetAuthStatus();
-      setState((prev) => ({
+      const status = await GetAuthStatus();
+      setState((prev: any) => ({
         ...prev,
         loggedIn: status.loggedIn,
         // 不覆盖真实 token（GetAuthStatus 返回的是脱敏 token）
@@ -86,11 +89,10 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const startLogin = useCallback(async (authUrl?: string) => {
     setState((prev) => ({ ...prev, loading: true, error: null }));
     try {
-      const result = await window.go.main.App.StartLogin(authUrl || "");
+      const result = await StartLogin(authUrl || "");
       setState((prev) => ({
         ...prev,
         loginUrl: result.loginUrl || "",
-        port: result.port || 0,
         loading: false,
       }));
     } catch (err) {
@@ -105,7 +107,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const logout = useCallback(async () => {
     setState((prev) => ({ ...prev, loading: true }));
     try {
-      await window.go.main.App.Logout();
+      await Logout();
       setState({ ...defaultAuthState, loading: false });
     } catch (err) {
       console.error("Logout error:", err);
@@ -113,45 +115,42 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
   }, []);
 
-  // Listen for auth events from Go backend
+  // 轮询登录状态（避免 Events.On 竞态）
   useEffect(() => {
-    const loginHandler = (data: {
-      accessToken: string;
-      refreshToken: string;
-      user: UserInfo;
-    }) => {
-      setState((prev) => ({
-        ...prev,
-        loggedIn: true,
-        accessToken: data.accessToken || "",
-        refreshToken: data.refreshToken || "",
-        user: data.user || null,
-        loading: false,
-        error: null,
-      }));
+    let attempts = 0;
+    let mounted = true;
+
+    const poll = async () => {
+      if (!mounted) return;
+      try {
+        const status = await GetAuthStatus();
+        if (!mounted) return;
+        if (status.loggedIn) {
+          setState((prev: any) => ({
+            ...prev,
+            loggedIn: true,
+            accessToken: status.accessToken || prev.accessToken || "",
+            refreshToken: status.refreshToken || prev.refreshToken || "",
+            user: status.user || prev.user || null,
+            loading: false,
+            error: null,
+          }));
+        } else {
+          // 永续轮询，前 5 次 1s，之后 3s
+          setTimeout(poll, attempts < 5 ? 1000 : 3000);
+          attempts++;
+        }
+      } catch {
+        setTimeout(poll, 3000);
+        attempts++;
+      }
     };
 
-    const logoutHandler = () => {
-      setState({ ...defaultAuthState, loading: false });
-    };
-
-    let cancelLogin: () => void = () => {};
-    let cancelLogout: () => void = () => {};
-
-    try {
-      cancelLogin = window.runtime.EventsOn("auth:login", loginHandler);
-      cancelLogout = window.runtime.EventsOn("auth:logout", logoutHandler);
-    } catch (err) {
-      console.error("Failed to subscribe to auth events:", err);
-    }
-
-    getAuthStatus();
-
+    poll();
     return () => {
-      cancelLogin();
-      cancelLogout();
+      mounted = false;
     };
-  }, [getAuthStatus]);
+  }, []);
 
   return (
     <AuthContext.Provider

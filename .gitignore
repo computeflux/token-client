@@ -5,3 +5,6 @@ frontend/dist
 build/**.deb
 **.dmg
 .DS_Store
+bin
+.task
+appicon.png

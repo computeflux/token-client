@@ -8,8 +8,6 @@ import (
 	"net/http"
 	"strings"
 	"time"
-
-	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 type ModelInfo struct {
@@ -61,7 +59,7 @@ func (a *App) GetModels() []ModelInfo {
 	if !a.checkSession(token) {
 		newToken := a.tryRefreshToken()
 		if newToken == "" {
-			runtime.LogError(a.ctx, "GetModels: session expired and refresh failed")
+			wailsApp.Logger.Error("GetModels: session expired and refresh failed")
 			return nil
 		}
 		token = newToken
@@ -90,7 +88,7 @@ func (a *App) GetModels() []ModelInfo {
 	client := &http.Client{Timeout: 15 * time.Second}
 	req, err := http.NewRequest("POST", getGqlURL(), bytes.NewReader(bodyBytes))
 	if err != nil {
-		runtime.LogError(a.ctx, "GetModels request error: "+err.Error())
+		wailsApp.Logger.Error("GetModels request error: " + err.Error())
 		return nil
 	}
 	req.Header.Set("Authorization", "Bearer "+token)
@@ -98,7 +96,7 @@ func (a *App) GetModels() []ModelInfo {
 
 	resp, err := client.Do(req)
 	if err != nil {
-		runtime.LogError(a.ctx, "GetModels fetch error: "+err.Error())
+		wailsApp.Logger.Error("GetModels fetch error: " + err.Error())
 		return nil
 	}
 	defer resp.Body.Close()
@@ -106,7 +104,7 @@ func (a *App) GetModels() []ModelInfo {
 	respBody, _ := io.ReadAll(resp.Body)
 
 	if resp.StatusCode != http.StatusOK {
-		runtime.LogError(a.ctx, fmt.Sprintf("GetModels HTTP %d: %s", resp.StatusCode,
+		wailsApp.Logger.Error(fmt.Sprintf("GetModels HTTP %d: %s", resp.StatusCode,
 			string(respBody[:minInt(len(respBody), 300)])))
 		return nil
 	}
@@ -131,7 +129,7 @@ func (a *App) GetModels() []ModelInfo {
 	}
 
 	if err := json.Unmarshal(respBody, &gqlResp); err != nil {
-		runtime.LogError(a.ctx, fmt.Sprintf("GetModels parse error: %v, body: %s",
+		wailsApp.Logger.Error(fmt.Sprintf("GetModels parse error: %v, body: %s",
 			err, string(respBody[:minInt(len(respBody), 300)])))
 		return nil
 	}
@@ -213,7 +211,7 @@ func (a *App) checkSession(token string) bool {
 
 	resp, err := client.Do(req)
 	if err != nil {
-		runtime.LogError(a.ctx, "[AUTH] checkSession error: "+err.Error())
+		wailsApp.Logger.Error("[AUTH] checkSession error: " + err.Error())
 		return false
 	}
 	defer resp.Body.Close()
@@ -222,7 +220,7 @@ func (a *App) checkSession(token string) bool {
 	// runtime.LogError(a.ctx, "[AUTH] checkSession response: "+string(respBody[:minInt(len(respBody), 500)]))
 
 	if resp.StatusCode != http.StatusOK {
-		runtime.LogError(a.ctx, "[AUTH] resp.StatusCode: "+fmt.Sprint(resp.StatusCode))
+		wailsApp.Logger.Error("[AUTH] resp.StatusCode: " + fmt.Sprint(resp.StatusCode))
 		return false
 	}
 
@@ -248,7 +246,7 @@ func (a *App) tryRefreshToken() string {
 	a.mu.Unlock()
 
 	if refreshToken == "" {
-		runtime.LogError(a.ctx, "[AUTH] tryRefreshToken: no refreshToken")
+		wailsApp.Logger.Error("[AUTH] tryRefreshToken: no refreshToken")
 		return ""
 	}
 
@@ -262,7 +260,7 @@ func (a *App) tryRefreshToken() string {
 
 	resp, err := client.Do(req)
 	if err != nil {
-		runtime.LogError(a.ctx, "[AUTH] refreshToken error: "+err.Error())
+		wailsApp.Logger.Error("[AUTH] refreshToken error: " + err.Error())
 		return ""
 	}
 	defer resp.Body.Close()
@@ -282,13 +280,13 @@ func (a *App) tryRefreshToken() string {
 		} `json:"data"`
 	}
 	if err := json.Unmarshal(respBody, &result); err != nil {
-		runtime.LogError(a.ctx, "[AUTH] refreshToken parse error: "+err.Error())
+		wailsApp.Logger.Error("[AUTH] refreshToken parse error: " + err.Error())
 		return ""
 	}
 
 	rt := result.Data.RefreshToken
 	if !rt.Success || rt.Token == "" {
-		runtime.LogError(a.ctx, "[AUTH] refreshToken failed: "+rt.Error)
+		wailsApp.Logger.Error("[AUTH] refreshToken failed: " + rt.Error)
 		return ""
 	}
 
@@ -305,13 +303,13 @@ func (a *App) tryRefreshToken() string {
 
 	a.saveAuth()
 
-	runtime.EventsEmit(a.ctx, "auth:login", map[string]interface{}{
+	emit("auth:login", map[string]interface{}{
 		"accessToken":  rt.Token,
 		"refreshToken": a.refreshToken,
 		"user":         a.user,
 	})
 
-	runtime.LogInfo(a.ctx, "[AUTH] token refreshed successfully")
+	wailsApp.Logger.Info("[AUTH] token refreshed successfully")
 	return rt.Token
 }
 

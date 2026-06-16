@@ -1,0 +1,43 @@
+# Wails v3 Build Configuration
+
+version: "3"
+
+info:
+  companyName: "Token Client"
+  productName: "Token Client"
+  productIdentifier: "com.token.client"
+  description: "AI Model Forwarding Proxy"
+  copyright: "(c) 2024, Token Client"
+  comments: ""
+  version: "0.0.1"
+
+dev_mode:
+  root_path: .
+  log_level: warn
+  debounce: 1000
+  ignore:
+    dir:
+      - .git
+      - node_modules
+      - frontend
+      - bin
+    file:
+      - .DS_Store
+      - .gitignore
+      - "*_test.go"
+    watched_extension:
+      - "*.go"
+      - "*.js"
+      - "*.ts"
+    git_ignore: true
+  executes:
+    - cmd: wails3 build DEV=true
+      type: blocking
+    - cmd: wails3 task common:dev:frontend
+      type: background
+    - cmd: wails3 task run
+      type: primary
+
+protocols:
+  - scheme: compute-flux-token-client
+    description: "ComputeFlux Token Client Protocol"

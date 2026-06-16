@@ -1,7 +1,7 @@
 import { LogOut, Loader2, Minus, X, User, ChevronDown } from "lucide-react";
 import type React from "react";
 import { useState, useRef, useEffect } from "react";
-import { WindowMinimise, WindowHide } from "../../wailsjs/runtime/runtime";
+import { Window } from "@wailsio/runtime";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigation } from "@/contexts/NavigationContext";
 import { toast } from "sonner";
@@ -96,14 +96,14 @@ const TitleBar: React.FC = () => {
         <span className="w-px h-5 bg-border mx-1" />
 
         <button
-          onClick={WindowMinimise}
+          onClick={() => Window.Minimise()}
           className="h-full px-3 hover:bg-accent transition-colors"
           aria-label="Minimize"
         >
           <Minus size={14} />
         </button>
         <button
-          onClick={WindowHide}
+          onClick={() => Window.Hide()}
           className="h-full px-3 hover:bg-destructive hover:text-destructive-foreground transition-colors"
           aria-label="Close to tray"
         >

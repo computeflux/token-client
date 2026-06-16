@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=token-client
+Exec=token-client
+Icon=token-client
+Categories=Development;
+Terminal=false
+Keywords=wails
+Version=1.0
+StartupNotify=false

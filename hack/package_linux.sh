@@ -2,14 +2,14 @@
 set -e
 
 # ============================================================
-#  Token Client Linux .deb 打包脚本
+#  Token Client Linux .deb 打包脚本 (Wails v3)
 #  依赖: dpkg-deb (apt install dpkg-dev)
 #  产出: token-client_1.0.0_amd64.deb
 # ============================================================
 
 APP="token-client"
 BINARY="token-client"
-BUILD_BIN="build/bin/$BINARY"
+BUILD_BIN="bin/$BINARY"
 
 VERSION=$(git describe --tags --always --dirty 2>/dev/null || echo "1.0.0")
 VERSION=${VERSION#v}
@@ -20,6 +20,8 @@ fi
 ARCH="amd64"
 DEB_NAME="${APP}_${VERSION}_${ARCH}"
 DEB_DIR="build/$DEB_NAME"
+
+rm -rf ./bin
 
 echo "==> Packaging $APP v$VERSION ($ARCH)"
 
@@ -32,14 +34,13 @@ if [ ! -d "../tee-node" ]; then
     exit 1
 fi
 
-# ── 2. 编译（如需要） ────────────────────────────────────
+# ── 2. 编译 ──────────────────────────────────────────────
 
 if [ ! -f "$BUILD_BIN" ]; then
     echo "Binary not found, building..."
     cd frontend && npm install --silent && npm run build && cd ..
-    # Wails 需要项目根目录有 appicon.png 才能嵌入任务栏图标
     cp -f build/appicon.png appicon.png 2>/dev/null || true
-    CGO_ENABLED=1 wails build -platform linux/amd64 -tags webkit2_41
+    CGO_ENABLED=1 wails3 build
 fi
 
 [ -f "$BUILD_BIN" ] || { echo "ERROR: $BUILD_BIN not found"; exit 1; }
@@ -70,7 +71,7 @@ Section: utils
 Priority: optional
 Architecture: $ARCH
 Installed-Size: $SIZE
-Depends: libgtk-3-0, libwebkit2gtk-4.1-0, libayatana-appindicator3-1, librsvg2-2
+Depends: libgtk-4-1, libwebkitgtk-6.0-4, libadwaita-1-0
 Maintainer: Token Proxy Team
 Description: Token Client - AI model forwarding proxy
  Token Client is a desktop application that provides
@@ -85,10 +86,11 @@ cat > "$DEB_DIR/usr/share/applications/$APP.desktop" << EOF
 [Desktop Entry]
 Name=Token Client
 Comment=AI Model Forwarding Proxy
-Exec=/usr/bin/$BINARY
+Exec=/usr/bin/$BINARY %u
 Icon=$APP
 Type=Application
 Categories=Utility;Network;
+MimeType=x-scheme-handler/compute-flux-token-client;
 Terminal=false
 EOF
 
@@ -96,7 +98,6 @@ EOF
 
 dpkg-deb --build "$DEB_DIR" "build/$DEB_NAME.deb"
 rm -rf "$DEB_DIR"
-rm appicon.png
 
 echo ""
 echo "  Done: build/$DEB_NAME.deb"
@@ -105,5 +106,8 @@ echo "  Install:"
 echo "    sudo dpkg -i build/$DEB_NAME.deb"
 echo "    sudo apt install -f   # auto-install deps if needed"
 echo ""
+echo "  Update desktop database:"
+echo "    update-desktop-database ~/.local/share/applications/"
+echo ""
 echo "  Run:"
-echo "    token-client           # or from app menu"
+echo "    $BINARY           # or from app menu"

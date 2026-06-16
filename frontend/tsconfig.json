@@ -7,7 +7,7 @@
     "target": "ESNext",
     "useDefineForClassFields": true,
     "lib": ["DOM", "DOM.Iterable", "ESNext"],
-    "allowJs": false,
+    "allowJs": true,
     "skipLibCheck": true,
     "esModuleInterop": false,
     "allowSyntheticDefaultImports": true,
@@ -22,11 +22,12 @@
   },
   "include": [
     "src",
+    "bindings",
     "src/components/ui",
     "src/components/theme-provider.tsx",
     "src/components/mode-toggle.tsx",
   ],
-  "exclude": ["wailsjs"],
+  "exclude": ["wailsjs", "bindings"],
   "references": [
     {
       "path": "./tsconfig.node.json",

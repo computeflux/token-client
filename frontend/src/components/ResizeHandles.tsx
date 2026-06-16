@@ -1,10 +1,5 @@
 import { useCallback, useEffect, useRef } from "react";
-import {
-  WindowGetSize,
-  WindowSetSize,
-  WindowGetPosition,
-  WindowSetPosition,
-} from "../../wailsjs/runtime/runtime";
+import { Window } from "@wailsio/runtime";
 
 type Edge = "n" | "s" | "e" | "w" | "ne" | "nw" | "se" | "sw";
 
@@ -60,9 +55,9 @@ const ResizeHandles = () => {
       startPos.current = { x: e.screenX, y: e.screenY };
 
       try {
-        const size = await WindowGetSize();
-        startSize.current = { w: size.w, h: size.h };
-        const pos = await WindowGetPosition();
+        const size = await Window.Size();
+        startSize.current = { w: size.width, h: size.height };
+        const pos = await Window.Position();
         startWinPos.current = { x: pos.x, y: pos.y };
       } catch {
         startSize.current = { w: 800, h: 560 };
@@ -93,9 +88,9 @@ const ResizeHandles = () => {
         y = startWinPos.current.y + dy;
       }
 
-      WindowSetSize(w, h);
+      Window.SetSize(w, h);
       if (edge.includes("w") || edge.includes("n")) {
-        WindowSetPosition(x, y);
+        Window.SetPosition(x, y);
       }
     };
 

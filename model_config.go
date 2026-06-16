@@ -95,6 +95,19 @@ func (a *App) saveModelConfigs() {
 	json.NewEncoder(f).Encode(data)
 }
 
+func (a *App) clearModelConfigs() {
+	// 停止所有代理
+	proxyManager.StopAll()
+	// 清空内存中的配置
+	modelConfigsMu.Lock()
+	modelConfigs.Models = make(map[string]ModelBackendConfig)
+	modelConfigsMu.Unlock()
+	// 删除持久化文件
+	os.Remove(modelConfigsPath())
+	// 断开网关
+	gatewayClient.Disconnect()
+}
+
 // ── Exported methods ────────────────────────────────────────
 
 // GetModelBackendConfig 获取指定模型的全部后端配置
@@ -142,7 +155,7 @@ func (a *App) SetModelBackend(modelName string, backend BackendType, url string,
 	}
 
 	// 通知前端配置已更新
-	if a.ctx != nil {
+	if wailsApp != nil {
 		a.emitModelConfigs()
 	}
 }

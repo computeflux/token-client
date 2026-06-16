@@ -12,8 +12,6 @@ import (
 	"strings"
 	"sync"
 	"time"
-
-	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 // ── Model Proxy ─────────────────────────────────────────────
@@ -203,8 +201,8 @@ func (pm *ProxyManager) checkAndRecover() {
 				gatewayClient.RegisterModel(item.mp.ModelName, p.LocalURL)
 			}
 			pm.mu.Unlock()
-			if runtimeCtx != nil {
-				runtime.EventsEmit(runtimeCtx, "proxy:changed")
+			if wailsApp != nil {
+				wailsApp.Event.Emit("proxy:changed", struct{}{})
 			}
 		} else if !nowAvailable && item.available {
 			// 可用 → 不可用：从网关注销
@@ -215,8 +213,8 @@ func (pm *ProxyManager) checkAndRecover() {
 				gatewayClient.UnregisterModel(item.mp.ModelName)
 			}
 			pm.mu.Unlock()
-			if runtimeCtx != nil {
-				runtime.EventsEmit(runtimeCtx, "proxy:changed")
+			if wailsApp != nil {
+				wailsApp.Event.Emit("proxy:changed", struct{}{})
 			}
 		}
 	}

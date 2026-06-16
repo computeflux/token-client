@@ -11,6 +11,11 @@ import {
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
+import {
+  GetModelBackendConfig,
+  SetModelBackend,
+  CheckModelBackend,
+} from "../../bindings/token-wails/app";
 
 const modalityColors: Record<string, string> = {
   Text: "bg-blue-500/10 text-blue-400 border-blue-500/20",
@@ -66,7 +71,7 @@ function ModelDetail() {
     if (!m) return;
     (async () => {
       try {
-        const cfg = await window.go.main.App.GetModelBackendConfig(m.name);
+        const cfg = await GetModelBackendConfig(m.name);
         const state: Record<string, BackendState> = {};
         let activeBackend = "";
         for (const bt of BACKENDS) {
@@ -99,12 +104,7 @@ function ModelDetail() {
     if (!m) return;
     setSaving(true);
     try {
-      const result = await window.go.main.App.SetModelBackend(
-        m.name,
-        backend,
-        url,
-        enabled,
-      );
+      const result: any = await SetModelBackend(m.name, backend, url, enabled);
       if (enabled && result?.localURL) {
         setBackends((prev) => ({
           ...prev,
@@ -249,7 +249,7 @@ function ModelDetail() {
                   const newEnabled = !current.enabled;
                   if (newEnabled) {
                     // 先检查目标模型是否可用
-                    const check = await window.go.main.App.CheckModelBackend(
+                    const check = await CheckModelBackend(
                       m.name,
                       activeTab,
                       current.url,

@@ -1,33 +1,33 @@
 package main
 
 import (
-	"context"
 	"log"
 	"sync"
+
+	"github.com/wailsapp/wails/v3/pkg/application"
+	"github.com/wailsapp/wails/v3/pkg/events"
 )
 
 type App struct {
-	ctx   context.Context
 	relay *RelayServer
 
 	// auth
-	authServer   *AuthServer
-	authState    string
 	accessToken  string
 	refreshToken string
 	user         *UserInfo
 	mu           sync.Mutex
 }
 
-// runtimeCtx 供 proxyManager 健康检查发送事件
-var runtimeCtx context.Context
+func init() {
+	application.RegisterEvent[map[string]interface{}]("auth:login")
+	application.RegisterEvent[struct{}]("auth:logout")
+	application.RegisterEvent[struct{}]("proxy:changed")
+}
 
 type RelayServer struct {
 	Port    int
 	running bool
 }
-
-// Exported structs for frontend
 
 type APIKeyInfo struct {
 	ID         int64  `json:"id"`
@@ -57,21 +57,17 @@ func NewApp() *App {
 	}
 }
 
-func (a *App) startup(ctx context.Context) {
-	a.ctx = ctx
-	runtimeCtx = ctx
+func (a *App) startup() {
 	a.loadAuth()
 	a.loadAppConfig()
 	a.loadModelConfigs()
 
-	// 网关注册时使用登录 token 作为 API Key
 	gatewayClient.tokenProvider = func() string {
 		a.mu.Lock()
 		defer a.mu.Unlock()
 		return a.accessToken
 	}
 
-	// 检查 token 是否有效，无效则尝试刷新
 	if a.accessToken != "" && !a.checkSession(a.accessToken) {
 		if a.tryRefreshToken() == "" {
 			log.Printf("[AUTH] token expired and refresh failed, clearing state")
@@ -83,13 +79,20 @@ func (a *App) startup(ctx context.Context) {
 		log.Printf("[AUTH] token refreshed on startup")
 	}
 
-	// 恢复之前启用的代理
 	a.restoreProxies()
-
-	// 启动定时健康检查（每 30 秒检测不可用模型是否恢复）
 	proxyManager.StartHealthCheck()
+	go a.startTray()
 
-	a.startTray()
+	// 监听自定义协议唤醒（compute-flux-token-client://callback?...）
+	wailsApp.Event.OnApplicationEvent(events.Common.ApplicationLaunchedWithUrl, func(e *application.ApplicationEvent) {
+		a.handleAuthCallback(e.Context().URL())
+	})
+}
+
+func emit(name string, data interface{}) {
+	if wailsApp != nil {
+		wailsApp.Event.Emit(name, data)
+	}
 }
 
 // ── Relay ────────────────────────────────────────────────

@@ -6,6 +6,7 @@ import type React from "react";
 import { useState, useEffect } from "react";
 import Logo from "@/components/Logo";
 import { cn } from "@/lib/utils";
+import { GetGatewayStatus } from "../../bindings/token-wails/app";
 
 const Sidebar: React.FC = () => {
   const { currentPage, setCurrentPage } = useNavigation();
@@ -29,7 +30,7 @@ const Sidebar: React.FC = () => {
     let mounted = true;
     const poll = async () => {
       try {
-        const status = await window.go.main.App.GetGatewayStatus();
+        const status = await GetGatewayStatus();
         if (mounted) setGatewayStatus(status);
       } catch {
         // ignore errors

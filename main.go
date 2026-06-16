@@ -2,44 +2,60 @@ package main
 
 import (
 	"embed"
+	"log"
+	"strings"
 
-	"github.com/wailsapp/wails/v2"
-	"github.com/wailsapp/wails/v2/pkg/options"
-	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
-	"github.com/wailsapp/wails/v2/pkg/runtime"
+	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
 //go:embed all:frontend/dist
 var assets embed.FS
 
+var (
+	wailsApp  *application.App
+	windowRef application.Window
+)
+
 func main() {
 	app := NewApp()
 
-	// app.startTray()
+	wailsApp = application.New(application.Options{
+		Name:        "Token Client",
+		Description: "AI Model Forwarding Proxy",
+		Services: []application.Service{
+			application.NewService(app),
+		},
+		Assets: application.AssetOptions{
+			Handler: application.AssetFileServerFS(assets),
+		},
+		SingleInstance: &application.SingleInstanceOptions{
+			UniqueID: "compute-flux-token-client",
+			OnSecondInstanceLaunch: func(data application.SecondInstanceData) {
+				log.Printf("[SI] OnSecondInstanceLaunch, args: %v", data.Args)
+				for _, arg := range data.Args {
+					if strings.HasPrefix(arg, "compute-flux-token-client://") {
+						log.Printf("[SI] found protocol URL: %s", arg)
+						app.handleAuthCallback(arg)
+						return
+					}
+				}
+				log.Printf("[SI] no protocol URL in args: %v", data.Args)
+			},
+		},
+	})
 
-	err := wails.Run(&options.App{
+	windowRef = wailsApp.Window.NewWithOptions(application.WebviewWindowOptions{
 		Title:     "Token Client",
 		Width:     960,
 		Height:    640,
 		MinWidth:  600,
 		MinHeight: 400,
 		Frameless: true,
-		SingleInstanceLock: &options.SingleInstanceLock{
-			UniqueId: "token-client-app",
-			OnSecondInstanceLaunch: func(data options.SecondInstanceData) {
-				runtime.WindowShow(app.ctx)
-			},
-		},
-		AssetServer: &assetserver.Options{
-			Assets: assets,
-		},
-		BackgroundColour: &options.RGBA{R: 0, G: 0, B: 0, A: 0},
-		OnStartup:        app.startup,
-		Bind: []interface{}{
-			app,
-		},
 	})
 
+	app.startup()
+
+	err := wailsApp.Run()
 	if err != nil {
 		println("Error:", err.Error())
 	}
