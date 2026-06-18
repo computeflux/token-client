@@ -6,11 +6,10 @@ require (
 	github.com/computeflux/tee-provider v0.0.0
 	github.com/libp2p/go-yamux/v5 v5.1.0
 	github.com/wailsapp/wails/v3 v3.0.0-alpha2.103
+	golang.org/x/image v0.40.0
 )
 
 replace github.com/computeflux/tee-provider => ../tee-node
-
-replace github.com/wailsapp/wails/v3 => ../wails-patched
 
 require (
 	github.com/adrg/xdg v0.5.3 // indirect

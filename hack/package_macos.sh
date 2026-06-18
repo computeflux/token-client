@@ -2,8 +2,8 @@
 set -e
 
 # ============================================================
-#  Token Client macOS 打包脚本
-#  产出: build/token-client.dmg (分发给用户)
+#  Token Client macOS 打包脚本 (Wails v3)
+#  产出: token-client.dmg (分发给用户)
 # ============================================================
 
 RED='\033[0;31m'
@@ -14,7 +14,7 @@ NC='\033[0m'
 APP_NAME="Token Client"
 BINARY_NAME="token-client"
 DMG_NAME="token-client.dmg"
-BUILD_DIR="build/bin"
+BUILD_DIR="bin"
 APP_BUNDLE="$BUILD_DIR/$BINARY_NAME.app"
 
 log()  { echo -e "${GREEN}[✓]${NC} $1"; }
@@ -30,13 +30,13 @@ echo ""
 
 log "检查环境..."
 
-command -v go    >/dev/null 2>&1 || err "需要 go，请先安装: brew install go"
-command -v node  >/dev/null 2>&1 || err "需要 node，请先安装: brew install node"
-command -v npm   >/dev/null 2>&1 || err "需要 npm"
+command -v go      >/dev/null 2>&1 || err "需要 go，请先安装: brew install go"
+command -v node    >/dev/null 2>&1 || err "需要 node，请先安装: brew install node"
+command -v npm     >/dev/null 2>&1 || err "需要 npm"
 
-if ! command -v wails >/dev/null 2>&1; then
-    warn "wails 未安装，正在安装..."
-    go install github.com/wailsapp/wails/v2/cmd/wails@latest
+if ! command -v wails3 >/dev/null 2>&1; then
+    warn "wails3 未安装，正在安装..."
+    go install github.com/wailsapp/wails/v3/cmd/wails3@latest
 fi
 
 if ! command -v create-dmg >/dev/null 2>&1; then
@@ -46,57 +46,34 @@ fi
 
 log "环境检查通过"
 
-# ── 2. 构建前端 ──────────────────────────────────────────
-
-log "构建前端..."
-cd frontend
-npm install --silent
-npm run build
-cd ..
-log "前端构建完成"
-
-# ── 3. 编译 Wails (universal 二进制) ─────────────────────
-
-log "编译 macOS universal 二进制..."
+# ── 2. 检查依赖 ──────────────────────────────────────────
 
 if [ ! -d "../tee-node" ]; then
-    err "../tee-node not found (required by go.mod)"
+    err "../tee-node not found (required by go.mod replace)"
 fi
 
-# Wails 需要项目根目录有 appicon.png 才能嵌入图标
-cp -f build/appicon.png appicon.png 2>/dev/null || true
+# ── 3. 安装前端依赖 ──────────────────────────────────────
 
-CGO_ENABLED=1 wails build -platform darwin/universal
+log "安装前端依赖..."
+cd frontend
+npm install --silent
+cd ..
+log "前端依赖安装完成"
+
+# ── 4. 构建 Wails (universal 二进制 + .app 打包) ─────────
+
+log "编译 macOS universal 二进制并打包 .app..."
+
+# Wails v3 使用 Taskfile:
+#   darwin:package         → 单架构构建 + .app 打包 + 签名
+#   darwin:package:universal → universal (arm64+amd64) + .app 打包 + 签名
+wails3 task darwin:package:universal
 
 if [ ! -d "$APP_BUNDLE" ]; then
     err "编译失败: 未找到 $APP_BUNDLE"
 fi
 
-log "编译完成: $APP_BUNDLE"
-
-# ── 3.5. 生成 ICNS 图标 ────────────────────────────────
-
-log "生成 Dock 图标..."
-mkdir -p AppIcon.iconset
-sips -z 16 16     build/appicon.png --out AppIcon.iconset/icon_16x16.png
-sips -z 32 32     build/appicon.png --out AppIcon.iconset/icon_16x16@2x.png
-sips -z 32 32     build/appicon.png --out AppIcon.iconset/icon_32x32.png
-sips -z 64 64     build/appicon.png --out AppIcon.iconset/icon_32x32@2x.png
-sips -z 128 128   build/appicon.png --out AppIcon.iconset/icon_128x128.png
-sips -z 256 256   build/appicon.png --out AppIcon.iconset/icon_128x128@2x.png
-sips -z 256 256   build/appicon.png --out AppIcon.iconset/icon_256x256.png
-sips -z 512 512   build/appicon.png --out AppIcon.iconset/icon_256x256@2x.png
-sips -z 512 512   build/appicon.png --out AppIcon.iconset/icon_512x512.png
-iconutil -c icns AppIcon.iconset -o AppIcon.icns
-cp AppIcon.icns "$APP_BUNDLE/Contents/Resources/"
-rm -rf AppIcon.iconset AppIcon.icns
-log "图标已嵌入"
-
-# ── 4. Ad-hoc 代码签名 ───────────────────────────────────
-
-log "ad-hoc 签名..."
-codesign --force --deep --sign - "$APP_BUNDLE"
-log "签名完成"
+log ".app 已生成: $APP_BUNDLE"
 
 # ── 5. 生成 dmg ──────────────────────────────────────────
 

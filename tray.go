@@ -14,8 +14,10 @@ func (a *App) startTray() {
 	log.Printf("[TRAY] starting system tray")
 
 	tray := wailsApp.SystemTray.New()
-	tray.SetIcon(trayPNG)
-	tray.SetLabel("Token Client")
+
+	// On macOS, adds transparent padding so the icon fits nicely in the menu bar.
+	// On Windows/Linux, returns the icon as-is.
+	tray.SetIcon(prepareTrayIcon(trayPNG))
 
 	menu := application.NewMenu()
 	menu.Add("Show Window").OnClick(func(ctx *application.Context) {

@@ -1,13 +1,13 @@
 [Desktop Entry]
 Version=1.0
-Name=My Product
-Comment=A myapp application
+Name=Token Client
+Comment=AI Model Forwarding Proxy
 # The Exec line includes %u to pass the URL to the application
-Exec=/usr/local/bin/myapp %u
+Exec=/usr/local/bin/token-client %u
 Terminal=false
 Type=Application
-Icon=myapp
+Icon=token-client
 Categories=Utility;
-StartupWMClass=myapp
+StartupWMClass=token-client
 
- 
+MimeType=x-scheme-handler/compute-flux-token-client; 
