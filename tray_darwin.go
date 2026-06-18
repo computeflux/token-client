@@ -28,7 +28,11 @@ func prepareTrayIcon(data []byte) []byte {
 	srcW, srcH := srcBounds.Dx(), srcBounds.Dy()
 
 	// Scale to fit within the padded canvas, keeping aspect ratio.
-	scale := float64(canvasSize-2*pad) / float64(max(srcW, srcH))
+	maxDim := srcW
+	if srcH > maxDim {
+		maxDim = srcH
+	}
+	scale := float64(canvasSize-2*pad) / float64(maxDim)
 	drawW := int(float64(srcW) * scale)
 	drawH := int(float64(srcH) * scale)
 	drawX := (canvasSize - drawW) / 2

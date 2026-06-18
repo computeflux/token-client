@@ -16,7 +16,7 @@ var (
 	windowRef application.Window
 )
 
-//go:embed appicon.png
+//go:embed build/appicon.png
 var appIcon []byte
 
 func main() {

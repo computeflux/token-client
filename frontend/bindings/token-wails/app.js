@@ -80,6 +80,15 @@ export function GetModels() {
 }
 
 /**
+ * GetPlatform returns the current OS: "darwin", "windows", or "linux".
+ * Used by the frontend to apply platform-specific layout (e.g. macOS traffic light padding).
+ * @returns {$CancellablePromise<string>}
+ */
+export function GetPlatform() {
+    return $Call.ByID(3709063056);
+}
+
+/**
  * GetProxyStatus 前端调用：获取所有代理状态
  * @returns {$CancellablePromise<{ [_ in string]?: any }[]>}
  */

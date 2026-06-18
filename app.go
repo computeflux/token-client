@@ -2,6 +2,7 @@ package main
 
 import (
 	"log"
+	"runtime"
 	"sync"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -109,4 +110,10 @@ func (a *App) ToggleRelay() RelayStatus {
 func (a *App) SetRelayPort(port int) RelayStatus {
 	a.relay.Port = port
 	return RelayStatus{Running: a.relay.running, Port: a.relay.Port}
+}
+
+// GetPlatform returns the current OS: "darwin", "windows", or "linux".
+// Used by the frontend to apply platform-specific layout (e.g. macOS traffic light padding).
+func (a *App) GetPlatform() string {
+	return runtime.GOOS
 }

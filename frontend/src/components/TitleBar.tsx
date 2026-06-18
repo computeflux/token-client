@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from "react";
 import { Window } from "@wailsio/runtime";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigation } from "@/contexts/NavigationContext";
+import { GetPlatform } from "../../bindings/token-wails/app";
 import { toast } from "sonner";
 
 const pageTitles: Record<string, string> = {
@@ -21,6 +22,11 @@ const TitleBar: React.FC = () => {
   const { loggedIn, user, loading, logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const [isMacOS, setIsMacOS] = useState(false);
+
+  useEffect(() => {
+    GetPlatform().then((p) => setIsMacOS(p === "darwin"));
+  }, []);
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
@@ -97,24 +103,27 @@ const TitleBar: React.FC = () => {
           </div>
         ) : null}
 
-        <span className="w-px h-5 bg-border mx-1" />
-
-        <button
-          type="button"
-          onClick={() => Window.Minimise()}
-          className="h-8 px-2.5 hover:bg-accent transition-colors"
-          aria-label="Minimize"
-        >
-          <Minus size={14} />
-        </button>
-        <button
-          type="button"
-          onClick={() => Window.Hide()}
-          className="h-8 px-2.5 hover:bg-destructive hover:text-destructive-foreground transition-colors"
-          aria-label="Close to tray"
-        >
-          <X size={14} />
-        </button>
+        {!isMacOS && (
+          <>
+            <span className="w-px h-5 bg-border mx-1" />
+            <button
+              type="button"
+              onClick={() => Window.Minimise()}
+              className="h-8 px-2.5 hover:bg-accent transition-colors"
+              aria-label="Minimize"
+            >
+              <Minus size={14} />
+            </button>
+            <button
+              type="button"
+              onClick={() => Window.Hide()}
+              className="h-8 px-2.5 hover:bg-destructive hover:text-destructive-foreground transition-colors"
+              aria-label="Close to tray"
+            >
+              <X size={14} />
+            </button>
+          </>
+        )}
       </div>
     </div>
   );

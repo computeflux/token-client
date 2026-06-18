@@ -5,8 +5,9 @@ import { LayoutDashboard, Loader2, Wifi, WifiOff, Loader } from "lucide-react";
 import type React from "react";
 import { useState, useEffect } from "react";
 import Logo from "@/components/Logo";
+import TrafficLights from "@/components/TrafficLights";
 import { cn } from "@/lib/utils";
-import { GetGatewayStatus } from "../../bindings/token-wails/app";
+import { GetGatewayStatus, GetPlatform } from "../../bindings/token-wails/app";
 
 const Sidebar: React.FC = () => {
   const { currentPage, setCurrentPage } = useNavigation();
@@ -25,6 +26,11 @@ const Sidebar: React.FC = () => {
     reconnecting: boolean;
     modelCount: number;
   } | null>(null);
+  const [isMacOS, setIsMacOS] = useState(false);
+
+  useEffect(() => {
+    GetPlatform().then((p) => setIsMacOS(p === "darwin"));
+  }, []);
 
   useEffect(() => {
     let mounted = true;
@@ -55,7 +61,18 @@ const Sidebar: React.FC = () => {
   };
 
   return (
-    <aside className="bg-sidebar text-sidebar-foreground flex flex-col w-46 shrink-0">
+    <aside
+      className={cn(
+        "bg-sidebar text-sidebar-foreground flex flex-col w-46 shrink-0",
+        isMacOS && "pt-3",
+      )}
+    >
+      {/* macOS traffic light buttons */}
+      {isMacOS && (
+        <div className="px-4 py-1.5">
+          <TrafficLights />
+        </div>
+      )}
       {/* Logo */}
       <div
         className="flex items-center gap-2.5 px-4 h-13"
