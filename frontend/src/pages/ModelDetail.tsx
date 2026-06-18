@@ -92,9 +92,7 @@ export default function ModelDetail() {
   }, []);
 
   const elapsed = m
-    ? Math.floor(
-        (now - (forwardingStartTimes[m.name] || now)) / 1000,
-      )
+    ? Math.floor((now - (forwardingStartTimes[m.name] || now)) / 1000)
     : 0;
 
   useEffect(() => {
@@ -281,9 +279,13 @@ export default function ModelDetail() {
               </span>
             </>
           ) : forwardingActive ? (
-            <span className="text-sm font-medium">{t("modelDetail.reconnecting")}</span>
+            <span className="text-sm font-medium">
+              {t("modelDetail.reconnecting")}
+            </span>
           ) : current.enabled ? (
-            <span className="text-sm font-medium">{t("modelDetail.starting")}</span>
+            <span className="text-sm font-medium">
+              {t("modelDetail.starting")}
+            </span>
           ) : (
             <Play size={16} />
           )}
@@ -294,7 +296,9 @@ export default function ModelDetail() {
       <StatCard padding="lg">
         <div className="flex items-center gap-2 mb-5">
           <Link2 size={16} className="text-muted-foreground" />
-          <span className="text-sm font-medium text-foreground">{t("modelDetail.backendConfig")}</span>
+          <span className="text-sm font-medium text-foreground">
+            {t("modelDetail.backendConfig")}
+          </span>
         </div>
 
         {/* Segment tabs */}
@@ -312,7 +316,7 @@ export default function ModelDetail() {
             >
               {bt.label}
               {m && runningProxies.has(m.name) && activeTab === bt.key && (
-                <span className="ml-1.5 w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block align-middle" />
+                <span className="ml-1.5 w-1.5 h-1.5 rounded-lg bg-emerald-400 inline-block align-middle" />
               )}
             </button>
           ))}
@@ -369,12 +373,16 @@ export default function ModelDetail() {
                 size={12}
                 className="animate-spin text-muted-foreground"
               />
-              <span className="text-muted-foreground">{t("modelDetail.startingProxy")}</span>
+              <span className="text-muted-foreground">
+                {t("modelDetail.startingProxy")}
+              </span>
             </>
           ) : (
             <>
               <span className="status-dot bg-foreground/15" />
-              <span className="text-muted-foreground">{t("modelDetail.forwardingDisabled")}</span>
+              <span className="text-muted-foreground">
+                {t("modelDetail.forwardingDisabled")}
+              </span>
             </>
           )}
         </div>

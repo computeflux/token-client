@@ -55,11 +55,11 @@
 
     /* Pill / segment control */
     .segment-control {
-        @apply inline-flex rounded-full border border-border bg-muted p-0.5;
+        @apply inline-flex rounded-lg border border-border bg-muted p-0.5;
     }
 
     .segment-control-item {
-        @apply relative rounded-full px-3 py-1 text-xs font-medium transition-colors text-muted-foreground;
+        @apply relative rounded-lg px-3 py-1 text-xs font-medium transition-colors text-muted-foreground;
     }
 
     .segment-control-item[data-active="true"] {
