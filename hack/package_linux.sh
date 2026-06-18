@@ -82,7 +82,7 @@ EOF
 
 # ── 5. .desktop 文件 ────────────────────────────────────
 
-cat > "$DEB_DIR/usr/share/applications/$APP.desktop" << EOF
+cat > "$DEB_DIR/usr/share/applications/org.wails.token_client.desktop" << EOF
 [Desktop Entry]
 Name=Token Client
 Comment=AI Model Forwarding Proxy
@@ -92,9 +92,53 @@ Type=Application
 Categories=Utility;Network;
 MimeType=x-scheme-handler/compute-flux-token-client;
 Terminal=false
+StartupWMClass=org.wails.token_client
+StartupNotify=true
 EOF
 
-# ── 6. 打包 ─────────────────────────────────────────────
+# ── 6. DEBIAN postinst ───────────────────────────────────
+
+cat > "$DEB_DIR/DEBIAN/postinst" << EOF
+#!/bin/bash
+set -e
+# Remove old desktop files from previous installs to avoid duplicate launchers
+rm -f /usr/share/applications/token-client.desktop
+for user_home in /home/*; do
+    if [ -d "\$user_home/.local/share/applications" ]; then
+        rm -f "\$user_home/.local/share/applications/token-client.desktop"
+    fi
+done
+if [ -d "\$HOME/.local/share/applications" ]; then
+    rm -f "\$HOME/.local/share/applications/token-client.desktop"
+fi
+if [ -x "\$(command -v update-desktop-database)" ]; then
+    update-desktop-database /usr/share/applications
+fi
+if [ -x "\$(command -v update-icon-caches)" ]; then
+    update-icon-caches /usr/share/icons/hicolor
+elif [ -x "\$(command -v gtk-update-icon-cache)" ]; then
+    gtk-update-icon-cache -f /usr/share/icons/hicolor
+fi
+exit 0
+EOF
+chmod 755 "$DEB_DIR/DEBIAN/postinst"
+
+# ── 7. DEBIAN postrm ─────────────────────────────────────
+
+cat > "$DEB_DIR/DEBIAN/postrm" << EOF
+#!/bin/bash
+set -e
+if [ "\$1" = "remove" ] || [ "\$1" = "purge" ]; then
+    rm -f /usr/share/applications/token-client.desktop
+    if [ -x "\$(command -v update-desktop-database)" ]; then
+        update-desktop-database /usr/share/applications
+    fi
+fi
+exit 0
+EOF
+chmod 755 "$DEB_DIR/DEBIAN/postrm"
+
+# ── 8. 打包 ─────────────────────────────────────────────
 
 dpkg-deb --build "$DEB_DIR" "build/$DEB_NAME.deb"
 rm -rf "$DEB_DIR"

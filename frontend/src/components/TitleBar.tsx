@@ -46,7 +46,7 @@ const TitleBar: React.FC = () => {
 
   return (
     <div
-      className="h-13 flex items-center justify-between px-3 select-none"
+      className="h-13 flex items-center justify-between px-2 select-none"
       style={{ "--wails-draggable": "drag" } as React.CSSProperties}
     >
       <span className="text-sm text-muted-foreground pl-2">{title}</span>
@@ -102,7 +102,7 @@ const TitleBar: React.FC = () => {
         <button
           type="button"
           onClick={() => Window.Minimise()}
-          className="h-full px-3 hover:bg-accent transition-colors"
+          className="h-8 px-2.5 hover:bg-accent transition-colors"
           aria-label="Minimize"
         >
           <Minus size={14} />
@@ -110,7 +110,7 @@ const TitleBar: React.FC = () => {
         <button
           type="button"
           onClick={() => Window.Hide()}
-          className="h-full px-3 hover:bg-destructive hover:text-destructive-foreground transition-colors"
+          className="h-8 px-2.5 hover:bg-destructive hover:text-destructive-foreground transition-colors"
           aria-label="Close to tray"
         >
           <X size={14} />

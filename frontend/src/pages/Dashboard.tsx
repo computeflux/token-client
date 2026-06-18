@@ -1,8 +1,8 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useModels } from "@/contexts/ModelsContext";
 import { useNavigation } from "@/contexts/NavigationContext";
 import { StatCard, Sparkline } from "@/components/dashboard";
-import { Loader2, Cpu, Globe, RefreshCw, Activity, Pause } from "lucide-react";
+import { Loader2, Cpu, Globe, RefreshCw, Activity } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const modalityColors: Record<string, string> = {
@@ -27,29 +27,6 @@ function formatPrice(n: number): string {
   return n.toFixed(0);
 }
 
-function useUptime() {
-  const [seconds, setSeconds] = useState(0);
-  useEffect(() => {
-    const start = Date.now();
-    const interval = setInterval(() => {
-      setSeconds(Math.floor((Date.now() - start) / 1000));
-    }, 1000);
-    return () => clearInterval(interval);
-  }, []);
-  return seconds;
-}
-
-function formatDuration(totalSeconds: number) {
-  const h = Math.floor(totalSeconds / 3600)
-    .toString()
-    .padStart(2, "0");
-  const m = Math.floor((totalSeconds % 3600) / 60)
-    .toString()
-    .padStart(2, "0");
-  const s = (totalSeconds % 60).toString().padStart(2, "0");
-  return `${h}:${m}:${s}`;
-}
-
 export default function Dashboard() {
   const {
     models,
@@ -61,7 +38,6 @@ export default function Dashboard() {
     selectModel,
   } = useModels();
   const { setCurrentPage } = useNavigation();
-  const uptime = useUptime();
   const [refreshing, setRefreshing] = useState(false);
 
   const handleRefresh = async () => {
@@ -75,10 +51,14 @@ export default function Dashboard() {
     setCurrentPage("model-detail");
   };
 
-  const trafficData = Array.from({ length: 24 }, (_, i) => {
-    const base = 20 + Math.sin(i * 0.8) * 15;
-    return Math.max(5, base + (i % 5) * 6);
-  });
+  const trafficData = useMemo(
+    () =>
+      Array.from({ length: 24 }, (_, i) => {
+        const base = 20 + Math.sin(i * 0.8) * 15;
+        return Math.max(5, base + (i % 5) * 6);
+      }),
+    [],
+  );
 
   if (loading) {
     return (
@@ -137,16 +117,6 @@ export default function Dashboard() {
           />
         </div>
       </StatCard>
-
-      {/* Floating uptime card */}
-      <div className="fixed bottom-6 right-6 z-40">
-        <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary text-primary-foreground shadow-lg">
-          <Pause size={14} />
-          <span className="text-sm font-medium tabular-nums">
-            {formatDuration(uptime)}
-          </span>
-        </div>
-      </div>
 
       {/* Models grid */}
       <div>

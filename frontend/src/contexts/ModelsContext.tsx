@@ -4,6 +4,7 @@ import React, {
   useState,
   useEffect,
   useCallback,
+  useRef,
   type ReactNode,
 } from "react";
 import { Events } from "@wailsio/runtime";
@@ -39,6 +40,7 @@ interface ModelsContextType {
   refreshRunningProxies: () => Promise<void>;
   runningProxies: Set<string>;
   proxyAvailable: Set<string>;
+  forwardingStartTimes: Record<string, number>;
 }
 
 const ModelsContext = createContext<ModelsContextType | undefined>(undefined);
@@ -58,6 +60,65 @@ export const ModelsProvider: React.FC<{ children: ReactNode }> = ({
   const [selectedModel, setSelectedModel] = useState<ModelItem | null>(null);
   const [runningProxies, setRunningProxies] = useState<Set<string>>(new Set());
   const [proxyAvailable, setProxyAvailable] = useState<Set<string>>(new Set());
+  const [forwardingStartTimes, setForwardingStartTimes] = useState<
+    Record<string, number>
+  >({});
+
+  const runningProxiesRef = useRef(runningProxies);
+  const proxyAvailableRef = useRef(proxyAvailable);
+  useEffect(() => {
+    runningProxiesRef.current = runningProxies;
+  }, [runningProxies]);
+  useEffect(() => {
+    proxyAvailableRef.current = proxyAvailable;
+  }, [proxyAvailable]);
+
+  const updateProxyStatus = useCallback((status: any[]) => {
+    const running = new Set<string>();
+    const available = new Set<string>();
+    for (const s of status || []) {
+      if (s.running) running.add(s.modelName);
+      if (s.available) available.add(s.modelName);
+    }
+
+    const setsEqual = (a: Set<string>, b: Set<string>) => {
+      if (a.size !== b.size) return false;
+      for (const x of a) if (!b.has(x)) return false;
+      return true;
+    };
+
+    const prevRunning = runningProxiesRef.current;
+    const prevAvailable = proxyAvailableRef.current;
+
+    const runningChanged = !setsEqual(prevRunning, running);
+    const availableChanged = !setsEqual(prevAvailable, available);
+
+    if (!runningChanged && !availableChanged) return;
+
+    if (runningChanged) setRunningProxies(running);
+    if (availableChanged) setProxyAvailable(available);
+
+    setForwardingStartTimes((prev) => {
+      const next: Record<string, number> = {};
+      const now = Date.now();
+      let changed = false;
+      for (const modelName of running) {
+        const isAvailable = available.has(modelName);
+        const wasRunning = prevRunning.has(modelName);
+        const wasAvailable = prevAvailable.has(modelName);
+        if (isAvailable && (!wasRunning || !wasAvailable)) {
+          next[modelName] = now;
+          changed = true;
+        } else if (prev[modelName]) {
+          next[modelName] = prev[modelName];
+        }
+      }
+      if (!changed && Object.keys(next).length === Object.keys(prev).length) {
+        return prev;
+      }
+      return next;
+    });
+  }, []);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -67,36 +128,22 @@ export const ModelsProvider: React.FC<{ children: ReactNode }> = ({
       setModels(result || []);
       // 同步代理状态
       const status = await GetProxyStatus();
-      const running = new Set<string>();
-      const available = new Set<string>();
-      (status || []).forEach((s: any) => {
-        if (s.running) running.add(s.modelName);
-        if (s.available) available.add(s.modelName);
-      });
-      setRunningProxies(running);
-      setProxyAvailable(available);
+      updateProxyStatus(status);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [updateProxyStatus]);
 
   const refreshRunningProxies = useCallback(async () => {
     try {
       const status = await GetProxyStatus();
-      const running = new Set<string>();
-      const available = new Set<string>();
-      (status || []).forEach((s: any) => {
-        if (s.running) running.add(s.modelName);
-        if (s.available) available.add(s.modelName);
-      });
-      setRunningProxies(running);
-      setProxyAvailable(available);
+      updateProxyStatus(status);
     } catch {
       // silently ignore errors when refreshing proxy status
     }
-  }, []);
+  }, [updateProxyStatus]);
 
   useEffect(() => {
     refresh();
@@ -135,6 +182,7 @@ export const ModelsProvider: React.FC<{ children: ReactNode }> = ({
         refreshRunningProxies,
         runningProxies,
         proxyAvailable,
+        forwardingStartTimes,
       }}
     >
       {children}

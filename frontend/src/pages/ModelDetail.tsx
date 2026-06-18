@@ -6,10 +6,10 @@ import {
   Loader2,
   Cpu,
   Globe,
-  Play,
-  Square,
   Link2,
   ChevronLeft,
+  Play,
+  Square,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
@@ -55,6 +55,17 @@ function formatPrice(n: number): string {
   return n.toFixed(0);
 }
 
+function formatDuration(totalSeconds: number) {
+  const h = Math.floor(totalSeconds / 3600)
+    .toString()
+    .padStart(2, "0");
+  const m = Math.floor((totalSeconds % 3600) / 60)
+    .toString()
+    .padStart(2, "0");
+  const s = (totalSeconds % 60).toString().padStart(2, "0");
+  return `${h}:${m}:${s}`;
+}
+
 export default function ModelDetail() {
   const {
     selectedModel,
@@ -62,12 +73,27 @@ export default function ModelDetail() {
     refreshRunningProxies,
     runningProxies,
     proxyAvailable,
+    forwardingStartTimes,
   } = useModels();
   const { setCurrentPage } = useNavigation();
   const m = selectedModel;
   const [activeTab, setActiveTab] = useState<string>("ollama");
   const [backends, setBackends] = useState<Record<string, BackendState>>({});
+  const [savedUrls, setSavedUrls] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
+
+  // Forwarding timer
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const interval = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const elapsed = m
+    ? Math.floor(
+        (now - (forwardingStartTimes[m.name] || now)) / 1000,
+      )
+    : 0;
 
   useEffect(() => {
     if (!m) return;
@@ -85,21 +111,31 @@ export default function ModelDetail() {
           if (bc?.enabled) activeBackend = bt.key;
         }
         setBackends(state);
+        const urls: Record<string, string> = {};
+        for (const bt of BACKENDS) {
+          urls[bt.key] =
+            state[bt.key]?.url || `http://localhost:${bt.defaultPort}`;
+        }
+        setSavedUrls(urls);
         if (activeBackend) setActiveTab(activeBackend);
       } catch {
         const state: Record<string, BackendState> = {};
+        const urls: Record<string, string> = {};
         for (const bt of BACKENDS) {
           state[bt.key] = {
             url: `http://localhost:${bt.defaultPort}`,
             enabled: false,
           };
+          urls[bt.key] = `http://localhost:${bt.defaultPort}`;
         }
         setBackends(state);
+        setSavedUrls(urls);
       }
     })();
   }, [m]);
 
   const forwardingActive = m ? runningProxies.has(m.name) : false;
+  const forwardingAvailable = m ? proxyAvailable.has(m.name) : false;
 
   const handleSave = async (backend: string, url: string, enabled: boolean) => {
     if (!m) return;
@@ -112,6 +148,7 @@ export default function ModelDetail() {
           [backend]: { ...prev[backend], localURL: result.localURL },
         }));
       }
+      setSavedUrls((prev) => ({ ...prev, [backend]: url }));
       toast.success(`${BACKENDS.find((b) => b.key === backend)?.label} saved`);
     } catch (err) {
       toast.error("Save failed: " + String(err));
@@ -130,6 +167,29 @@ export default function ModelDetail() {
   const handleBack = () => {
     selectModel(null);
     setCurrentPage("dashboard");
+  };
+
+  const handleToggleForwarding = async () => {
+    if (!m || !current) return;
+    const newEnabled = !current.enabled;
+
+    if (newEnabled) {
+      const check = await CheckModelBackend(m.name, activeTab, current.url);
+      if (!check.ok) {
+        toast.error(check.message || "Model not available");
+        return;
+      }
+      toast.success(check.message);
+    }
+
+    updateBackend(activeTab, { enabled: newEnabled });
+    await handleSave(activeTab, current.url, newEnabled);
+    await refreshRunningProxies();
+
+    if (newEnabled && m && !runningProxies.has(m.name)) {
+      updateBackend(activeTab, { enabled: false });
+      toast.error("Model unreachable, forwarding not started");
+    }
   };
 
   if (!m) {
@@ -153,7 +213,7 @@ export default function ModelDetail() {
   }
 
   return (
-    <div className="mx-auto px-6 py-2 max-w-3xl">
+    <div className="mx-auto px-6 py-4 max-w-3xl">
       {/* Model info card */}
       <StatCard padding="lg" className="mb-5">
         <div className="flex items-start justify-between gap-4">
@@ -203,6 +263,31 @@ export default function ModelDetail() {
         </div>
       </StatCard>
 
+      {/* Floating forwarding control */}
+      <div className="fixed bottom-3 right-3 z-40">
+        <button
+          type="button"
+          onClick={handleToggleForwarding}
+          disabled={saving}
+          className="inline-flex items-center gap-2 px-4 py-3 rounded-lg bg-primary/80 text-primary-foreground shadow-lg transition-colors disabled:opacity-50"
+        >
+          {forwardingActive && forwardingAvailable ? (
+            <>
+              <Square size={14} />
+              <span className="text-sm font-medium tabular-nums">
+                {formatDuration(elapsed)}
+              </span>
+            </>
+          ) : forwardingActive ? (
+            <span className="text-sm font-medium">重连中</span>
+          ) : current.enabled ? (
+            <span className="text-sm font-medium">启动中</span>
+          ) : (
+            <Play size={16} />
+          )}
+        </button>
+      </div>
+
       {/* Backend config card */}
       <StatCard padding="lg">
         <div className="flex items-center gap-2 mb-5">
@@ -221,7 +306,7 @@ export default function ModelDetail() {
               }}
               disabled={forwardingActive && activeTab !== bt.key}
               data-active={activeTab === bt.key}
-              className="segment-control-item flex-1 disabled:opacity-40 disabled:cursor-not-allowed"
+              className="segment-control-item py-2 flex-1 disabled:opacity-40 disabled:cursor-not-allowed"
             >
               {bt.label}
               {m && runningProxies.has(m.name) && activeTab === bt.key && (
@@ -231,117 +316,60 @@ export default function ModelDetail() {
           ))}
         </div>
 
-        {/* Header + toggle */}
+        {/* Backend header */}
         <div className="flex items-center justify-between mb-5">
           <div className="text-sm font-medium text-foreground">
             {BACKENDS.find((b) => b.key === activeTab)?.label} 后端
           </div>
-          <button
-            type="button"
-            onClick={async () => {
-              const newEnabled = !current.enabled;
-              if (newEnabled) {
-                const check = await CheckModelBackend(
-                  m.name,
-                  activeTab,
-                  current.url,
-                );
-                if (!check.ok) {
-                  toast.error(check.message || "Model not available");
-                  return;
-                }
-                toast.success(check.message);
-              }
-              updateBackend(activeTab, { enabled: newEnabled });
-              await handleSave(activeTab, current.url, newEnabled);
-              await refreshRunningProxies();
-              if (newEnabled && m && !runningProxies.has(m.name)) {
-                updateBackend(activeTab, { enabled: false });
-                toast.error("Model unreachable, forwarding not started");
-              }
-            }}
-            disabled={saving}
-            className={cn(
-              "inline-flex items-center gap-1.5 px-4 py-2 text-xs rounded-xl border transition-colors",
-              m && runningProxies.has(m.name) && proxyAvailable.has(m.name)
-                ? "border-emerald-500/30 text-emerald-400 bg-emerald-500/5 hover:bg-emerald-500/10"
-                : m && runningProxies.has(m.name)
-                  ? "border-red-500/30 text-red-400 bg-red-500/5 hover:bg-red-500/10"
-                  : "border-border text-muted-foreground hover:border-foreground/20 hover:text-foreground",
-            )}
-          >
-            {m && runningProxies.has(m.name) && proxyAvailable.has(m.name) ? (
-              <>
-                <Square size={12} /> 停止转发
-              </>
-            ) : m && runningProxies.has(m.name) ? (
-              <>
-                <Loader2 size={12} className="animate-spin" /> 重连中
-              </>
-            ) : (
-              <>
-                <Play size={12} /> 开始转发
-              </>
-            )}
-          </button>
         </div>
 
         {/* URL input */}
         <label className="text-[11px] font-medium text-muted-foreground mb-1.5 block uppercase tracking-wider">
           Local URL
         </label>
-        <div className="flex gap-2">
-          <Input
-            value={current.url}
-            onChange={(e) => updateBackend(activeTab, { url: e.target.value })}
-            placeholder="http://localhost:11434"
-            className="h-10 text-sm font-mono bg-secondary/50 border-border"
-            disabled={saving}
-          />
-          <button
-            type="button"
-            onClick={() => handleSave(activeTab, current.url, current.enabled)}
-            disabled={saving}
-            className="px-5 py-0 text-xs rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-50 shrink-0"
-          >
-            {saving ? "..." : "保存"}
-          </button>
-        </div>
+        <Input
+          value={current.url}
+          onChange={(e) => updateBackend(activeTab, { url: e.target.value })}
+          onBlur={() => {
+            if (current.url !== savedUrls[activeTab]) {
+              handleSave(activeTab, current.url, current.enabled);
+            }
+          }}
+          placeholder="http://localhost:11434"
+          className="h-10 text-sm font-mono bg-secondary/50 border-border"
+          disabled={saving}
+        />
 
         {/* Status */}
         <div className="mt-5 flex items-center gap-2 text-xs">
-          {(() => {
-            const isRunning = m ? runningProxies.has(m.name) : false;
-            const isAvailable = m ? proxyAvailable.has(m.name) : false;
-            return current.enabled && isRunning && isAvailable ? (
-              <>
-                <span className="status-dot status-dot-pulse bg-emerald-400" />
-                <span className="text-muted-foreground">
-                  正在转发 {m?.displayName || m?.name} → {current.url}
-                </span>
-              </>
-            ) : current.enabled && isRunning ? (
-              <>
-                <span className="status-dot status-dot-pulse bg-amber-400" />
-                <span className="text-muted-foreground">
-                  代理运行中，模型不可达
-                </span>
-              </>
-            ) : current.enabled ? (
-              <>
-                <Loader2
-                  size={12}
-                  className="animate-spin text-muted-foreground"
-                />
-                <span className="text-muted-foreground">启动代理中...</span>
-              </>
-            ) : (
-              <>
-                <span className="status-dot bg-foreground/15" />
-                <span className="text-muted-foreground">转发已禁用</span>
-              </>
-            );
-          })()}
+          {forwardingActive && forwardingAvailable ? (
+            <>
+              <span className="status-dot status-dot-pulse bg-emerald-400" />
+              <span className="text-muted-foreground">
+                正在转发 {m.displayName || m.name} → {current.url}
+              </span>
+            </>
+          ) : forwardingActive ? (
+            <>
+              <span className="status-dot status-dot-pulse bg-amber-400" />
+              <span className="text-muted-foreground">
+                代理运行中，模型不可达
+              </span>
+            </>
+          ) : current.enabled ? (
+            <>
+              <Loader2
+                size={12}
+                className="animate-spin text-muted-foreground"
+              />
+              <span className="text-muted-foreground">启动代理中...</span>
+            </>
+          ) : (
+            <>
+              <span className="status-dot bg-foreground/15" />
+              <span className="text-muted-foreground">转发已禁用</span>
+            </>
+          )}
         </div>
       </StatCard>
     </div>

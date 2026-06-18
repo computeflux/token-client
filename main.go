@@ -16,6 +16,9 @@ var (
 	windowRef application.Window
 )
 
+//go:embed appicon.png
+var appIcon []byte
+
 func main() {
 	// Disable WebKitGTK sandbox in development to avoid bubblewrap permission issues.
 	// See: https://wiki.gnome.org/Projects/WebKitGTK/Sandboxing
@@ -28,6 +31,7 @@ func main() {
 	wailsApp = application.New(application.Options{
 		Name:        "Token Client",
 		Description: "AI Model Forwarding Proxy",
+		Icon:        appIcon,
 		Services: []application.Service{
 			application.NewService(app),
 		},
