@@ -1,24 +1,27 @@
 import { LogOut, Loader2, Minus, X, User, ChevronDown } from "lucide-react";
 import type React from "react";
 import { useState, useRef, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { Window } from "@wailsio/runtime";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigation } from "@/contexts/NavigationContext";
 import { GetPlatform } from "../../bindings/token-wails/app";
 import { toast } from "sonner";
 
-const pageTitles: Record<string, string> = {
-  dashboard: "仪表盘",
-  models: "Models",
-  "model-detail": "模型详情",
-  claude: "Claude - API Keys",
-  chatgpt: "ChatGPT - API Keys",
-  ollama: "Ollama - Models",
+const pageKeys: Record<string, string> = {
+  dashboard: "titleBar.dashboard",
+  models: "titleBar.models",
+  "model-detail": "titleBar.modelDetail",
+  claude: "titleBar.claude",
+  chatgpt: "titleBar.chatgpt",
+  ollama: "titleBar.ollama",
 };
 
 const TitleBar: React.FC = () => {
+  const { t } = useTranslation();
   const { currentPage } = useNavigation();
-  const title = pageTitles[currentPage] || "Token Client";
+  const titleKey = pageKeys[currentPage];
+  const title = titleKey ? t(titleKey) : "Token Client";
   const { loggedIn, user, loading, logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -44,9 +47,9 @@ const TitleBar: React.FC = () => {
     setMenuOpen(false);
     try {
       await logout();
-      toast.success("已登出");
+      toast.success(t("titleBar.logoutSuccess"));
     } catch {
-      toast.error("登出失败");
+      toast.error(t("titleBar.logoutFailed"));
     }
   };
 
@@ -55,7 +58,7 @@ const TitleBar: React.FC = () => {
       className="h-13 flex items-center justify-between px-2 select-none"
       style={{ "--wails-draggable": "drag" } as React.CSSProperties}
     >
-      <span className="text-sm text-muted-foreground pl-2">{title}</span>
+      <span className="text-sm text-muted-foreground pl-3.5">{title}</span>
       <div
         className="flex items-center h-full gap-1"
         style={{ "--wails-draggable": "no-drag" } as React.CSSProperties}
@@ -68,7 +71,7 @@ const TitleBar: React.FC = () => {
               className="inline-flex items-center gap-1.5 px-2 py-1 text-xs rounded-md text-muted-foreground hover:bg-accent transition-colors"
             >
               <span className="max-w-20 truncate">
-                {user.username || "用户"}
+                {user.username || t("titleBar.userFallback")}
               </span>
               <ChevronDown size={10} className={menuOpen ? "rotate-180" : ""} />
             </button>
@@ -77,7 +80,7 @@ const TitleBar: React.FC = () => {
               <div className="absolute right-0 top-full mt-1 w-48 bg-popover border border-border rounded-md shadow-lg z-50">
                 <div className="px-3 py-2 border-b border-border">
                   <p className="text-sm font-medium text-foreground truncate">
-                    {user.username || "用户"}
+                    {user.username || t("titleBar.userFallback")}
                   </p>
                   {user.address && (
                     <p className="text-xs text-muted-foreground truncate">
@@ -96,7 +99,7 @@ const TitleBar: React.FC = () => {
                   ) : (
                     <LogOut size={12} />
                   )}
-                  登出
+                  {t("titleBar.logout")}
                 </button>
               </div>
             )}

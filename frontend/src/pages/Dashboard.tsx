@@ -1,7 +1,10 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useCallback } from "react";
+import { useTranslation } from "react-i18next";
 import { useModels } from "@/contexts/ModelsContext";
 import { useNavigation } from "@/contexts/NavigationContext";
-import { StatCard, Sparkline } from "@/components/dashboard";
+import { StatCard } from "@/components/dashboard";
+import { TrafficChart } from "@/components/TrafficChart";
+import type { TrafficStats } from "@/components/TrafficChart";
 import { Loader2, Cpu, Globe, RefreshCw, Activity } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -28,6 +31,7 @@ function formatPrice(n: number): string {
 }
 
 export default function Dashboard() {
+  const { t } = useTranslation();
   const {
     models,
     loading,
@@ -39,6 +43,14 @@ export default function Dashboard() {
   } = useModels();
   const { setCurrentPage } = useNavigation();
   const [refreshing, setRefreshing] = useState(false);
+  const [trafficStats, setTrafficStats] = useState<TrafficStats>({
+    latestRequests: 0,
+    totalRequests: 0,
+  });
+
+  const handleTrafficStats = useCallback((stats: TrafficStats) => {
+    setTrafficStats(stats);
+  }, []);
 
   const handleRefresh = async () => {
     setRefreshing(true);
@@ -50,15 +62,6 @@ export default function Dashboard() {
     selectModel(model);
     setCurrentPage("model-detail");
   };
-
-  const trafficData = useMemo(
-    () =>
-      Array.from({ length: 24 }, (_, i) => {
-        const base = 20 + Math.sin(i * 0.8) * 15;
-        return Math.max(5, base + (i % 5) * 6);
-      }),
-    [],
-  );
 
   if (loading) {
     return (
@@ -72,7 +75,9 @@ export default function Dashboard() {
     return (
       <div className="mx-auto px-6 py-6">
         <div className="rounded-2xl border border-dashed border-destructive/50 px-4 py-12 text-center">
-          <p className="text-sm text-destructive">Failed to load models</p>
+          <p className="text-sm text-destructive">
+            {t("dashboard.loadFailed")}
+          </p>
           <p className="text-xs text-muted-foreground mt-1 font-mono">
             {error}
           </p>
@@ -92,28 +97,34 @@ export default function Dashboard() {
           className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-full border border-border hover:bg-accent transition-colors disabled:opacity-50"
         >
           <RefreshCw size={12} className={refreshing ? "animate-spin" : ""} />
-          刷新
+          {t("dashboard.refresh")}
         </button>
       </div>
 
       {/* Activity line chart */}
-      <StatCard className="min-h-[220px] p-0 flex flex-col mb-6">
-        <div className="flex items-center p-4 justify-between mb-4">
+      <StatCard className="p-0 flex flex-col mb-6">
+        <div className="flex items-center p-4 justify-between mb-0">
           <div className="flex items-center gap-2 text-sm font-medium text-foreground">
             <Activity size={16} className="text-muted-foreground" />
-            转发活动
+            {t("dashboard.forwardingActivity")}
           </div>
           <div className="flex items-center gap-4 text-xs text-muted-foreground">
-            <span className="inline-flex items-center gap-1">↑ 0 B/s</span>
-            <span className="inline-flex items-center gap-1">↓ 0 B/s</span>
+            <span className="inline-flex items-center gap-1">
+              {t("dashboard.currentRequests", {
+                count: trafficStats.latestRequests,
+              })}
+            </span>
+            <span className="inline-flex items-center gap-1">
+              {t("dashboard.totalRequests", {
+                count: trafficStats.totalRequests,
+              })}
+            </span>
           </div>
         </div>
-        <div className="flex-1 min-h-0 flex items-end">
-          <Sparkline
-            data={trafficData}
-            stroke="oklch(0.9 0 0)"
-            fill="oklch(0.9 0 0)"
-            className="h-full"
+        <div className="flex-1 flex flex-col">
+          <TrafficChart
+            className="h-full min-w-0"
+            onStats={handleTrafficStats}
           />
         </div>
       </StatCard>
@@ -121,9 +132,11 @@ export default function Dashboard() {
       {/* Models grid */}
       <div>
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-medium text-foreground">模型列表</h2>
+          <h2 className="text-lg font-medium text-foreground">
+            {t("dashboard.modelList")}
+          </h2>
           <span className="text-xs text-muted-foreground">
-            共 {models.length} 个模型
+            {t("dashboard.modelCount", { count: models.length })}
           </span>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">

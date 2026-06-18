@@ -99,11 +99,21 @@ export function GetProxyStatus() {
 }
 
 /**
+ * GetProxyTraffic 前端调用：获取所有代理的流量历史
+ * @returns {$CancellablePromise<{ [_ in string]?: $models.TrafficPoint[] }>}
+ */
+export function GetProxyTraffic() {
+    return $Call.ByID(2407116426).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType8($result);
+    }));
+}
+
+/**
  * @returns {$CancellablePromise<$models.RelayStatus>}
  */
 export function GetRelayStatus() {
     return $Call.ByID(1269960262).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType6($result);
+        return $$createType9($result);
     }));
 }
 
@@ -112,7 +122,7 @@ export function GetRelayStatus() {
  */
 export function GetUserInfo() {
     return $Call.ByID(1598107232).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType8($result);
+        return $$createType11($result);
     }));
 }
 
@@ -159,7 +169,7 @@ export function SetModelBackend(modelName, backend, url, enabled) {
  */
 export function SetRelayPort(port) {
     return $Call.ByID(272337643, port).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType6($result);
+        return $$createType9($result);
     }));
 }
 
@@ -209,7 +219,7 @@ export function TestAuthCallback(rawURL) {
  */
 export function ToggleRelay() {
     return $Call.ByID(2891358138).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType6($result);
+        return $$createType9($result);
     }));
 }
 
@@ -220,6 +230,9 @@ const $$createType2 = $models.ModelBackendConfig.createFrom;
 const $$createType3 = $models.ModelInfo.createFrom;
 const $$createType4 = $Create.Array($$createType3);
 const $$createType5 = $Create.Array($$createType0);
-const $$createType6 = $models.RelayStatus.createFrom;
-const $$createType7 = $models.UserInfo.createFrom;
-const $$createType8 = $Create.Nullable($$createType7);
+const $$createType6 = $models.TrafficPoint.createFrom;
+const $$createType7 = $Create.Array($$createType6);
+const $$createType8 = $Create.Map($Create.Any, $$createType7);
+const $$createType9 = $models.RelayStatus.createFrom;
+const $$createType10 = $models.UserInfo.createFrom;
+const $$createType11 = $Create.Nullable($$createType10);

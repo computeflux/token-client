@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { useModels } from "@/contexts/ModelsContext";
 import { useNavigation } from "@/contexts/NavigationContext";
 import { StatCard } from "@/components/dashboard";
@@ -67,6 +68,7 @@ function formatDuration(totalSeconds: number) {
 }
 
 export default function ModelDetail() {
+  const { t } = useTranslation();
   const {
     selectedModel,
     selectModel,
@@ -279,9 +281,9 @@ export default function ModelDetail() {
               </span>
             </>
           ) : forwardingActive ? (
-            <span className="text-sm font-medium">重连中</span>
+            <span className="text-sm font-medium">{t("modelDetail.reconnecting")}</span>
           ) : current.enabled ? (
-            <span className="text-sm font-medium">启动中</span>
+            <span className="text-sm font-medium">{t("modelDetail.starting")}</span>
           ) : (
             <Play size={16} />
           )}
@@ -292,7 +294,7 @@ export default function ModelDetail() {
       <StatCard padding="lg">
         <div className="flex items-center gap-2 mb-5">
           <Link2 size={16} className="text-muted-foreground" />
-          <span className="text-sm font-medium text-foreground">后端配置</span>
+          <span className="text-sm font-medium text-foreground">{t("modelDetail.backendConfig")}</span>
         </div>
 
         {/* Segment tabs */}
@@ -319,7 +321,9 @@ export default function ModelDetail() {
         {/* Backend header */}
         <div className="flex items-center justify-between mb-5">
           <div className="text-sm font-medium text-foreground">
-            {BACKENDS.find((b) => b.key === activeTab)?.label} 后端
+            {t("modelDetail.backendSuffix", {
+              backend: BACKENDS.find((b) => b.key === activeTab)?.label,
+            })}
           </div>
         </div>
 
@@ -346,14 +350,17 @@ export default function ModelDetail() {
             <>
               <span className="status-dot status-dot-pulse bg-emerald-400" />
               <span className="text-muted-foreground">
-                正在转发 {m.displayName || m.name} → {current.url}
+                {t("modelDetail.forwardingTo", {
+                  name: m.displayName || m.name,
+                  url: current.url,
+                })}
               </span>
             </>
           ) : forwardingActive ? (
             <>
               <span className="status-dot status-dot-pulse bg-amber-400" />
               <span className="text-muted-foreground">
-                代理运行中，模型不可达
+                {t("modelDetail.proxyRunningUnavailable")}
               </span>
             </>
           ) : current.enabled ? (
@@ -362,12 +369,12 @@ export default function ModelDetail() {
                 size={12}
                 className="animate-spin text-muted-foreground"
               />
-              <span className="text-muted-foreground">启动代理中...</span>
+              <span className="text-muted-foreground">{t("modelDetail.startingProxy")}</span>
             </>
           ) : (
             <>
               <span className="status-dot bg-foreground/15" />
-              <span className="text-muted-foreground">转发已禁用</span>
+              <span className="text-muted-foreground">{t("modelDetail.forwardingDisabled")}</span>
             </>
           )}
         </div>

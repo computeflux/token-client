@@ -11,12 +11,19 @@ import (
 	"net/url"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
 // ── Model Proxy ─────────────────────────────────────────────
 
 // ModelProxy 管理单个模型的本地转发
+type TrafficPoint struct {
+	Timestamp int64 `json:"timestamp"`
+	Requests  int64 `json:"requests"`
+	Bytes     int64 `json:"bytes"`
+}
+
 type ModelProxy struct {
 	ModelName      string
 	LocalURL       string
@@ -29,6 +36,11 @@ type ModelProxy struct {
 	server   *http.Server
 	cancel   context.CancelFunc
 	running  bool
+
+	requestCount atomic.Int64
+	byteCount    atomic.Int64
+	traffic      []TrafficPoint
+	trafficMu    sync.Mutex
 }
 
 // ProxyManager 管理所有模型的转发代理
@@ -85,15 +97,7 @@ func (pm *ProxyManager) StartProxy(modelName, backend, targetURL string) (*Model
 
 	ctx, cancel := context.WithCancel(context.Background())
 
-	mux := http.NewServeMux()
-	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
-		start := time.Now()
-		log.Printf("[PROXY] → %s %s from %s", r.Method, r.URL.Path, r.RemoteAddr)
-		proxy.ServeHTTP(w, r)
-		log.Printf("[PROXY] ← %s %s (%v)", r.Method, r.URL.Path, time.Since(start))
-	})
-
-	server := &http.Server{Handler: mux}
+	server := &http.Server{}
 
 	mp := &ModelProxy{
 		ModelName:      modelName,
@@ -108,6 +112,16 @@ func (pm *ProxyManager) StartProxy(modelName, backend, targetURL string) (*Model
 		running:        true,
 	}
 
+	mux := http.NewServeMux()
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		start := time.Now()
+		mp.requestCount.Add(1)
+		log.Printf("[PROXY] → %s %s from %s", r.Method, r.URL.Path, r.RemoteAddr)
+		proxy.ServeHTTP(w, r)
+		log.Printf("[PROXY] ← %s %s (%v)", r.Method, r.URL.Path, time.Since(start))
+	})
+	server.Handler = mux
+
 	go func() {
 		if err := server.Serve(listener); err != nil && err != http.ErrServerClosed {
 			log.Printf("[PROXY %s] serve error: %v", modelName, err)
@@ -118,6 +132,20 @@ func (pm *ProxyManager) StartProxy(modelName, backend, targetURL string) (*Model
 	go func() {
 		<-ctx.Done()
 		server.Shutdown(context.Background())
+	}()
+
+	// 后台 goroutine 定时聚合流量
+	go func() {
+		ticker := time.NewTicker(10 * time.Second)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-ticker.C:
+				mp.recordTraffic()
+			}
+		}
 	}()
 
 	pm.proxies[modelName] = mp
@@ -220,6 +248,34 @@ func (pm *ProxyManager) checkAndRecover() {
 	}
 }
 
+func (mp *ModelProxy) recordTraffic() {
+	mp.trafficMu.Lock()
+	defer mp.trafficMu.Unlock()
+
+	requests := mp.requestCount.Swap(0)
+	bytes := mp.byteCount.Swap(0)
+
+	mp.traffic = append(mp.traffic, TrafficPoint{
+		Timestamp: time.Now().Unix(),
+		Requests:  requests,
+		Bytes:     bytes,
+	})
+
+	// Keep last 60 points (10 minutes)
+	if len(mp.traffic) > 60 {
+		mp.traffic = mp.traffic[len(mp.traffic)-60:]
+	}
+}
+
+// GetTraffic 返回该代理的流量历史
+func (mp *ModelProxy) GetTraffic() []TrafficPoint {
+	mp.trafficMu.Lock()
+	defer mp.trafficMu.Unlock()
+	out := make([]TrafficPoint, len(mp.traffic))
+	copy(out, mp.traffic)
+	return out
+}
+
 // GetProxyStatus 获取所有代理的运行状态
 func (pm *ProxyManager) GetProxyStatus() []map[string]interface{} {
 	pm.mu.Lock()
@@ -238,6 +294,18 @@ func (pm *ProxyManager) GetProxyStatus() []map[string]interface{} {
 		})
 	}
 	return status
+}
+
+// GetProxyTraffic 获取所有代理的流量历史
+func (pm *ProxyManager) GetProxyTraffic() map[string][]TrafficPoint {
+	pm.mu.Lock()
+	defer pm.mu.Unlock()
+
+	out := make(map[string][]TrafficPoint)
+	for name, mp := range pm.proxies {
+		out[name] = mp.GetTraffic()
+	}
+	return out
 }
 
 // ── ModelProxy methods ──────────────────────────────────────
@@ -350,4 +418,9 @@ func (a *App) StopModelProxy(modelName string) {
 // GetProxyStatus 前端调用：获取所有代理状态
 func (a *App) GetProxyStatus() []map[string]interface{} {
 	return proxyManager.GetProxyStatus()
+}
+
+// GetProxyTraffic 前端调用：获取所有代理的流量历史
+func (a *App) GetProxyTraffic() map[string][]TrafficPoint {
+	return proxyManager.GetProxyTraffic()
 }

@@ -1,0 +1,47 @@
+{
+  "dashboard": {
+    "refresh": "새로고침",
+    "forwardingActivity": "전달 활동",
+    "currentRequests": "현재 {{count}} req/10s",
+    "totalRequests": "누적 {{count}} req",
+    "modelList": "모델 목록",
+    "modelCount": "총 {{count}}개 모델",
+    "loadFailed": "모델 로드 실패"
+  },
+  "modelDetail": {
+    "reconnecting": "재연결 중",
+    "starting": "시작 중",
+    "backendConfig": "백엔드 설정",
+    "backendSuffix": "{{backend}} 백엔드",
+    "forwardingTo": "{{name}} → {{url}} 전달 중",
+    "proxyRunningUnavailable": "프록시 실행 중, 모델에 연결할 수 없음",
+    "startingProxy": "프록시 시작 중...",
+    "forwardingDisabled": "전달 비활성화됨"
+  },
+  "titleBar": {
+    "dashboard": "대시보드",
+    "models": "Models",
+    "modelDetail": "모델 상세",
+    "claude": "Claude - API Keys",
+    "chatgpt": "ChatGPT - API Keys",
+    "ollama": "Ollama - Models",
+    "logoutSuccess": "로그아웃됨",
+    "logoutFailed": "로그아웃 실패",
+    "userFallback": "사용자",
+    "logout": "로그아웃"
+  },
+  "loginGuard": {
+    "loginOpened": "브라우저에서 로그인 페이지 열림",
+    "connectDescription": "모델과 전달을 관리하려면 DAPP에 연결",
+    "connectToDapp": "DAPP에 연결",
+    "completeInBrowser": "브라우저에서 로그인을 완료하세요"
+  },
+  "sidebar": {
+    "dashboard": "대시보드"
+  },
+  "common": {
+    "cancel": "취소",
+    "save": "저장",
+    "close": "닫기"
+  }
+}

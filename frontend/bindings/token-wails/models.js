@@ -321,6 +321,51 @@ export class RelayStatus {
     }
 }
 
+/**
+ * ModelProxy 管理单个模型的本地转发
+ */
+export class TrafficPoint {
+    /**
+     * Creates a new TrafficPoint instance.
+     * @param {Partial<TrafficPoint>} [$$source = {}] - The source object to create the TrafficPoint.
+     */
+    constructor($$source = {}) {
+        if (!("timestamp" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["timestamp"] = 0;
+        }
+        if (!("requests" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["requests"] = 0;
+        }
+        if (!("bytes" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["bytes"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new TrafficPoint instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {TrafficPoint}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new TrafficPoint(/** @type {Partial<TrafficPoint>} */($$parsedSource));
+    }
+}
+
 export class UserInfo {
     /**
      * Creates a new UserInfo instance.

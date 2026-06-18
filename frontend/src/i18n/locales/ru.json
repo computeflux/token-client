@@ -1,0 +1,47 @@
+{
+  "dashboard": {
+    "refresh": "Обновить",
+    "forwardingActivity": "Активность пересылки",
+    "currentRequests": "Текущее {{count}} req/10s",
+    "totalRequests": "Всего {{count}} req",
+    "modelList": "Список моделей",
+    "modelCount": "Всего {{count}} моделей",
+    "loadFailed": "Не удалось загрузить модели"
+  },
+  "modelDetail": {
+    "reconnecting": "Переподключение",
+    "starting": "Запуск",
+    "backendConfig": "Конфигурация бэкенда",
+    "backendSuffix": "Бэкенд {{backend}}",
+    "forwardingTo": "Пересылка {{name}} → {{url}}",
+    "proxyRunningUnavailable": "Прокси запущен, модель недоступна",
+    "startingProxy": "Запуск прокси...",
+    "forwardingDisabled": "Пересылка отключена"
+  },
+  "titleBar": {
+    "dashboard": "Панель управления",
+    "models": "Models",
+    "modelDetail": "Детали модели",
+    "claude": "Claude - API Keys",
+    "chatgpt": "ChatGPT - API Keys",
+    "ollama": "Ollama - Models",
+    "logoutSuccess": "Вышли из системы",
+    "logoutFailed": "Ошибка выхода",
+    "userFallback": "Пользователь",
+    "logout": "Выйти"
+  },
+  "loginGuard": {
+    "loginOpened": "Страница входа открыта в браузере",
+    "connectDescription": "Подключитесь к DAPP для управления моделями и пересылкой",
+    "connectToDapp": "Подключиться к DAPP",
+    "completeInBrowser": "Пожалуйста, завершите вход в браузере"
+  },
+  "sidebar": {
+    "dashboard": "Панель управления"
+  },
+  "common": {
+    "cancel": "Отмена",
+    "save": "Сохранить",
+    "close": "Закрыть"
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "dashboard": {
+    "refresh": "刷新",
+    "forwardingActivity": "转发活动",
+    "currentRequests": "当前 {{count}} req/10s",
+    "totalRequests": "累计 {{count}} req",
+    "modelList": "模型列表",
+    "modelCount": "共 {{count}} 个模型",
+    "loadFailed": "加载模型失败"
+  },
+  "modelDetail": {
+    "reconnecting": "重连中",
+    "starting": "启动中",
+    "backendConfig": "后端配置",
+    "backendSuffix": "{{backend}} 后端",
+    "forwardingTo": "正在转发 {{name}} → {{url}}",
+    "proxyRunningUnavailable": "代理运行中，模型不可达",
+    "startingProxy": "启动代理中...",
+    "forwardingDisabled": "转发已禁用"
+  },
+  "titleBar": {
+    "dashboard": "仪表盘",
+    "models": "Models",
+    "modelDetail": "模型详情",
+    "claude": "Claude - API Keys",
+    "chatgpt": "ChatGPT - API Keys",
+    "ollama": "Ollama - Models",
+    "logoutSuccess": "已登出",
+    "logoutFailed": "登出失败",
+    "userFallback": "用户",
+    "logout": "登出"
+  },
+  "loginGuard": {
+    "loginOpened": "已打开浏览器登录页面",
+    "connectDescription": "连接到 DAPP 以管理模型与转发",
+    "connectToDapp": "连接到 DAPP",
+    "completeInBrowser": "请在浏览器中完成登录"
+  },
+  "sidebar": {
+    "dashboard": "仪表盘"
+  },
+  "common": {
+    "cancel": "取消",
+    "save": "保存",
+    "close": "关闭"
+  }
+}

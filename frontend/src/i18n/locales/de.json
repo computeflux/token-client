@@ -1,0 +1,47 @@
+{
+  "dashboard": {
+    "refresh": "Aktualisieren",
+    "forwardingActivity": "Weiterleitungsaktivität",
+    "currentRequests": "Aktuell {{count}} req/10s",
+    "totalRequests": "Gesamt {{count}} req",
+    "modelList": "Modelle",
+    "modelCount": "Insgesamt {{count}} Modelle",
+    "loadFailed": "Modelle konnten nicht geladen werden"
+  },
+  "modelDetail": {
+    "reconnecting": "Wiederverbindung",
+    "starting": "Starten",
+    "backendConfig": "Backend-Konfiguration",
+    "backendSuffix": "{{backend}} Backend",
+    "forwardingTo": "Weiterleitung {{name}} → {{url}}",
+    "proxyRunningUnavailable": "Proxy läuft, Modell nicht erreichbar",
+    "startingProxy": "Proxy wird gestartet...",
+    "forwardingDisabled": "Weiterleitung deaktiviert"
+  },
+  "titleBar": {
+    "dashboard": "Dashboard",
+    "models": "Models",
+    "modelDetail": "Modelldetails",
+    "claude": "Claude - API Keys",
+    "chatgpt": "ChatGPT - API Keys",
+    "ollama": "Ollama - Models",
+    "logoutSuccess": "Abgemeldet",
+    "logoutFailed": "Abmeldung fehlgeschlagen",
+    "userFallback": "Benutzer",
+    "logout": "Abmelden"
+  },
+  "loginGuard": {
+    "loginOpened": "Login-Seite im Browser geöffnet",
+    "connectDescription": "Mit DAPP verbinden, um Modelle und Weiterleitung zu verwalten",
+    "connectToDapp": "Mit DAPP verbinden",
+    "completeInBrowser": "Bitte Login im Browser abschließen"
+  },
+  "sidebar": {
+    "dashboard": "Dashboard"
+  },
+  "common": {
+    "cancel": "Abbrechen",
+    "save": "Speichern",
+    "close": "Schließen"
+  }
+}

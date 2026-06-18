@@ -14,5 +14,6 @@ export {
     ModelBackendConfig,
     ModelInfo,
     RelayStatus,
+    TrafficPoint,
     UserInfo
 } from "./models.js";

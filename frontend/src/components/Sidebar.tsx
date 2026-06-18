@@ -1,15 +1,17 @@
-import { ModeToggle } from "@/components/mode-toggle";
 import { useNavigation } from "@/contexts/NavigationContext";
 import { useModels } from "@/contexts/ModelsContext";
 import { LayoutDashboard, Loader2, Wifi, WifiOff, Loader } from "lucide-react";
 import type React from "react";
 import { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import Logo from "@/components/Logo";
 import TrafficLights from "@/components/TrafficLights";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { cn } from "@/lib/utils";
 import { GetGatewayStatus, GetPlatform } from "../../bindings/token-wails/app";
 
 const Sidebar: React.FC = () => {
+  const { t } = useTranslation();
   const { currentPage, setCurrentPage } = useNavigation();
   const {
     models,
@@ -63,7 +65,7 @@ const Sidebar: React.FC = () => {
   return (
     <aside
       className={cn(
-        "bg-sidebar text-sidebar-foreground flex flex-col w-46 shrink-0",
+        "bg-sidebar text-sidebar-foreground flex flex-col w-48 shrink-0",
         isMacOS && "pt-3",
       )}
     >
@@ -85,26 +87,26 @@ const Sidebar: React.FC = () => {
       </div>
 
       {/* Dashboard nav */}
-      <nav className="px-3 pt-2">
+      <nav className="px-3 pt-2 pb-0">
         <button
           type="button"
           onClick={handleDashboard}
           style={{ "--wails-draggable": "no-drag" } as React.CSSProperties}
           className={cn(
-            "w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition-colors",
+            "w-full flex items-center text-sidebar-primary/80 gap-3 px-3 py-2 rounded-xl text-sm font-medium transition-colors",
             currentPage === "dashboard" && !selectedModel
               ? "bg-sidebar-primary/15 text-sidebar-primary"
-              : "text-sidebar-foreground/60 hover:bg-sidebar-accent hover:text-sidebar-foreground",
+              : "hover:bg-sidebar-accent",
           )}
         >
-          <LayoutDashboard size={18} />
-          <span>仪表盘</span>
+          {/*<LayoutDashboard size={18} />*/}
+          <span>{t("sidebar.dashboard")}</span>
         </button>
       </nav>
 
       {/* Models list */}
-      <div className="flex-1 flex flex-col min-h-0 mt-5 px-3">
-        <div className="flex items-center justify-between px-3 mb-2">
+      <div className="flex-1 flex flex-col min-h-0 mt-4 px-3">
+        <div className="flex items-center justify-between px-3 mb-1">
           <span className="text-[11px] font-semibold text-sidebar-foreground/35 uppercase tracking-wider">
             Models
           </span>
@@ -131,8 +133,8 @@ const Sidebar: React.FC = () => {
                 className={cn(
                   "group relative w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition-all duration-200",
                   active
-                    ? "bg-sidebar-primary/15 text-sidebar-foreground"
-                    : "text-sidebar-foreground hover:bg-sidebar-accent/50 hover:text-sidebar-foreground/90",
+                    ? "bg-sidebar-primary/15 text-sidebar-primary"
+                    : "hover:bg-sidebar-accent text-sidebar-primary/80",
                 )}
               >
                 {/* Model name */}
@@ -142,27 +144,18 @@ const Sidebar: React.FC = () => {
                       {model.providerName}/
                     </span>
                   )}
-                  <span
-                    className={cn(
-                      "font-medium",
-                      active && "text-sidebar-foreground",
-                    )}
-                  >
+                  <span className={cn("font-medium")}>
                     {model.displayName.charAt(0).toUpperCase() +
                       model.displayName.slice(1)}
                   </span>
                 </span>
 
-                {/* Running indicator text */}
+                {/* Running indicator */}
                 {isRunning && isAvailable && (
-                  <span className="text-[10px] font-medium text-emerald-400 shrink-0">
-                    转发中
-                  </span>
+                  <span className="status-dot status-dot-pulse bg-sidebar-primary shrink-0" />
                 )}
                 {isRunning && !isAvailable && (
-                  <span className="text-[10px] font-medium text-red-400 shrink-0">
-                    异常
-                  </span>
+                  <span className="status-dot status-dot-pulse bg-amber-400 shrink-0" />
                 )}
               </button>
             );
@@ -197,6 +190,10 @@ const Sidebar: React.FC = () => {
         )}
         <ModeToggle />
       </div>*/}
+
+      <div className="py-3 px-4 flex items-center justify-center shrink-0">
+        <LanguageSwitcher />
+      </div>
     </aside>
   );
 };

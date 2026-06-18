@@ -1,0 +1,47 @@
+{
+  "dashboard": {
+    "refresh": "更新",
+    "forwardingActivity": "転送アクティビティ",
+    "currentRequests": "現在 {{count}} req/10s",
+    "totalRequests": "累計 {{count}} req",
+    "modelList": "モデル一覧",
+    "modelCount": "合計 {{count}} モデル",
+    "loadFailed": "モデルの読み込みに失敗しました"
+  },
+  "modelDetail": {
+    "reconnecting": "再接続中",
+    "starting": "起動中",
+    "backendConfig": "バックエンド設定",
+    "backendSuffix": "{{backend}} バックエンド",
+    "forwardingTo": "{{name}} → {{url}} を転送中",
+    "proxyRunningUnavailable": "プロキシ実行中、モデルに到達できません",
+    "startingProxy": "プロキシを起動中...",
+    "forwardingDisabled": "転送は無効です"
+  },
+  "titleBar": {
+    "dashboard": "ダッシュボード",
+    "models": "Models",
+    "modelDetail": "モデル詳細",
+    "claude": "Claude - API Keys",
+    "chatgpt": "ChatGPT - API Keys",
+    "ollama": "Ollama - Models",
+    "logoutSuccess": "ログアウトしました",
+    "logoutFailed": "ログアウトに失敗しました",
+    "userFallback": "ユーザー",
+    "logout": "ログアウト"
+  },
+  "loginGuard": {
+    "loginOpened": "ブラウザでログインページを開きました",
+    "connectDescription": "DAPPに接続してモデルと転送を管理",
+    "connectToDapp": "DAPPに接続",
+    "completeInBrowser": "ブラウザでログインを完了してください"
+  },
+  "sidebar": {
+    "dashboard": "ダッシュボード"
+  },
+  "common": {
+    "cancel": "キャンセル",
+    "save": "保存",
+    "close": "閉じる"
+  }
+}
