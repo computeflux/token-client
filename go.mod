@@ -1,6 +1,6 @@
 module token-wails
 
-go 1.26.2
+go 1.26.3
 
 require (
 	github.com/computeflux/tee-provider v0.0.0

@@ -66,7 +66,7 @@ func (a *App) GetModels() []ModelInfo {
 	}
 
 	query := `query {
-		EdgeModels {
+		edge_models {
 			name
 			providerId
 			providerType
@@ -124,7 +124,7 @@ func (a *App) GetModels() []ModelInfo {
 				OutPrice        int64  `json:"outPrice"`
 				IsActive        bool   `json:"isActive"`
 				CreatedAt       int64  `json:"createdAt"`
-			} `json:"EdgeModels"`
+			} `json:"edge_models"`
 		} `json:"data"`
 	}
 

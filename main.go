@@ -2,6 +2,7 @@ package main
 
 import (
 	"embed"
+	"os"
 	"strings"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -16,6 +17,12 @@ var (
 )
 
 func main() {
+	// Disable WebKitGTK sandbox in development to avoid bubblewrap permission issues.
+	// See: https://wiki.gnome.org/Projects/WebKitGTK/Sandboxing
+	if os.Getenv("WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS") == "" {
+		os.Setenv("WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS", "1")
+	}
+
 	app := NewApp()
 
 	wailsApp = application.New(application.Options{
