@@ -50,9 +50,9 @@ const Sidebar: React.FC = () => {
   };
 
   return (
-    <aside className="bg-background text-foreground flex flex-col border-r border-border w-56 shrink-0">
+    <aside className="bg-background text-foreground flex flex-col w-56 shrink-0">
       <div
-        className="flex items-center gap-2 p-3 border-b border-border h-13"
+        className="flex items-center gap-2 p-3 h-13"
         style={{ "--wails-draggable": "drag" } as React.CSSProperties}
       >
         <Logo className="w-6 h-6 shrink-0" />

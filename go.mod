@@ -10,6 +10,8 @@ require (
 
 replace github.com/computeflux/tee-provider => ../tee-node
 
+replace github.com/wailsapp/wails/v3 => ../wails-patched
+
 require (
 	github.com/adrg/xdg v0.5.3 // indirect
 	github.com/coder/websocket v1.8.14 // indirect
