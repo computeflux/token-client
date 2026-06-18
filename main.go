@@ -49,8 +49,8 @@ func main() {
 
 	windowRef = wailsApp.Window.NewWithOptions(application.WebviewWindowOptions{
 		Title:     "Token Client",
-		Width:     960,
-		Height:    640,
+		Width:     800,
+		Height:    540,
 		MinWidth:  600,
 		MinHeight: 400,
 		Frameless: true,

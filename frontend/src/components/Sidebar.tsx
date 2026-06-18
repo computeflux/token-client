@@ -1,7 +1,7 @@
 import { ModeToggle } from "@/components/mode-toggle";
 import { useNavigation } from "@/contexts/NavigationContext";
 import { useModels } from "@/contexts/ModelsContext";
-import { Cpu, Loader2, Wifi, WifiOff, Loader } from "lucide-react";
+import { LayoutDashboard, Loader2, Wifi, WifiOff, Loader } from "lucide-react";
 import type React from "react";
 import { useState, useEffect } from "react";
 import Logo from "@/components/Logo";
@@ -44,134 +44,128 @@ const Sidebar: React.FC = () => {
     };
   }, []);
 
+  const handleDashboard = () => {
+    selectModel(null);
+    setCurrentPage("dashboard");
+  };
+
   const handleModelClick = (model: (typeof models)[number]) => {
     selectModel(model);
-    setCurrentPage("models");
+    setCurrentPage("model-detail");
   };
 
   return (
-    <aside className="bg-background text-foreground flex flex-col w-56 shrink-0">
+    <aside className="bg-sidebar text-sidebar-foreground flex flex-col w-46 shrink-0">
+      {/* Logo */}
       <div
-        className="flex items-center gap-2 p-3 h-13"
+        className="flex items-center gap-2.5 px-4 h-13"
         style={{ "--wails-draggable": "drag" } as React.CSSProperties}
       >
-        <Logo className="w-6 h-6 shrink-0" />
-        <span className="text-sm font-extrabold tracking-tight">
-          &nbsp;TOKEN<span className="text-muted-foreground"> CLIENT</span>
+        <Logo className="w-7 h-7 shrink-0" />
+        <span className="text-sm font-bold tracking-tight">
+          TOKEN<span className="text-sidebar-foreground/50"> CLIENT</span>
         </span>
       </div>
 
-      <nav className="flex-1 flex flex-col overflow-hidden">
-        {/* Models header */}
-        <div className="p-2.5 pb-0">
-          <button
-            type="button"
-            onClick={() => {
-              selectModel(null);
-              setCurrentPage("models");
-            }}
-            style={{ "--wails-draggable": "no-drag" } as React.CSSProperties}
-            className={cn(
-              "w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-sm font-medium transition-colors",
-              currentPage === "models" && !selectedModel
-                ? "bg-accent text-foreground"
-                : currentPage === "models" && selectedModel
-                  ? "bg-accent/30 text-muted-foreground"
-                  : "text-muted-foreground/60 hover:bg-accent/30 hover:text-muted-foreground",
-            )}
-          >
-            <Cpu size={16} />
-            <span>Models</span>
-          </button>
-        </div>
-
-        {/* Tree */}
-        <div className="flex-1 overflow-y-auto pb-2.5">
-          {loading ? (
-            <div className="flex justify-center py-8">
-              <Loader2
-                size={14}
-                className="animate-spin text-muted-foreground"
-              />
-            </div>
-          ) : (
-            <div className="ml-5.75 border-l border-border">
-              <div className="space-y-0 relative">
-                {models.map((model, i) => {
-                  const isLast = i === models.length - 1;
-                  return (
-                    <div key={model.id} className="relative">
-                      {isLast && (
-                        <span
-                          className="absolute bottom-0 w-1 bg-background"
-                          style={{ left: "-2px", top: "calc(50% + 1px)" }}
-                        />
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => handleModelClick(model)}
-                        style={
-                          {
-                            "--wails-draggable": "no-drag",
-                          } as React.CSSProperties
-                        }
-                        className={cn(
-                          "w-full flex items-center gap-2 pl-4 pr-2.5 py-1.5 text-sm transition-all duration-100 text-left",
-                          selectedModel?.id === model.id
-                            ? "text-foreground font-medium"
-                            : "text-foreground/70 hover:text-foreground",
-                          i == 0 ? "pt-4" : "",
-                        )}
-                        title={model.displayName || model.name}
-                      >
-                        <span className="flex items-center shrink-0 -ml-4 -m-2">
-                          <span className="w-2.5 h-px bg-border" />
-                        </span>
-                        <span
-                          className={cn(
-                            "w-1.75 h-1.75 rounded-full shrink-0",
-                            runningProxies.has(model.name) &&
-                              proxyAvailable.has(model.name)
-                              ? "bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.5)]"
-                              : runningProxies.has(model.name)
-                                ? "bg-red-400 shadow-[0_0_6px_rgba(248,113,113,0.5)]"
-                                : "bg-foreground/20",
-                          )}
-                        />
-                        <span className="truncate flex-1 -translate-y-0.5">
-                          {model.providerName ? (
-                            <>
-                              <span className="text-current/40 font-normal">
-                                {model.providerName}
-                              </span>
-                              <span className="text-current/15 mx-0.5">/</span>
-                            </>
-                          ) : null}
-                          {model.displayName.charAt(0).toUpperCase() +
-                            model.displayName.slice(1)}
-                        </span>
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
+      {/* Dashboard nav */}
+      <nav className="px-3 pt-2">
+        <button
+          type="button"
+          onClick={handleDashboard}
+          style={{ "--wails-draggable": "no-drag" } as React.CSSProperties}
+          className={cn(
+            "w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition-colors",
+            currentPage === "dashboard" && !selectedModel
+              ? "bg-sidebar-primary/15 text-sidebar-primary"
+              : "text-sidebar-foreground/60 hover:bg-sidebar-accent hover:text-sidebar-foreground",
           )}
-        </div>
+        >
+          <LayoutDashboard size={18} />
+          <span>仪表盘</span>
+        </button>
       </nav>
 
-      <div className="py-2 px-4 border-t border-border flex items-center justify-between shrink-0">
+      {/* Models list */}
+      <div className="flex-1 flex flex-col min-h-0 mt-5 px-3">
+        <div className="flex items-center justify-between px-3 mb-2">
+          <span className="text-[11px] font-semibold text-sidebar-foreground/35 uppercase tracking-wider">
+            Models
+          </span>
+          {loading && (
+            <Loader2
+              size={12}
+              className="animate-spin text-sidebar-foreground/35"
+            />
+          )}
+        </div>
+        <div className="flex-1 overflow-y-auto -mx-1.5 px-1.5 pb-2 space-y-1">
+          {models.map((model) => {
+            const isRunning = runningProxies.has(model.name);
+            const isAvailable = proxyAvailable.has(model.name);
+            const active = selectedModel?.id === model.id;
+            return (
+              <button
+                key={model.id}
+                type="button"
+                onClick={() => handleModelClick(model)}
+                style={
+                  { "--wails-draggable": "no-drag" } as React.CSSProperties
+                }
+                className={cn(
+                  "group relative w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition-all duration-200",
+                  active
+                    ? "bg-sidebar-primary/15 text-sidebar-foreground"
+                    : "text-sidebar-foreground hover:bg-sidebar-accent/50 hover:text-sidebar-foreground/90",
+                )}
+              >
+                {/* Model name */}
+                <span className="truncate flex-1 text-sm">
+                  {model.providerName && (
+                    <span className="text-current/40 font-normal">
+                      {model.providerName}/
+                    </span>
+                  )}
+                  <span
+                    className={cn(
+                      "font-medium",
+                      active && "text-sidebar-foreground",
+                    )}
+                  >
+                    {model.displayName.charAt(0).toUpperCase() +
+                      model.displayName.slice(1)}
+                  </span>
+                </span>
+
+                {/* Running indicator text */}
+                {isRunning && isAvailable && (
+                  <span className="text-[10px] font-medium text-emerald-400 shrink-0">
+                    转发中
+                  </span>
+                )}
+                {isRunning && !isAvailable && (
+                  <span className="text-[10px] font-medium text-red-400 shrink-0">
+                    异常
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Bottom status + theme */}
+      {/*<div className="py-3 px-4 border-t border-sidebar-border flex items-center justify-between shrink-0">
         {gatewayStatus ? (
           <div
-            className="flex items-center gap-1.5 text-sm text-muted-foreground"
+            className="flex items-center gap-1.5 text-xs text-sidebar-foreground/60"
             title={`Gateway: ${gatewayStatus.address}`}
           >
             {gatewayStatus.reconnecting ? (
-              <Loader size={18} className="animate-spin text-yellow-400" />
+              <Loader size={16} className="animate-spin text-amber-400" />
             ) : gatewayStatus.connected ? (
-              <Wifi size={18} className="text-emerald-400" />
+              <Wifi size={16} className="text-emerald-400" />
             ) : (
-              <WifiOff size={18} className="text-red-400" />
+              <WifiOff size={16} className="text-red-400" />
             )}
             <span>
               {gatewayStatus.reconnecting
@@ -181,9 +175,11 @@ const Sidebar: React.FC = () => {
                   : "Offline"}
             </span>
           </div>
-        ) : null}
+        ) : (
+          <span />
+        )}
         <ModeToggle />
-      </div>
+      </div>*/}
     </aside>
   );
 };

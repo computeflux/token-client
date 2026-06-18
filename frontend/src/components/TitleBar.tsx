@@ -7,7 +7,9 @@ import { useNavigation } from "@/contexts/NavigationContext";
 import { toast } from "sonner";
 
 const pageTitles: Record<string, string> = {
+  dashboard: "仪表盘",
   models: "Models",
+  "model-detail": "模型详情",
   claude: "Claude - API Keys",
   chatgpt: "ChatGPT - API Keys",
   ollama: "Ollama - Models",
@@ -55,6 +57,7 @@ const TitleBar: React.FC = () => {
         {loggedIn && user ? (
           <div className="relative" ref={menuRef}>
             <button
+              type="button"
               onClick={() => setMenuOpen(!menuOpen)}
               className="inline-flex items-center gap-1.5 px-2 py-1 text-xs rounded-md text-muted-foreground hover:bg-accent transition-colors"
             >
@@ -77,6 +80,7 @@ const TitleBar: React.FC = () => {
                   )}
                 </div>
                 <button
+                  type="button"
                   onClick={handleLogout}
                   disabled={loading}
                   className="w-full flex items-center gap-1.5 px-3 py-2 text-xs text-destructive hover:bg-destructive/10 transition-colors disabled:opacity-50"
@@ -96,6 +100,7 @@ const TitleBar: React.FC = () => {
         <span className="w-px h-5 bg-border mx-1" />
 
         <button
+          type="button"
           onClick={() => Window.Minimise()}
           className="h-full px-3 hover:bg-accent transition-colors"
           aria-label="Minimize"
@@ -103,6 +108,7 @@ const TitleBar: React.FC = () => {
           <Minus size={14} />
         </button>
         <button
+          type="button"
           onClick={() => Window.Hide()}
           className="h-full px-3 hover:bg-destructive hover:text-destructive-foreground transition-colors"
           aria-label="Close to tray"

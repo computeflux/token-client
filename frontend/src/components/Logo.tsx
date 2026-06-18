@@ -6,6 +6,8 @@ interface LogoProps {
 
 const Logo: React.FC<LogoProps> = ({ className }) => (
   <svg
+    role="img"
+    aria-label="Token Client logo"
     viewBox="0 0 1024 1024"
     className={className}
     xmlns="http://www.w3.org/2000/svg"

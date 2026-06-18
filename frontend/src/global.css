@@ -17,10 +17,88 @@
             transform: rotate(360deg);
         }
     }
+
+    /* Dashboard card: solid dark surface with subtle border */
+    .dashboard-card {
+        @apply relative rounded-2xl border border-border bg-card;
+        box-shadow: 0 1px 0 0 oklch(1 0 0 / 0.05) inset;
+    }
+
+    .dark .dashboard-card {
+        box-shadow: 0 1px 0 0 oklch(1 0 0 / 0.06) inset;
+    }
+
+    /* Soft glow used behind status dots */
+    .glow-emerald {
+        box-shadow: 0 0 10px oklch(0.7 0.18 158.5 / 0.45);
+    }
+    .glow-amber {
+        box-shadow: 0 0 10px oklch(0.72 0.17 78.6 / 0.4);
+    }
+    .glow-red {
+        box-shadow: 0 0 10px oklch(0.62 0.24 25.3 / 0.45);
+    }
+
+    /* Sparkline path */
+    .sparkline-path {
+        fill: none;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        vector-effect: non-scaling-stroke;
+    }
+
+    .sparkline-area {
+        stroke: none;
+        opacity: 0.18;
+    }
+
+    /* Pill / segment control */
+    .segment-control {
+        @apply inline-flex rounded-full border border-border bg-muted p-0.5;
+    }
+
+    .segment-control-item {
+        @apply relative rounded-full px-3 py-1 text-xs font-medium transition-colors text-muted-foreground;
+    }
+
+    .segment-control-item[data-active="true"] {
+        @apply bg-card text-foreground shadow-sm;
+    }
+
+    /* Status dot pulse */
+    .status-dot {
+        @apply w-2 h-2 rounded-full;
+    }
+
+    .status-dot-pulse {
+        position: relative;
+    }
+
+    .status-dot-pulse::after {
+        content: "";
+        position: absolute;
+        inset: -3px;
+        border-radius: 9999px;
+        background: inherit;
+        opacity: 0.35;
+        animation: status-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+
+    @keyframes status-pulse {
+        0%,
+        100% {
+            transform: scale(1);
+            opacity: 0.35;
+        }
+        50% {
+            transform: scale(1.6);
+            opacity: 0;
+        }
+    }
 }
 
 :root {
-    --background: oklch(1 0 0);
+    --background: oklch(0.97 0 0);
     --foreground: oklch(0.145 0 0);
     --card: oklch(1 0 0);
     --card-foreground: oklch(0.145 0 0);
@@ -28,63 +106,68 @@
     --popover-foreground: oklch(0.145 0 0);
     --primary: oklch(0.205 0 0);
     --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
+    --secondary: oklch(0.94 0 0);
     --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: #ebebeb;
+    --muted: oklch(0.94 0 0);
+    --muted-foreground: oklch(0.5 0 0);
+    --accent: oklch(0.92 0 0);
     --accent-foreground: oklch(0.205 0 0);
     --destructive: oklch(0.577 0.245 27.325);
     --destructive-foreground: oklch(1 0 0);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
+    --border: oklch(0.88 0 0);
+    --input: oklch(0.88 0 0);
     --ring: oklch(0.708 0 0);
     --chart-1: oklch(0.646 0.222 41.116);
-    --window-border: oklch(0.9 0 0);
+    --window-border: oklch(0.8 0 0);
     --chart-2: oklch(0.6 0.118 184.704);
     --chart-3: oklch(0.398 0.07 227.392);
     --chart-4: oklch(0.828 0.189 84.429);
     --chart-5: oklch(0.769 0.188 70.08);
-    --radius: 0.625rem;
-    --sidebar: oklch(0.985 0 0);
+    --radius: 0.75rem;
+    --sidebar: oklch(0.97 0 0);
     --sidebar-foreground: oklch(0.145 0 0);
     --sidebar-primary: oklch(0.205 0 0);
     --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
+    --sidebar-accent: oklch(0.92 0 0);
     --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
+    --sidebar-border: oklch(0.88 0 0);
     --sidebar-ring: oklch(0.708 0 0);
 }
 
 .dark {
-    --background: oklch(0.1822 0 0);
-    --foreground: oklch(0.95 0 0);
-    --card: oklch(0.25 0.005 260);
-    --card-foreground: oklch(0.95 0 0);
-    --popover: oklch(0.25 0.005 260);
-    --popover-foreground: oklch(0.95 0 0);
-    --primary: oklch(0.85 0 0);
-    --primary-foreground: oklch(0.21 0.005 260);
-    --secondary: oklch(0.3 0 0);
-    --secondary-foreground: oklch(0.95 0 0);
-    --muted: oklch(0.3 0 0);
-    --muted-foreground: oklch(0.62 0 0);
-    --accent: oklch(0.3 0 0);
-    --accent-foreground: oklch(0.95 0 0);
-    --destructive: oklch(0.45 0.15 25);
-    --destructive-foreground: oklch(1 0 0);
-    --border: oklch(0.3 0 0);
-    --input: oklch(0.3 0 0);
-    --ring: oklch(0.5 0 0);
-    --sidebar: oklch(0.23 0.005 260);
-    --window-border: oklch(0.6 0 0);
-    --sidebar-foreground: oklch(0.95 0 0);
-    --sidebar-primary: oklch(0.55 0.18 260);
-    --sidebar-primary-foreground: oklch(0.95 0 0);
-    --sidebar-accent: oklch(0.3 0 0);
-    --sidebar-accent-foreground: oklch(0.95 0 0);
-    --sidebar-border: oklch(0.3 0 0);
-    --sidebar-ring: oklch(0.5 0 0);
+    --background: #131314;
+    --foreground: #f0f0f0;
+    --card: #1b1c1c;
+    --card-foreground: #f0f0f0;
+    --popover: #1f1f1f;
+    --popover-foreground: #f0f0f0;
+    --primary: #f0f0f0;
+    --primary-foreground: #0a0a0a;
+    --secondary: #2a2a2a;
+    --secondary-foreground: #d4d4d4;
+    --muted: #262626;
+    --muted-foreground: #888888;
+    --accent: #2f2f2f;
+    --accent-foreground: #f0f0f0;
+    --destructive: #ef4444;
+    --destructive-foreground: #ffffff;
+    --border: #2f2f2f;
+    --input: #2f2f2f;
+    --ring: #555555;
+    --chart-1: #f59e0b;
+    --window-border: #555555;
+    --chart-2: #22d3ee;
+    --chart-3: #3b82f6;
+    --chart-4: #fbbf24;
+    --chart-5: #f97316;
+    --sidebar: #1f2020;
+    --sidebar-foreground: #a0a0a0;
+    --sidebar-primary: #f0f0f0;
+    --sidebar-primary-foreground: #0a0a0a;
+    --sidebar-accent: #242424;
+    --sidebar-accent-foreground: #f0f0f0;
+    --sidebar-border: #252525;
+    --sidebar-ring: #555555;
 }
 
 @theme inline {
@@ -148,22 +231,22 @@
     }
     /* Custom scrollbar */
     ::-webkit-scrollbar {
-        width: 4px;
+        width: 5px;
     }
     ::-webkit-scrollbar-track {
         background: transparent;
     }
     ::-webkit-scrollbar-thumb {
-        background: oklch(0.75 0 0);
-        border-radius: 2px;
+        background: oklch(0.7 0 0);
+        border-radius: 3px;
     }
     ::-webkit-scrollbar-thumb:hover {
-        background: oklch(0.55 0 0);
+        background: oklch(0.5 0 0);
     }
     .dark ::-webkit-scrollbar-thumb {
-        background: oklch(0.4 0 0);
+        background: oklch(0.28 0 0);
     }
     .dark ::-webkit-scrollbar-thumb:hover {
-        background: oklch(0.6 0 0);
+        background: oklch(0.42 0 0);
     }
 }
