@@ -14,7 +14,7 @@
     "backendConfig": "Конфигурация бэкенда",
     "backendSuffix": "Бэкенд {{backend}}",
     "providerBaseURL": "Базовый URL провайдера",
-    "provider": "Провайдер",
+    "provider": "Тип API провайдера",
     "apiKey": "API-ключ",
     "openAI": "OpenAI",
     "claude": "Claude",

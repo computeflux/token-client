@@ -1,6 +1,6 @@
 package providertype
 
-import "token-wails/gatewayrelay/apitype"
+import "token-wails/gateway/apitype"
 
 func ToAPIType(providerType int) int {
 	apiType := apitype.OpenAI

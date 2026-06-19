@@ -96,7 +96,12 @@ export default function ModelDetail() {
   // Drag-to-scroll state for backend tabs
   const tabsRef = useRef<HTMLDivElement>(null);
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
-  const dragRef = useRef<{ isDragging: boolean; startX: number; scrollLeft: number; moved: boolean }>({
+  const dragRef = useRef<{
+    isDragging: boolean;
+    startX: number;
+    scrollLeft: number;
+    moved: boolean;
+  }>({
     isDragging: false,
     startX: 0,
     scrollLeft: 0,
@@ -117,7 +122,10 @@ export default function ModelDetail() {
       containerRect.left -
       (containerRect.width - elRect.width) / 2;
     const maxScroll = container.scrollWidth - container.clientWidth;
-    container.scrollTo({ left: Math.max(0, Math.min(target, maxScroll)), behavior: "smooth" });
+    container.scrollTo({
+      left: Math.max(0, Math.min(target, maxScroll)),
+      behavior: "smooth",
+    });
   }, [activeTab]);
 
   // Forwarding timer
@@ -142,7 +150,11 @@ export default function ModelDetail() {
           const bc = cfg.backends?.[bt.key];
           const isCommercial = bt.key === "commercial";
           state[bt.key] = {
-            url: bc?.url || (isCommercial ? "https://api.openai.com" : `http://localhost:${bt.defaultPort}`),
+            url:
+              bc?.url ||
+              (isCommercial
+                ? "https://api.openai.com"
+                : `http://localhost:${bt.defaultPort}`),
             enabled: bc?.enabled || false,
             providerType: bc?.providerType || 1,
             apiKey: bc?.apiKey || "",
@@ -163,12 +175,16 @@ export default function ModelDetail() {
         for (const bt of BACKENDS) {
           const isCommercial = bt.key === "commercial";
           state[bt.key] = {
-            url: isCommercial ? "https://api.openai.com" : `http://localhost:${bt.defaultPort}`,
+            url: isCommercial
+              ? "https://api.openai.com"
+              : `http://localhost:${bt.defaultPort}`,
             enabled: false,
             providerType: 1,
             apiKey: "",
           };
-          urls[bt.key] = isCommercial ? "https://api.openai.com" : `http://localhost:${bt.defaultPort}`;
+          urls[bt.key] = isCommercial
+            ? "https://api.openai.com"
+            : `http://localhost:${bt.defaultPort}`;
         }
         setBackends(state);
         setSavedUrls(urls);
@@ -184,9 +200,16 @@ export default function ModelDetail() {
     setSaving(true);
     try {
       const isCommercial = backend === "commercial";
-      const providerType = isCommercial ? (current?.providerType || 1) : 0;
-      const apiKey = isCommercial ? (current?.apiKey || "") : "";
-      const result: any = await SetModelBackend(m.name, backend, url, enabled, providerType, apiKey);
+      const providerType = isCommercial ? current?.providerType || 1 : 0;
+      const apiKey = isCommercial ? current?.apiKey || "" : "";
+      const result: any = await SetModelBackend(
+        m.name,
+        backend,
+        url,
+        enabled,
+        providerType,
+        apiKey,
+      );
       if (enabled && result?.localURL) {
         setBackends((prev) => ({
           ...prev,
@@ -195,7 +218,11 @@ export default function ModelDetail() {
       }
       setSavedUrls((prev) => ({ ...prev, [backend]: url }));
       const backendLabel = BACKENDS.find((b) => b.key === backend);
-      toast.success((backendLabel?.key === "commercial" ? t("modelDetail.commercial") : backendLabel?.label) + " saved");
+      toast.success(
+        (backendLabel?.key === "commercial"
+          ? t("modelDetail.commercial")
+          : backendLabel?.label) + " saved",
+      );
     } catch (err) {
       toast.error("Save failed: " + String(err));
     } finally {
@@ -247,6 +274,7 @@ export default function ModelDetail() {
   }
 
   const current = backends[activeTab];
+  const isRunning = forwardingActive && current?.enabled;
 
   if (!current) {
     return (
@@ -315,7 +343,7 @@ export default function ModelDetail() {
           type="button"
           onClick={handleToggleForwarding}
           disabled={saving}
-          className="inline-flex items-center gap-2 px-4 py-3 rounded-lg bg-primary/80 text-primary-foreground shadow-lg transition-colors disabled:opacity-50"
+          className="inline-flex items-center gap-2 px-4 py-3 rounded-lg bg-primary/95 text-primary-foreground shadow-lg transition-colors disabled:opacity-50"
         >
           {forwardingActive && forwardingAvailable ? (
             <>
@@ -421,14 +449,19 @@ export default function ModelDetail() {
         <div className="flex items-center justify-between mb-5">
           <div className="text-sm font-medium text-foreground">
             {t("modelDetail.backendSuffix", {
-              backend: activeTab === "commercial" ? t("modelDetail.commercial") : BACKENDS.find((b) => b.key === activeTab)?.label,
+              backend:
+                activeTab === "commercial"
+                  ? t("modelDetail.commercial")
+                  : BACKENDS.find((b) => b.key === activeTab)?.label,
             })}
           </div>
         </div>
 
         {/* URL input */}
         <label className="text-[11px] font-medium text-muted-foreground mb-1.5 block uppercase tracking-wider">
-          {activeTab === "commercial" ? t("modelDetail.providerBaseURL") : "Local URL"}
+          {activeTab === "commercial"
+            ? t("modelDetail.providerBaseURL")
+            : "Local URL"}
         </label>
         <Input
           value={current.url}
@@ -438,10 +471,18 @@ export default function ModelDetail() {
               handleSave(activeTab, current.url, current.enabled);
             }
           }}
-          placeholder={activeTab === "commercial" ? "https://api.openai.com" : "http://localhost:11434"}
-          aria-label={activeTab === "commercial" ? t("modelDetail.providerBaseURL") : "Local URL"}
+          placeholder={
+            activeTab === "commercial"
+              ? "https://api.openai.com"
+              : "http://localhost:11434"
+          }
+          aria-label={
+            activeTab === "commercial"
+              ? t("modelDetail.providerBaseURL")
+              : "Local URL"
+          }
           className="h-10 text-sm font-mono bg-secondary/50 border-border"
-          disabled={saving}
+          disabled={saving || isRunning}
         />
 
         {/* Commercial provider options */}
@@ -457,10 +498,12 @@ export default function ModelDetail() {
                     key={opt.value}
                     type="button"
                     onClick={() => {
+                      if (isRunning) return;
                       updateBackend(activeTab, { providerType: opt.value });
                     }}
+                    disabled={isRunning}
                     data-active={current.providerType === opt.value}
-                    className="segment-control-item py-2 flex-1"
+                    className="segment-control-item py-2 flex-1 disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     {t(`modelDetail.${opt.key}`)}
                   </button>
@@ -474,12 +517,16 @@ export default function ModelDetail() {
               <Input
                 type="password"
                 value={current.apiKey || ""}
-                onChange={(e) => updateBackend(activeTab, { apiKey: e.target.value })}
-                onBlur={() => handleSave(activeTab, current.url, current.enabled)}
+                onChange={(e) =>
+                  updateBackend(activeTab, { apiKey: e.target.value })
+                }
+                onBlur={() =>
+                  handleSave(activeTab, current.url, current.enabled)
+                }
                 placeholder="sk-..."
                 aria-label={t("modelDetail.apiKey")}
                 className="h-10 text-sm font-mono bg-secondary/50 border-border"
-                disabled={saving}
+                disabled={saving || isRunning}
               />
             </div>
           </div>

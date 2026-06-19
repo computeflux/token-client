@@ -14,7 +14,7 @@
     "backendConfig": "バックエンド設定",
     "backendSuffix": "{{backend}} バックエンド",
     "providerBaseURL": "プロバイダー基盤 URL",
-    "provider": "プロバイダー",
+    "provider": "プロバイダー API タイプ",
     "apiKey": "API キー",
     "openAI": "OpenAI",
     "claude": "Claude",

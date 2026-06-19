@@ -52,7 +52,7 @@ export function UPlotChart({ data, className }: UPlotChartProps) {
               self.height,
             );
             gradient.addColorStop(0, "rgba(215, 215, 215, 0.65)");
-            gradient.addColorStop(1, "rgba(215, 215, 215, 0.40)");
+            gradient.addColorStop(1, "rgba(215, 215, 215, 0.05)");
             return gradient;
           },
           width: 2,

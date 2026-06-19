@@ -14,7 +14,7 @@
     "backendConfig": "后端配置",
     "backendSuffix": "{{backend}} 后端",
     "providerBaseURL": "服务商基础地址",
-    "provider": "服务商",
+    "provider": "服务商接口类型",
     "apiKey": "API 密钥",
     "openAI": "OpenAI",
     "claude": "Claude",

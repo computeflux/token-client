@@ -80,7 +80,7 @@ const Sidebar: React.FC = () => {
         className="flex items-center gap-2.5 px-4 h-13"
         style={{ "--wails-draggable": "drag" } as React.CSSProperties}
       >
-        <Logo className="w-7 h-7 shrink-0" />
+        <Logo className="w-6 h-6 shrink-0" />
         <span className="text-sm font-bold tracking-tight">
           TOKEN<span className="text-sidebar-foreground/50"> CLIENT</span>
         </span>

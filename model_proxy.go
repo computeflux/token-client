@@ -16,7 +16,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	relay "token-wails/gatewayrelay"
+	relay "token-wails/gateway"
 )
 
 // ── Model Proxy ─────────────────────────────────────────────
@@ -148,12 +148,12 @@ func (pm *ProxyManager) StartProxy(modelName, backend, targetURL string, provide
 	log.Printf("[PROXY] started %s (%s) on %s -> %s", modelName, backend, mp.LocalURL, targetURL)
 
 	// 本地模型且可用时注册到网关；商业模型直接注册（由网关统一调度）
-	if !isCommercial {
-		if modelAvailable {
-			gatewayClient.RegisterModel(modelName, mp.LocalURL)
-		} else {
-			log.Printf("[PROXY] %s not available at %s, skipping gateway registration", modelName, targetURL)
-		}
+	if isCommercial {
+		gatewayClient.RegisterModel(modelName, mp.LocalURL)
+	} else if modelAvailable {
+		gatewayClient.RegisterModel(modelName, mp.LocalURL)
+	} else {
+		log.Printf("[PROXY] %s not available at %s, skipping gateway registration", modelName, targetURL)
 	}
 
 	return mp, nil
@@ -288,7 +288,7 @@ func (pm *ProxyManager) GetProxyStatus() []map[string]interface{} {
 			"targetURL": mp.TargetURL,
 			"port":      mp.Port,
 			"running":   mp.running,
-			"available": mp.ModelAvailable,
+			"available": mp.ModelAvailable || mp.ProviderType > 0,
 		})
 	}
 	return status
@@ -317,10 +317,8 @@ func (mp *ModelProxy) Stop() {
 	if mp.listener != nil {
 		mp.listener.Close()
 	}
-	// 本地模型从网关注销
-	if mp.ProviderType == 0 {
-		gatewayClient.UnregisterModel(mp.ModelName)
-	}
+	// 从网关注销
+	gatewayClient.UnregisterModel(mp.ModelName)
 	log.Printf("[PROXY] stopped %s", mp.ModelName)
 }
 
