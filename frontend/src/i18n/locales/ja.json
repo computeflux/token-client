@@ -44,7 +44,11 @@
     "completeInBrowser": "ブラウザでログインを完了してください"
   },
   "sidebar": {
-    "dashboard": "ダッシュボード"
+    "dashboard": "ダッシュボード",
+    "models": "モデル一覧"
+  },
+  "gateway": {
+    "reconnecting": "ゲートウェイに再接続中..."
   },
   "common": {
     "cancel": "キャンセル",

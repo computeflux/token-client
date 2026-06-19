@@ -44,7 +44,11 @@
     "completeInBrowser": "Пожалуйста, завершите вход в браузере"
   },
   "sidebar": {
-    "dashboard": "Панель управления"
+    "dashboard": "Панель управления",
+    "models": "Список моделей"
+  },
+  "gateway": {
+    "reconnecting": "Переподключение к шлюзу..."
   },
   "common": {
     "cancel": "Отмена",

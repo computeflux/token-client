@@ -178,22 +178,35 @@ func (pm *ProxyManager) IsModelProxyRunning(modelName string) bool {
 // StopProxy 停止指定模型的转发代理
 func (pm *ProxyManager) StopProxy(modelName string) {
 	pm.mu.Lock()
-	defer pm.mu.Unlock()
-
-	if mp, ok := pm.proxies[modelName]; ok {
-		mp.Stop()
+	mp, ok := pm.proxies[modelName]
+	if ok {
 		delete(pm.proxies, modelName)
+	}
+	pm.mu.Unlock()
+
+	if ok {
+		mp.Stop()
+		if pm.Gateway != nil {
+			pm.Gateway.UnregisterModel(modelName)
+		}
 	}
 }
 
 // StopAll 停止所有代理
 func (pm *ProxyManager) StopAll() {
 	pm.mu.Lock()
-	defer pm.mu.Unlock()
-
+	proxies := make(map[string]*ModelProxy, len(pm.proxies))
 	for name, mp := range pm.proxies {
+		proxies[name] = mp
+	}
+	pm.proxies = make(map[string]*ModelProxy)
+	pm.mu.Unlock()
+
+	for name, mp := range proxies {
 		mp.Stop()
-		delete(pm.proxies, name)
+		if pm.Gateway != nil {
+			pm.Gateway.UnregisterModel(name)
+		}
 	}
 }
 

@@ -44,7 +44,11 @@
     "completeInBrowser": "Bitte Login im Browser abschließen"
   },
   "sidebar": {
-    "dashboard": "Dashboard"
+    "dashboard": "Dashboard",
+    "models": "Modellliste"
+  },
+  "gateway": {
+    "reconnecting": "Verbindung zum Gateway wird wiederhergestellt..."
   },
   "common": {
     "cancel": "Abbrechen",

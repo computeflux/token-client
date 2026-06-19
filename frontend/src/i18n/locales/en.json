@@ -27,7 +27,7 @@
   },
   "titleBar": {
     "dashboard": "Dashboard",
-    "models": "Models",
+    "models": "Model List",
     "modelDetail": "Model Detail",
     "claude": "Claude - API Keys",
     "chatgpt": "ChatGPT - API Keys",
@@ -44,7 +44,11 @@
     "completeInBrowser": "Please complete login in browser"
   },
   "sidebar": {
-    "dashboard": "Dashboard"
+    "dashboard": "Dashboard",
+    "models": "Models"
+  },
+  "gateway": {
+    "reconnecting": "Reconnecting to gateway..."
   },
   "common": {
     "cancel": "Cancel",

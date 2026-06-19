@@ -44,7 +44,11 @@
     "completeInBrowser": "브라우저에서 로그인을 완료하세요"
   },
   "sidebar": {
-    "dashboard": "대시보드"
+    "dashboard": "대시보드",
+    "models": "모델 목록"
+  },
+  "gateway": {
+    "reconnecting": "게이트웨이 재연결 중..."
   },
   "common": {
     "cancel": "취소",

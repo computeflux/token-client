@@ -149,6 +149,14 @@ export const ModelsProvider: React.FC<{ children: ReactNode }> = ({
     refresh();
   }, [refresh]);
 
+  // 每 5 分钟刷新一次模型列表
+  useEffect(() => {
+    const interval = setInterval(() => {
+      refresh();
+    }, 5 * 60 * 1000);
+    return () => clearInterval(interval);
+  }, [refresh]);
+
   // 监听 Go 侧健康检查触发的 proxy:changed 事件
   useEffect(() => {
     // @ts-ignore v3 custom event types

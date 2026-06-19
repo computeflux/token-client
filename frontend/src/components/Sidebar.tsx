@@ -2,8 +2,9 @@ import { useNavigation } from "@/contexts/NavigationContext";
 import { useModels } from "@/contexts/ModelsContext";
 import { LayoutDashboard, Loader2, Wifi, WifiOff, Loader } from "lucide-react";
 import type React from "react";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import Logo from "@/components/Logo";
 import TrafficLights from "@/components/TrafficLights";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
@@ -28,6 +29,7 @@ const Sidebar: React.FC = () => {
     reconnecting: boolean;
     modelCount: number;
   } | null>(null);
+  const gatewayToastRef = useRef<string | null>(null);
   const [isMacOS, setIsMacOS] = useState(false);
 
   useEffect(() => {
@@ -52,6 +54,29 @@ const Sidebar: React.FC = () => {
     };
   }, []);
 
+  // 网关断开时显示 loading toast，恢复后关闭
+  useEffect(() => {
+    if (!gatewayStatus) return;
+    if (!gatewayStatus.connected || gatewayStatus.reconnecting) {
+      if (!gatewayToastRef.current) {
+        gatewayToastRef.current = toast.loading(t("gateway.reconnecting"));
+      }
+    } else {
+      if (gatewayToastRef.current) {
+        toast.dismiss(gatewayToastRef.current);
+        gatewayToastRef.current = null;
+      }
+    }
+  }, [gatewayStatus, t]);
+
+  useEffect(() => {
+    return () => {
+      if (gatewayToastRef.current) {
+        toast.dismiss(gatewayToastRef.current);
+      }
+    };
+  }, []);
+
   const handleDashboard = () => {
     selectModel(null);
     setCurrentPage("dashboard");
@@ -71,7 +96,10 @@ const Sidebar: React.FC = () => {
     >
       {/* macOS traffic light buttons */}
       {isMacOS && (
-        <div className="px-4 py-1.5">
+        <div
+          className="px-4 py-1.5"
+          style={{ "--wails-draggable": "drag" } as React.CSSProperties}
+        >
           <TrafficLights />
         </div>
       )}
@@ -108,7 +136,7 @@ const Sidebar: React.FC = () => {
       <div className="flex-1 flex flex-col min-h-0 mt-4 px-3">
         <div className="flex items-center justify-between px-3 mb-1">
           <span className="text-[11px] font-semibold text-sidebar-foreground/35 uppercase tracking-wider">
-            Models
+            {t("sidebar.models")}
           </span>
           {loading && (
             <Loader2

@@ -65,16 +65,15 @@ const TitleBar: React.FC = () => {
       >
         {loggedIn && user ? (
           <div className="relative" ref={menuRef}>
-            <button
-              type="button"
+            <div
               onClick={() => setMenuOpen(!menuOpen)}
-              className="inline-flex items-center gap-1.5 px-2 py-1 text-xs rounded-md text-muted-foreground hover:bg-accent transition-colors"
+              className="inline-flex bg-red items-center gap-1.5 px-2 py-2 text-xs rounded-md text-muted-foreground hover:bg-accent transition-colors"
             >
-              <span className="max-w-20 truncate">
+              <span className="max-w-20 truncate leading-[1.3]">
                 {user.username || t("titleBar.userFallback")}
               </span>
-              <ChevronDown size={10} className={menuOpen ? "rotate-180" : ""} />
-            </button>
+              {/*<ChevronDown size={10} className={menuOpen ? "rotate-180" : ""} />*/}
+            </div>
 
             {menuOpen && (
               <div className="absolute right-0 top-full mt-1 w-48 bg-popover border border-border rounded-md shadow-lg z-50">
@@ -120,7 +119,7 @@ const TitleBar: React.FC = () => {
             <button
               type="button"
               onClick={() => Window.Hide()}
-              className="h-8 px-2.5 hover:bg-destructive/60 hover:text-destructive-foreground transition-colors"
+              className="h-8 px-2.5 hover:bg-destructive/20 hover:text-destructive-foreground transition-colors"
               aria-label="Close to tray"
             >
               <X size={14} />
