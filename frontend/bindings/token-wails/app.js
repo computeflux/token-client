@@ -8,6 +8,10 @@ import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Cr
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import * as proxy$0 from "./internal/proxy/models.js";
+
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as $models from "./models.js";
 
 /**
@@ -43,7 +47,8 @@ export function GetAuthStatus() {
 }
 
 /**
- * @returns {$CancellablePromise<$models.GatewayStatus>}
+ * GetGatewayStatus 获取网关连接状态
+ * @returns {$CancellablePromise<proxy$0.GatewayStatus>}
  */
 export function GetGatewayStatus() {
     return $Call.ByID(3035727601).then(/** @type {($result: any) => any} */(($result) => {
@@ -100,7 +105,7 @@ export function GetProxyStatus() {
 
 /**
  * GetProxyTraffic 前端调用：获取所有代理的流量历史
- * @returns {$CancellablePromise<{ [_ in string]?: $models.TrafficPoint[] }>}
+ * @returns {$CancellablePromise<{ [_ in string]?: proxy$0.TrafficPoint[] }>}
  */
 export function GetProxyTraffic() {
     return $Call.ByID(2407116426).then(/** @type {($result: any) => any} */(($result) => {
@@ -143,6 +148,7 @@ export function Logout() {
 }
 
 /**
+ * SetGatewayConfig 配置网关地址和 API Key
  * @param {string} addr
  * @param {string} apiKey
  * @returns {$CancellablePromise<void>}
@@ -231,12 +237,12 @@ export function ToggleRelay() {
 
 // Private type creation functions
 const $$createType0 = $Create.Map($Create.Any, $Create.Any);
-const $$createType1 = $models.GatewayStatus.createFrom;
-const $$createType2 = $models.ModelBackendConfig.createFrom;
+const $$createType1 = proxy$0.GatewayStatus.createFrom;
+const $$createType2 = proxy$0.ModelBackendConfig.createFrom;
 const $$createType3 = $models.ModelInfo.createFrom;
 const $$createType4 = $Create.Array($$createType3);
 const $$createType5 = $Create.Array($$createType0);
-const $$createType6 = $models.TrafficPoint.createFrom;
+const $$createType6 = proxy$0.TrafficPoint.createFrom;
 const $$createType7 = $Create.Array($$createType6);
 const $$createType8 = $Create.Map($Create.Any, $$createType7);
 const $$createType9 = $models.RelayStatus.createFrom;

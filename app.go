@@ -7,6 +7,8 @@ import (
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
+
+	"token-wails/internal/proxy"
 )
 
 type App struct {
@@ -52,6 +54,11 @@ type RelayStatus struct {
 	Port    int  `json:"port"`
 }
 
+var (
+	gatewayClient = proxy.NewGatewayClient("localhost:19000", "", "")
+	proxyManager  = proxy.NewProxyManager(gatewayClient)
+)
+
 func NewApp() *App {
 	return &App{
 		relay: &RelayServer{Port: 18080, running: true},
@@ -63,7 +70,7 @@ func (a *App) startup() {
 	a.loadAppConfig()
 	a.loadModelConfigs()
 
-	gatewayClient.tokenProvider = func() string {
+	gatewayClient.TokenProvider = func() string {
 		a.mu.Lock()
 		defer a.mu.Unlock()
 		return a.accessToken

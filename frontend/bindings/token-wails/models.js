@@ -6,153 +6,20 @@
 // @ts-ignore: Unused imports
 import { Create as $Create } from "@wailsio/runtime";
 
-export class BackendConfig {
-    /**
-     * Creates a new BackendConfig instance.
-     * @param {Partial<BackendConfig>} [$$source = {}] - The source object to create the BackendConfig.
-     */
-    constructor($$source = {}) {
-        if (!("url" in $$source)) {
-            /**
-             * @member
-             * @type {string}
-             */
-            this["url"] = "";
-        }
-        if (!("enabled" in $$source)) {
-            /**
-             * @member
-             * @type {boolean}
-             */
-            this["enabled"] = false;
-        }
-        if (!("providerType" in $$source)) {
-            /**
-             * 0=local, 1=OpenAI, 2=Claude, 3=Gemini
-             * @member
-             * @type {number}
-             */
-            this["providerType"] = 0;
-        }
-        if (!("apiKey" in $$source)) {
-            /**
-             * @member
-             * @type {string}
-             */
-            this["apiKey"] = "";
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new BackendConfig instance from a string or object.
-     * @param {any} [$$source = {}]
-     * @returns {BackendConfig}
-     */
-    static createFrom($$source = {}) {
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        return new BackendConfig(/** @type {Partial<BackendConfig>} */($$parsedSource));
-    }
-}
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as proxy$0 from "./internal/proxy/models.js";
 
 /**
- * @readonly
- * @enum {string}
+ * Backend aliases for the main package
+ * @typedef {proxy$0.BackendType} BackendType
  */
-export const BackendType = {
-    /**
-     * The Go zero value for the underlying type of the enum.
-     */
-    $zero: "",
 
-    BackendOllama: "ollama",
-    BackendVLLM: "vllm",
-    BackendLMStudio: "lmstudio",
-    BackendLlamaCpp: "llamacpp",
-    BackendCommercial: "commercial",
-};
+export const ModelBackendConfig = proxy$0.ModelBackendConfig;
 
-export class GatewayStatus {
-    /**
-     * Creates a new GatewayStatus instance.
-     * @param {Partial<GatewayStatus>} [$$source = {}] - The source object to create the GatewayStatus.
-     */
-    constructor($$source = {}) {
-        if (!("connected" in $$source)) {
-            /**
-             * @member
-             * @type {boolean}
-             */
-            this["connected"] = false;
-        }
-        if (!("address" in $$source)) {
-            /**
-             * @member
-             * @type {string}
-             */
-            this["address"] = "";
-        }
-        if (!("reconnecting" in $$source)) {
-            /**
-             * @member
-             * @type {boolean}
-             */
-            this["reconnecting"] = false;
-        }
-        if (!("modelCount" in $$source)) {
-            /**
-             * @member
-             * @type {number}
-             */
-            this["modelCount"] = 0;
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new GatewayStatus instance from a string or object.
-     * @param {any} [$$source = {}]
-     * @returns {GatewayStatus}
-     */
-    static createFrom($$source = {}) {
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        return new GatewayStatus(/** @type {Partial<GatewayStatus>} */($$parsedSource));
-    }
-}
-
-export class ModelBackendConfig {
-    /**
-     * Creates a new ModelBackendConfig instance.
-     * @param {Partial<ModelBackendConfig>} [$$source = {}] - The source object to create the ModelBackendConfig.
-     */
-    constructor($$source = {}) {
-        if (!("backends" in $$source)) {
-            /**
-             * @member
-             * @type {{ [_ in BackendType]?: BackendConfig }}
-             */
-            this["backends"] = {};
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new ModelBackendConfig instance from a string or object.
-     * @param {any} [$$source = {}]
-     * @returns {ModelBackendConfig}
-     */
-    static createFrom($$source = {}) {
-        const $$createField0_0 = $$createType1;
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        if ("backends" in $$parsedSource) {
-            $$parsedSource["backends"] = $$createField0_0($$parsedSource["backends"]);
-        }
-        return new ModelBackendConfig(/** @type {Partial<ModelBackendConfig>} */($$parsedSource));
-    }
-}
+/**
+ * @typedef {proxy$0.ModelBackendConfig} ModelBackendConfig
+ */
 
 export class ModelInfo {
     /**
@@ -289,8 +156,8 @@ export class ModelInfo {
      * @returns {ModelInfo}
      */
     static createFrom($$source = {}) {
-        const $$createField7_0 = $$createType2;
-        const $$createField16_0 = $$createType2;
+        const $$createField7_0 = $$createType0;
+        const $$createField16_0 = $$createType0;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("inputModalities" in $$parsedSource) {
             $$parsedSource["inputModalities"] = $$createField7_0($$parsedSource["inputModalities"]);
@@ -334,51 +201,6 @@ export class RelayStatus {
     static createFrom($$source = {}) {
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         return new RelayStatus(/** @type {Partial<RelayStatus>} */($$parsedSource));
-    }
-}
-
-/**
- * ModelProxy 管理单个模型的本地转发
- */
-export class TrafficPoint {
-    /**
-     * Creates a new TrafficPoint instance.
-     * @param {Partial<TrafficPoint>} [$$source = {}] - The source object to create the TrafficPoint.
-     */
-    constructor($$source = {}) {
-        if (!("timestamp" in $$source)) {
-            /**
-             * @member
-             * @type {number}
-             */
-            this["timestamp"] = 0;
-        }
-        if (!("requests" in $$source)) {
-            /**
-             * @member
-             * @type {number}
-             */
-            this["requests"] = 0;
-        }
-        if (!("bytes" in $$source)) {
-            /**
-             * @member
-             * @type {number}
-             */
-            this["bytes"] = 0;
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new TrafficPoint instance from a string or object.
-     * @param {any} [$$source = {}]
-     * @returns {TrafficPoint}
-     */
-    static createFrom($$source = {}) {
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        return new TrafficPoint(/** @type {Partial<TrafficPoint>} */($$parsedSource));
     }
 }
 
@@ -432,6 +254,4 @@ export class UserInfo {
 }
 
 // Private type creation functions
-const $$createType0 = BackendConfig.createFrom;
-const $$createType1 = $Create.Map($Create.Any, $$createType0);
-const $$createType2 = $Create.Array($Create.Any);
+const $$createType0 = $Create.Array($Create.Any);

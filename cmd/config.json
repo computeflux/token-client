@@ -1,0 +1,12 @@
+{
+  "apiKey": "api_tee_6423b3e4b8186dd332653026d40d755e48966e9dea9262874b6da26794931078",
+  "models": {
+    "MiniMax-M2.7": {
+      "commercial": {
+        "url": "https://api.minimaxi.com/v1",
+        "providerType": 1,
+        "apiKey": "sk-cp-yFrjdXWNwolTyg4MDKxrOk50KOEuEKMdOkF2Tf94Id3OcigGSHkZ4BCVq68Sq1qIRHjKZyWkkc-YrCNQj3qh2Z9T_Pg_Yo2c1rmIqaaAT-GY5H1-DzFMyps"
+      }
+    }
+  }
+}

@@ -8,12 +8,15 @@ export {
 };
 
 export {
-    BackendConfig,
-    BackendType,
-    GatewayStatus,
     ModelBackendConfig,
     ModelInfo,
     RelayStatus,
-    TrafficPoint,
     UserInfo
 } from "./models.js";
+
+import * as $models from "./models.js";
+
+/**
+ * Backend aliases for the main package
+ * @typedef {$models.BackendType} BackendType
+ */

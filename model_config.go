@@ -6,45 +6,26 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+
+	"token-wails/internal/proxy"
 )
 
-// ── Types ───────────────────────────────────────────────────
-
-type BackendType string
+// Backend aliases for the main package
+type BackendType = proxy.BackendType
 
 const (
-	BackendOllama     BackendType = "ollama"
-	BackendVLLM       BackendType = "vllm"
-	BackendLMStudio   BackendType = "lmstudio"
-	BackendLlamaCpp   BackendType = "llamacpp"
-	BackendCommercial BackendType = "commercial"
+	BackendOllama     = proxy.BackendOllama
+	BackendVLLM       = proxy.BackendVLLM
+	BackendLMStudio   = proxy.BackendLMStudio
+	BackendLlamaCpp   = proxy.BackendLlamaCpp
+	BackendCommercial = proxy.BackendCommercial
 )
 
-var AllBackends = []BackendType{BackendOllama, BackendVLLM, BackendLMStudio, BackendLlamaCpp, BackendCommercial}
+var AllBackends = proxy.AllBackends
 
-type BackendLabels = map[BackendType]string
-
-var BackendLabelMap = BackendLabels{
-	BackendOllama:   "Ollama",
-	BackendVLLM:     "vLLM",
-	BackendLMStudio: "LM Studio",
-	BackendLlamaCpp: "llama.cpp",
-}
-
-type BackendConfig struct {
-	URL          string `json:"url"`
-	Enabled      bool   `json:"enabled"`
-	ProviderType uint16 `json:"providerType"` // 0=local, 1=OpenAI, 2=Claude, 3=Gemini
-	APIKey       string `json:"apiKey"`
-}
-
-type ModelBackendConfig struct {
-	Backends map[BackendType]BackendConfig `json:"backends"`
-}
-
-type ModelsConfigFile struct {
-	Models map[string]ModelBackendConfig `json:"models"`
-}
+type BackendConfig = proxy.BackendConfig
+type ModelBackendConfig = proxy.ModelBackendConfig
+type ModelsConfigFile = proxy.ModelsConfigFile
 
 // ── Global state ────────────────────────────────────────────
 
@@ -151,7 +132,7 @@ func (a *App) SetModelBackend(modelName string, backend BackendType, url string,
 	a.saveModelConfigs()
 
 	result := map[string]interface{}{
-		"running": false,
+		"running":  false,
 		"localURL": "",
 	}
 
@@ -159,7 +140,7 @@ func (a *App) SetModelBackend(modelName string, backend BackendType, url string,
 	if enabled && url != "" {
 		if providerType == 0 {
 			// 本地模型：先检查可用性
-			available, err := checkModelAvailable(modelName, string(backend), url)
+			available, err := proxy.CheckModelAvailable(modelName, string(backend), url)
 			if !available {
 				msg := "model not reachable"
 				if err != nil {
@@ -175,7 +156,7 @@ func (a *App) SetModelBackend(modelName string, backend BackendType, url string,
 			result["error"] = err.Error()
 			return result
 		}
-		result["running"] = mp.running
+		result["running"] = mp.IsRunning()
 		result["localURL"] = mp.LocalURL
 	} else {
 		proxyManager.StopProxy(modelName)
@@ -211,12 +192,7 @@ func (a *App) restoreProxies() {
 
 // IsModelProxyRunning 检查模型代理是否在运行
 func (a *App) IsModelProxyRunning(modelName string) bool {
-	proxyManager.mu.Lock()
-	defer proxyManager.mu.Unlock()
-	if mp, ok := proxyManager.proxies[modelName]; ok {
-		return mp.running
-	}
-	return false
+	return proxyManager.IsModelProxyRunning(modelName)
 }
 
 func init() {

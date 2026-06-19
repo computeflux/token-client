@@ -1,0 +1,54 @@
+{
+  "apiKey": "<gateway-api-key>",
+  "models": {
+    "qwen2.5": {
+      "ollama": {
+        "url": "http://localhost:11434",
+        "providerType": 0,
+        "apiKey": ""
+      }
+    },
+    "qwen2.5-vllm": {
+      "vllm": {
+        "url": "http://localhost:8000",
+        "providerType": 0,
+        "apiKey": ""
+      }
+    },
+    "qwen2.5-lmstudio": {
+      "lmstudio": {
+        "url": "http://localhost:1234",
+        "providerType": 0,
+        "apiKey": ""
+      }
+    },
+    "qwen2.5-llamacpp": {
+      "llamacpp": {
+        "url": "http://localhost:8080",
+        "providerType": 0,
+        "apiKey": ""
+      }
+    },
+    "gpt-4": {
+      "commercial": {
+        "url": "https://api.openai.com",
+        "providerType": 1,
+        "apiKey": "sk-xxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    "claude-3-5-sonnet": {
+      "commercial": {
+        "url": "https://api.anthropic.com",
+        "providerType": 2,
+        "apiKey": "sk-ant-api03-xxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    "gemini-pro": {
+      "commercial": {
+        "url": "https://generativelanguage.googleapis.com",
+        "providerType": 3,
+        "apiKey": "AIzaSyxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    }
+  }
+}

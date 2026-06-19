@@ -9,30 +9,10 @@ const (
 )
 
 func (a *App) loadAppConfig() {
-	gatewayClient.SetAddr(defaultGatewayAddr)
-	gatewayClient.SetAPIKey("")
+	gatewayClient.SetConfig(defaultGatewayAddr, "")
 	log.Printf("[CONFIG] initialized: gateway=%s api=%s", defaultGatewayAddr, defaultAPIBaseURL)
-}
-
-func (gc *GatewayClient) SetAddr(addr string) {
-	gc.mu.Lock()
-	defer gc.mu.Unlock()
-	gc.addr = addr
-}
-
-func (gc *GatewayClient) SetAPIKey(key string) {
-	gc.mu.Lock()
-	defer gc.mu.Unlock()
-	gc.apiKey = key
 }
 
 func (a *App) GetLoginURL() string {
 	return defaultLoginURL
-}
-
-func (gc *GatewayClient) getLoginToken() string {
-	if gc.tokenProvider != nil {
-		return gc.tokenProvider()
-	}
-	return ""
 }
