@@ -196,7 +196,7 @@ export default function ModelDetail() {
   const forwardingAvailable = m ? proxyAvailable.has(m.name) : false;
 
   const handleSave = async (backend: string, url: string, enabled: boolean) => {
-    if (!m) return;
+    if (!m) return { running: false, error: "" };
     setSaving(true);
     try {
       const isCommercial = backend === "commercial";
@@ -217,14 +217,13 @@ export default function ModelDetail() {
         }));
       }
       setSavedUrls((prev) => ({ ...prev, [backend]: url }));
-      const backendLabel = BACKENDS.find((b) => b.key === backend);
-      toast.success(
-        (backendLabel?.key === "commercial"
-          ? t("modelDetail.commercial")
-          : backendLabel?.label) + " saved",
-      );
+      return {
+        running: !!result?.running,
+        error: result?.error || "",
+      };
     } catch (err) {
       toast.error("Save failed: " + String(err));
+      return { running: false, error: String(err) };
     } finally {
       setSaving(false);
     }
@@ -256,12 +255,12 @@ export default function ModelDetail() {
     }
 
     updateBackend(activeTab, { enabled: newEnabled });
-    await handleSave(activeTab, current.url, newEnabled);
+    const result = await handleSave(activeTab, current.url, newEnabled);
     await refreshRunningProxies();
 
-    if (newEnabled && m && !runningProxies.has(m.name)) {
+    if (newEnabled && !result.running) {
       updateBackend(activeTab, { enabled: false });
-      toast.error("Model unreachable, forwarding not started");
+      toast.error(result.error || "Model unreachable, forwarding not started");
     }
   };
 

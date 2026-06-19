@@ -2,6 +2,7 @@ package main
 
 import (
 	"embed"
+	"net/url"
 	"os"
 	"strings"
 
@@ -18,6 +19,15 @@ var (
 
 //go:embed build/appicon.png
 var appIcon []byte
+
+// isLaunchURL 判断是否为恢复窗口的 launch/lanch 协议 URL
+func isLaunchURL(rawURL string) bool {
+	parsed, err := url.Parse(rawURL)
+	if err != nil {
+		return false
+	}
+	return parsed.Scheme == "compute-flux-token-client" && (parsed.Host == "launch" || parsed.Host == "lanch")
+}
 
 func main() {
 	// Disable WebKitGTK sandbox in development to avoid bubblewrap permission issues.
@@ -42,6 +52,13 @@ func main() {
 			UniqueID: "compute-flux-token-client",
 			OnSecondInstanceLaunch: func(data application.SecondInstanceData) {
 				for _, arg := range data.Args {
+					if isLaunchURL(arg) {
+						// 应用已运行时再次启动，恢复窗口
+						if windowRef != nil {
+							windowRef.Show()
+						}
+						return
+					}
 					if strings.HasPrefix(arg, "compute-flux-token-client://") {
 						app.handleAuthCallback(arg)
 						return

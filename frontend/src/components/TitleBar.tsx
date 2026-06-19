@@ -112,7 +112,7 @@ const TitleBar: React.FC = () => {
             <button
               type="button"
               onClick={() => Window.Minimise()}
-              className="h-8 px-2.5 hover:bg-accent transition-colors"
+              className="h-8 px-2.5 hover:bg-accent/60 transition-colors"
               aria-label="Minimize"
             >
               <Minus size={14} />
@@ -120,7 +120,7 @@ const TitleBar: React.FC = () => {
             <button
               type="button"
               onClick={() => Window.Hide()}
-              className="h-8 px-2.5 hover:bg-destructive hover:text-destructive-foreground transition-colors"
+              className="h-8 px-2.5 hover:bg-destructive/60 hover:text-destructive-foreground transition-colors"
               aria-label="Close to tray"
             >
               <X size={14} />

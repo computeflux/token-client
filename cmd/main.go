@@ -4,15 +4,30 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
+	"io"
 	"log"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 
 	"token-wails/internal/proxy"
 )
 
 const defaultGatewayAddr = "test-api.computeflux.ai:19000"
+
+// ANSI color codes
+const (
+	reset   = "\033[0m"
+	bold    = "\033[1m"
+	gray    = "\033[90m"
+	red     = "\033[91m"
+	green   = "\033[92m"
+	yellow  = "\033[93m"
+	blue    = "\033[94m"
+	magenta = "\033[95m"
+	cyan    = "\033[96m"
+)
 
 // ModelBackendConfig CLI 使用的单 backend 配置（无 enabled 字段，无需 backends 层级）
 type ModelBackendConfig struct {
@@ -27,41 +42,67 @@ type CLIConfig struct {
 	Models map[string]map[string]ModelBackendConfig `json:"models"`
 }
 
+type proxyResult struct {
+	modelName string
+	backend   string
+	localURL  string
+	targetURL string
+	status    string
+	detail    string
+}
+
 func main() {
-	var (
-		config = flag.String("config", "", "path to model config JSON file")
-	)
+	// Silence internal proxy/gateway logs for a clean CLI output
+	log.SetOutput(io.Discard)
+
+	var config = flag.String("config", "", "path to model config JSON file")
 	flag.Parse()
 
 	if *config == "" {
-		fmt.Fprintln(os.Stderr, "Error: --config is required")
+		printError("--config is required")
 		flag.Usage()
 		os.Exit(1)
 	}
 
+	printBanner()
+
 	data, err := os.ReadFile(*config)
 	if err != nil {
-		log.Fatalf("read config: %v", err)
+		printError("read config: %v", err)
+		os.Exit(1)
 	}
 
 	var cfg CLIConfig
 	if err := json.Unmarshal(data, &cfg); err != nil {
-		log.Fatalf("parse config: %v", err)
+		printError("parse config: %v", err)
+		os.Exit(1)
 	}
 	if cfg.Models == nil {
-		log.Fatalf("config has no models")
+		printError("config has no models")
+		os.Exit(1)
 	}
+
+	fmt.Printf("%s Gateway:%s %s\n", bold, reset, defaultGatewayAddr)
+	fmt.Printf("%s Config: %s %s\n\n", bold, reset, *config)
 
 	gateway := proxy.NewGatewayClient(defaultGatewayAddr, cfg.APIKey, "")
 	manager := proxy.NewProxyManager(gateway)
 
-	// Start configured proxies
+	var results []proxyResult
 	started := 0
+
 	for modelName, backends := range cfg.Models {
 		for backend, bc := range backends {
 			if bc.URL == "" {
+				results = append(results, proxyResult{
+					modelName: modelName,
+					backend:   backend,
+					status:    "SKIP",
+					detail:    "empty URL",
+				})
 				continue
 			}
+
 			if bc.ProviderType == 0 {
 				available, err := proxy.CheckModelAvailable(modelName, backend, bc.URL)
 				if !available {
@@ -69,39 +110,121 @@ func main() {
 					if err != nil {
 						msg = err.Error()
 					}
-					log.Printf("[SKIP] %s (%s): %s", modelName, backend, msg)
+					results = append(results, proxyResult{
+						modelName: modelName,
+						backend:   backend,
+						targetURL: bc.URL,
+						status:    "SKIP",
+						detail:    msg,
+					})
 					continue
 				}
 			}
+
 			mp, err := manager.StartProxy(modelName, backend, bc.URL, bc.ProviderType, bc.APIKey)
 			if err != nil {
-				log.Printf("[ERROR] start proxy %s (%s): %v", modelName, backend, err)
+				results = append(results, proxyResult{
+					modelName: modelName,
+					backend:   backend,
+					targetURL: bc.URL,
+					status:    "ERROR",
+					detail:    err.Error(),
+				})
 				continue
 			}
-			log.Printf("[STARTED] %s (%s) on %s -> %s", modelName, backend, mp.LocalURL, bc.URL)
+
+			results = append(results, proxyResult{
+				modelName: modelName,
+				backend:   backend,
+				localURL:  mp.LocalURL,
+				targetURL: bc.URL,
+				status:    "OK",
+			})
 			started++
 		}
 	}
 
+	printResults(results)
+
 	if started == 0 {
-		log.Fatalf("no enabled models could be started")
+		printError("no models could be started")
+		os.Exit(1)
 	}
 
-	// Connect to gateway (RegisterModel already triggers reconnect, but explicitly connect here)
-	if err := gateway.Connect(); err != nil {
-		log.Printf("[WARN] gateway connect: %v", err)
-	}
-
+	fmt.Printf("\n%s Starting health check...%s\n", cyan, reset)
 	manager.StartHealthCheck()
 
-	log.Printf("[CLI] %d model(s) forwarding, gateway=%s", started, defaultGatewayAddr)
+	fmt.Printf("%s Connecting to gateway...%s\n", cyan, reset)
+	if err := gateway.Connect(); err != nil {
+		fmt.Printf("%s  → initial connect failed: %v%s\n", yellow, err, reset)
+	} else if gateway.IsConnected() {
+		fmt.Printf("%s  → connected, registered %d model(s)%s\n", green, gateway.GetGatewayStatus().ModelCount, reset)
+	} else {
+		fmt.Printf("%s  → reconnecting in background%s\n", yellow, reset)
+	}
+
+	fmt.Printf("\n%s%d model(s) forwarding. Press Ctrl+C to stop.%s\n\n", green, started, reset)
 
 	// Wait for interrupt
 	sigCh := make(chan os.Signal, 1)
 	signal.Notify(sigCh, syscall.SIGINT, syscall.SIGTERM)
 	<-sigCh
 
-	log.Println("[CLI] shutting down...")
+	fmt.Printf("\n%s%s Shutting down...%s\n", bold, yellow, reset)
 	manager.StopAll()
 	gateway.Disconnect()
+	fmt.Printf("%s Done.%s\n", green, reset)
+}
+
+func printBanner() {
+	fmt.Println()
+	fmt.Printf("%s", cyan)
+	fmt.Println("╔══════════════════════════════════════════╗")
+	fmt.Println("║     Token Client — CLI Model Proxy       ║")
+	fmt.Println("╚══════════════════════════════════════════╝")
+	fmt.Printf("%s", reset)
+	fmt.Println()
+}
+
+func printResults(results []proxyResult) {
+	fmt.Printf("%s%s Proxy status:%s\n", bold, blue, reset)
+	fmt.Println(strings.Repeat("─", 80))
+	fmt.Printf(" %-20s %-14s %-10s %-32s\n", "Model", "Backend", "Status", "Local URL / Detail")
+	fmt.Println(strings.Repeat("─", 80))
+
+	for _, r := range results {
+		statusColor := green
+		if r.status == "SKIP" {
+			statusColor = yellow
+		} else if r.status == "ERROR" {
+			statusColor = red
+		}
+
+		detail := r.localURL
+		if detail == "" {
+			detail = truncate(r.detail, 32)
+		}
+
+		fmt.Printf(
+			" %-20s %-14s %s%-10s%s %-32s\n",
+			truncate(r.modelName, 20),
+			truncate(r.backend, 14),
+			statusColor,
+			r.status,
+			reset,
+			truncate(detail, 32),
+		)
+	}
+	fmt.Println(strings.Repeat("─", 80))
+}
+
+func printError(format string, args ...interface{}) {
+	fmt.Fprintf(os.Stderr, "%sError:%s %s\n", red, reset, fmt.Sprintf(format, args...))
+}
+
+func truncate(s string, max int) string {
+	if len(s) <= max {
+		return s
+	}
+	return s[:max-1] + "…"
 }

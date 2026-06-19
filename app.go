@@ -93,7 +93,14 @@ func (a *App) startup() {
 
 	// 监听自定义协议唤醒（compute-flux-token-client://callback?...）
 	wailsApp.Event.OnApplicationEvent(events.Common.ApplicationLaunchedWithUrl, func(e *application.ApplicationEvent) {
-		a.handleAuthCallback(e.Context().URL())
+		url := e.Context().URL()
+		if isLaunchURL(url) {
+			if windowRef != nil {
+				windowRef.Show()
+			}
+			return
+		}
+		a.handleAuthCallback(url)
 	})
 }
 
