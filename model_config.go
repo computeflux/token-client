@@ -13,13 +13,14 @@ import (
 type BackendType string
 
 const (
-	BackendOllama   BackendType = "ollama"
-	BackendVLLM     BackendType = "vllm"
-	BackendLMStudio BackendType = "lmstudio"
-	BackendLlamaCpp BackendType = "llamacpp"
+	BackendOllama     BackendType = "ollama"
+	BackendVLLM       BackendType = "vllm"
+	BackendLMStudio   BackendType = "lmstudio"
+	BackendLlamaCpp   BackendType = "llamacpp"
+	BackendCommercial BackendType = "commercial"
 )
 
-var AllBackends = []BackendType{BackendOllama, BackendVLLM, BackendLMStudio, BackendLlamaCpp}
+var AllBackends = []BackendType{BackendOllama, BackendVLLM, BackendLMStudio, BackendLlamaCpp, BackendCommercial}
 
 type BackendLabels = map[BackendType]string
 
@@ -31,8 +32,10 @@ var BackendLabelMap = BackendLabels{
 }
 
 type BackendConfig struct {
-	URL     string `json:"url"`
-	Enabled bool   `json:"enabled"`
+	URL          string `json:"url"`
+	Enabled      bool   `json:"enabled"`
+	ProviderType uint16 `json:"providerType"` // 0=local, 1=OpenAI, 2=Claude, 3=Gemini
+	APIKey       string `json:"apiKey"`
 }
 
 type ModelBackendConfig struct {
@@ -128,7 +131,7 @@ func (a *App) GetModelBackendConfig(modelName string) ModelBackendConfig {
 }
 
 // SetModelBackend 设置指定模型的某个后端配置
-func (a *App) SetModelBackend(modelName string, backend BackendType, url string, enabled bool) {
+func (a *App) SetModelBackend(modelName string, backend BackendType, url string, enabled bool, providerType uint16, apiKey string) map[string]interface{} {
 	modelConfigsMu.Lock()
 	cfg, ok := modelConfigs.Models[modelName]
 	if !ok {
@@ -136,20 +139,44 @@ func (a *App) SetModelBackend(modelName string, backend BackendType, url string,
 			Backends: make(map[BackendType]BackendConfig),
 		}
 	}
-	cfg.Backends[backend] = BackendConfig{URL: url, Enabled: enabled}
+	cfg.Backends[backend] = BackendConfig{
+		URL:          url,
+		Enabled:      enabled,
+		ProviderType: providerType,
+		APIKey:       apiKey,
+	}
 	modelConfigs.Models[modelName] = cfg
 	modelConfigsMu.Unlock()
 
 	a.saveModelConfigs()
 
-	// 启用时检查模型存在再启动代理，禁用时停止
+	result := map[string]interface{}{
+		"running": false,
+		"localURL": "",
+	}
+
+	// 启用时启动代理
 	if enabled && url != "" {
-		available, _ := checkModelAvailable(modelName, string(backend), url)
-		if !available {
-			log.Printf("[CONFIG] model %s not reachable at %s, proxy not started", modelName, url)
-		} else {
-			proxyManager.StartProxy(modelName, string(backend), url)
+		if providerType == 0 {
+			// 本地模型：先检查可用性
+			available, err := checkModelAvailable(modelName, string(backend), url)
+			if !available {
+				msg := "model not reachable"
+				if err != nil {
+					msg = err.Error()
+				}
+				log.Printf("[CONFIG] model %s not reachable at %s, proxy not started", modelName, url)
+				result["error"] = msg
+				return result
+			}
 		}
+		mp, err := proxyManager.StartProxy(modelName, string(backend), url, providerType, apiKey)
+		if err != nil {
+			result["error"] = err.Error()
+			return result
+		}
+		result["running"] = mp.running
+		result["localURL"] = mp.LocalURL
 	} else {
 		proxyManager.StopProxy(modelName)
 	}
@@ -158,6 +185,8 @@ func (a *App) SetModelBackend(modelName string, backend BackendType, url string,
 	if wailsApp != nil {
 		a.emitModelConfigs()
 	}
+
+	return result
 }
 
 // emitModelConfigs 向前端推送所有模型配置
@@ -174,7 +203,7 @@ func (a *App) restoreProxies() {
 		for backend, bc := range cfg.Backends {
 			if bc.Enabled && bc.URL != "" {
 				log.Printf("[RESTORE] restarting proxy: %s (%s) → %s", modelName, backend, bc.URL)
-				go proxyManager.StartProxy(modelName, string(backend), bc.URL)
+				go proxyManager.StartProxy(modelName, string(backend), bc.URL, bc.ProviderType, bc.APIKey)
 			}
 		}
 	}

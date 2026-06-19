@@ -55,11 +55,19 @@
 
     /* Pill / segment control */
     .segment-control {
-        @apply inline-flex rounded-lg border border-border bg-muted p-0.5;
+        @apply flex overflow-x-auto rounded-lg border border-border bg-muted p-1 gap-1;
+        min-width: 0;
+        max-width: 100%;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+    }
+
+    .segment-control::-webkit-scrollbar {
+        display: none;
     }
 
     .segment-control-item {
-        @apply relative rounded-lg px-3 py-1 text-xs font-medium transition-colors text-muted-foreground;
+        @apply relative flex-shrink-0 rounded-md px-3 py-1.5 text-xs font-medium transition-colors text-muted-foreground whitespace-nowrap select-none;
     }
 
     .segment-control-item[data-active="true"] {

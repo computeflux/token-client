@@ -26,6 +26,21 @@ export class BackendConfig {
              */
             this["enabled"] = false;
         }
+        if (!("providerType" in $$source)) {
+            /**
+             * 0=local, 1=OpenAI, 2=Claude, 3=Gemini
+             * @member
+             * @type {number}
+             */
+            this["providerType"] = 0;
+        }
+        if (!("apiKey" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["apiKey"] = "";
+        }
 
         Object.assign(this, $$source);
     }
@@ -55,6 +70,7 @@ export const BackendType = {
     BackendVLLM: "vllm",
     BackendLMStudio: "lmstudio",
     BackendLlamaCpp: "llamacpp",
+    BackendCommercial: "commercial",
 };
 
 export class GatewayStatus {

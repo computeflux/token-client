@@ -1,7 +1,7 @@
 {
   "dashboard": {
     "refresh": "刷新",
-    "forwardingActivity": "转发活动",
+    "forwardingActivity": "Forwarding",
     "currentRequests": "当前 {{count}} req/10s",
     "totalRequests": "累计 {{count}} req",
     "modelList": "模型列表",
@@ -13,6 +13,13 @@
     "starting": "启动中",
     "backendConfig": "后端配置",
     "backendSuffix": "{{backend}} 后端",
+    "providerBaseURL": "服务商基础地址",
+    "provider": "服务商",
+    "apiKey": "API 密钥",
+    "openAI": "OpenAI",
+    "claude": "Claude",
+    "gemini": "Gemini",
+    "commercial": "转发",
     "forwardingTo": "正在转发 {{name}} → {{url}}",
     "proxyRunningUnavailable": "代理运行中，模型不可达",
     "startingProxy": "启动代理中...",

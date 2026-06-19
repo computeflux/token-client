@@ -114,11 +114,6 @@ export default function Dashboard() {
                 count: trafficStats.latestRequests,
               })}
             </span>
-            <span className="inline-flex items-center gap-1">
-              {t("dashboard.totalRequests", {
-                count: trafficStats.totalRequests,
-              })}
-            </span>
           </div>
         </div>
         <div className="flex-1 flex flex-col">

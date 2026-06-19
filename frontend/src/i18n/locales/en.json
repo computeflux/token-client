@@ -1,7 +1,7 @@
 {
   "dashboard": {
     "refresh": "Refresh",
-    "forwardingActivity": "Forwarding Activity",
+    "forwardingActivity": "Forwarding",
     "currentRequests": "Current {{count}} req/10s",
     "totalRequests": "Total {{count}} req",
     "modelList": "Models",
@@ -13,6 +13,13 @@
     "starting": "Starting",
     "backendConfig": "Backend Config",
     "backendSuffix": "{{backend}} Backend",
+    "providerBaseURL": "Provider Base URL",
+    "provider": "Provider",
+    "apiKey": "API Key",
+    "openAI": "OpenAI",
+    "claude": "Claude",
+    "gemini": "Gemini",
+    "commercial": "Forwarding",
     "forwardingTo": "Forwarding {{name}} → {{url}}",
     "proxyRunningUnavailable": "Proxy running, model unreachable",
     "startingProxy": "Starting proxy...",

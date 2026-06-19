@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useModels } from "@/contexts/ModelsContext";
 import { useNavigation } from "@/contexts/NavigationContext";
@@ -34,12 +34,21 @@ const BACKENDS = [
   { key: "vllm", label: "vLLM", defaultPort: "8000" },
   { key: "lmstudio", label: "LM Studio", defaultPort: "1234" },
   { key: "llamacpp", label: "llama.cpp", defaultPort: "8080" },
+  { key: "commercial", label: "Forwarding", defaultPort: "" },
+] as const;
+
+const PROVIDER_OPTIONS = [
+  { value: 1, key: "openAI" },
+  { value: 2, key: "claude" },
+  { value: 3, key: "gemini" },
 ] as const;
 
 interface BackendState {
   url: string;
   enabled: boolean;
   localURL?: string;
+  providerType?: number;
+  apiKey?: string;
 }
 
 function formatContextLength(n: number): string {
@@ -84,6 +93,33 @@ export default function ModelDetail() {
   const [savedUrls, setSavedUrls] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
 
+  // Drag-to-scroll state for backend tabs
+  const tabsRef = useRef<HTMLDivElement>(null);
+  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const dragRef = useRef<{ isDragging: boolean; startX: number; scrollLeft: number; moved: boolean }>({
+    isDragging: false,
+    startX: 0,
+    scrollLeft: 0,
+    moved: false,
+  });
+
+  // Scroll active backend tab into view, keeping adjacent tabs visible
+  useEffect(() => {
+    const container = tabsRef.current;
+    const el = tabRefs.current[activeTab];
+    if (!container || !el) return;
+
+    const containerRect = container.getBoundingClientRect();
+    const elRect = el.getBoundingClientRect();
+    const target =
+      container.scrollLeft +
+      elRect.left -
+      containerRect.left -
+      (containerRect.width - elRect.width) / 2;
+    const maxScroll = container.scrollWidth - container.clientWidth;
+    container.scrollTo({ left: Math.max(0, Math.min(target, maxScroll)), behavior: "smooth" });
+  }, [activeTab]);
+
   // Forwarding timer
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
@@ -104,9 +140,12 @@ export default function ModelDetail() {
         let activeBackend = "";
         for (const bt of BACKENDS) {
           const bc = cfg.backends?.[bt.key];
+          const isCommercial = bt.key === "commercial";
           state[bt.key] = {
-            url: bc?.url || `http://localhost:${bt.defaultPort}`,
+            url: bc?.url || (isCommercial ? "https://api.openai.com" : `http://localhost:${bt.defaultPort}`),
             enabled: bc?.enabled || false,
+            providerType: bc?.providerType || 1,
+            apiKey: bc?.apiKey || "",
           };
           if (bc?.enabled) activeBackend = bt.key;
         }
@@ -122,11 +161,14 @@ export default function ModelDetail() {
         const state: Record<string, BackendState> = {};
         const urls: Record<string, string> = {};
         for (const bt of BACKENDS) {
+          const isCommercial = bt.key === "commercial";
           state[bt.key] = {
-            url: `http://localhost:${bt.defaultPort}`,
+            url: isCommercial ? "https://api.openai.com" : `http://localhost:${bt.defaultPort}`,
             enabled: false,
+            providerType: 1,
+            apiKey: "",
           };
-          urls[bt.key] = `http://localhost:${bt.defaultPort}`;
+          urls[bt.key] = isCommercial ? "https://api.openai.com" : `http://localhost:${bt.defaultPort}`;
         }
         setBackends(state);
         setSavedUrls(urls);
@@ -141,7 +183,10 @@ export default function ModelDetail() {
     if (!m) return;
     setSaving(true);
     try {
-      const result: any = await SetModelBackend(m.name, backend, url, enabled);
+      const isCommercial = backend === "commercial";
+      const providerType = isCommercial ? (current?.providerType || 1) : 0;
+      const apiKey = isCommercial ? (current?.apiKey || "") : "";
+      const result: any = await SetModelBackend(m.name, backend, url, enabled, providerType, apiKey);
       if (enabled && result?.localURL) {
         setBackends((prev) => ({
           ...prev,
@@ -149,7 +194,8 @@ export default function ModelDetail() {
         }));
       }
       setSavedUrls((prev) => ({ ...prev, [backend]: url }));
-      toast.success(`${BACKENDS.find((b) => b.key === backend)?.label} saved`);
+      const backendLabel = BACKENDS.find((b) => b.key === backend);
+      toast.success((backendLabel?.key === "commercial" ? t("modelDetail.commercial") : backendLabel?.label) + " saved");
     } catch (err) {
       toast.error("Save failed: " + String(err));
     } finally {
@@ -173,7 +219,7 @@ export default function ModelDetail() {
     if (!m || !current) return;
     const newEnabled = !current.enabled;
 
-    if (newEnabled) {
+    if (newEnabled && activeTab !== "commercial") {
       const check = await CheckModelBackend(m.name, activeTab, current.url);
       if (!check.ok) {
         toast.error(check.message || "Model not available");
@@ -302,19 +348,68 @@ export default function ModelDetail() {
         </div>
 
         {/* Segment tabs */}
-        <div className="segment-control mb-6 w-full">
+        <div
+          ref={tabsRef}
+          className="segment-control mb-6 w-full cursor-grab"
+          onMouseDown={(e) => {
+            if (!tabsRef.current) return;
+            dragRef.current = {
+              isDragging: true,
+              startX: e.pageX - tabsRef.current.offsetLeft,
+              scrollLeft: tabsRef.current.scrollLeft,
+              moved: false,
+            };
+            tabsRef.current.style.cursor = "grabbing";
+          }}
+          onMouseMove={(e) => {
+            if (!dragRef.current.isDragging || !tabsRef.current) return;
+            const x = e.pageX - tabsRef.current.offsetLeft;
+            const walk = x - dragRef.current.startX;
+            if (Math.abs(walk) > 3) dragRef.current.moved = true;
+            tabsRef.current.scrollLeft = dragRef.current.scrollLeft - walk;
+          }}
+          onMouseUp={() => {
+            dragRef.current.isDragging = false;
+          }}
+          onMouseLeave={() => {
+            dragRef.current.isDragging = false;
+          }}
+          onTouchStart={(e) => {
+            if (!tabsRef.current) return;
+            dragRef.current = {
+              isDragging: true,
+              startX: e.touches[0].pageX - tabsRef.current.offsetLeft,
+              scrollLeft: tabsRef.current.scrollLeft,
+              moved: false,
+            };
+          }}
+          onTouchMove={(e) => {
+            if (!dragRef.current.isDragging || !tabsRef.current) return;
+            const x = e.touches[0].pageX - tabsRef.current.offsetLeft;
+            const walk = x - dragRef.current.startX;
+            if (Math.abs(walk) > 3) dragRef.current.moved = true;
+            tabsRef.current.scrollLeft = dragRef.current.scrollLeft - walk;
+          }}
+          onTouchEnd={() => {
+            dragRef.current.isDragging = false;
+          }}
+        >
           {BACKENDS.map((bt) => (
             <button
+              ref={(el) => {
+                tabRefs.current[bt.key] = el;
+              }}
               key={bt.key}
               type="button"
               onClick={() => {
+                if (dragRef.current.moved) return;
                 if (!forwardingActive) setActiveTab(bt.key);
               }}
               disabled={forwardingActive && activeTab !== bt.key}
               data-active={activeTab === bt.key}
-              className="segment-control-item py-2 flex-1 disabled:opacity-40 disabled:cursor-not-allowed"
+              className="segment-control-item py-2 disabled:opacity-40 disabled:cursor-not-allowed"
             >
-              {bt.label}
+              {bt.key === "commercial" ? t("modelDetail.commercial") : bt.label}
               {m && runningProxies.has(m.name) && activeTab === bt.key && (
                 <span className="ml-1.5 w-1.5 h-1.5 rounded-lg bg-emerald-400 inline-block align-middle" />
               )}
@@ -326,14 +421,14 @@ export default function ModelDetail() {
         <div className="flex items-center justify-between mb-5">
           <div className="text-sm font-medium text-foreground">
             {t("modelDetail.backendSuffix", {
-              backend: BACKENDS.find((b) => b.key === activeTab)?.label,
+              backend: activeTab === "commercial" ? t("modelDetail.commercial") : BACKENDS.find((b) => b.key === activeTab)?.label,
             })}
           </div>
         </div>
 
         {/* URL input */}
         <label className="text-[11px] font-medium text-muted-foreground mb-1.5 block uppercase tracking-wider">
-          Local URL
+          {activeTab === "commercial" ? t("modelDetail.providerBaseURL") : "Local URL"}
         </label>
         <Input
           value={current.url}
@@ -343,10 +438,52 @@ export default function ModelDetail() {
               handleSave(activeTab, current.url, current.enabled);
             }
           }}
-          placeholder="http://localhost:11434"
+          placeholder={activeTab === "commercial" ? "https://api.openai.com" : "http://localhost:11434"}
+          aria-label={activeTab === "commercial" ? t("modelDetail.providerBaseURL") : "Local URL"}
           className="h-10 text-sm font-mono bg-secondary/50 border-border"
           disabled={saving}
         />
+
+        {/* Commercial provider options */}
+        {activeTab === "commercial" && (
+          <div className="mt-4 space-y-4">
+            <div>
+              <label className="text-[11px] font-medium text-muted-foreground mb-1.5 block uppercase tracking-wider">
+                {t("modelDetail.provider")}
+              </label>
+              <div className="segment-control w-full">
+                {PROVIDER_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => {
+                      updateBackend(activeTab, { providerType: opt.value });
+                    }}
+                    data-active={current.providerType === opt.value}
+                    className="segment-control-item py-2 flex-1"
+                  >
+                    {t(`modelDetail.${opt.key}`)}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div>
+              <label className="text-[11px] font-medium text-muted-foreground mb-1.5 block uppercase tracking-wider">
+                {t("modelDetail.apiKey")}
+              </label>
+              <Input
+                type="password"
+                value={current.apiKey || ""}
+                onChange={(e) => updateBackend(activeTab, { apiKey: e.target.value })}
+                onBlur={() => handleSave(activeTab, current.url, current.enabled)}
+                placeholder="sk-..."
+                aria-label={t("modelDetail.apiKey")}
+                className="h-10 text-sm font-mono bg-secondary/50 border-border"
+                disabled={saving}
+              />
+            </div>
+          </div>
+        )}
 
         {/* Status */}
         <div className="mt-5 flex items-center gap-2 text-xs">

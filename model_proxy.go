@@ -1,9 +1,11 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"log"
 	"net"
 	"net/http"
@@ -13,6 +15,8 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+
+	relay "token-wails/gatewayrelay"
 )
 
 // ── Model Proxy ─────────────────────────────────────────────
@@ -31,6 +35,8 @@ type ModelProxy struct {
 	Port           int    // 本地监听端口
 	TargetURL      string // 目标 URL
 	ModelAvailable bool   // 目标模型是否可达
+	ProviderType   uint16 // 0=local, 1=OpenAI, 2=Claude, 3=Gemini
+	APIKey         string // 商业模型 API key
 
 	listener net.Listener
 	server   *http.Server
@@ -59,9 +65,14 @@ var proxyManager = &ProxyManager{
 // ── ProxyManager methods ────────────────────────────────────
 
 // StartProxy 为指定模型启动本地转发代理
-func (pm *ProxyManager) StartProxy(modelName, backend, targetURL string) (*ModelProxy, error) {
-	// 先检查模型可用性（不加锁，避免阻塞）
-	modelAvailable, _ := checkModelAvailable(modelName, backend, targetURL)
+func (pm *ProxyManager) StartProxy(modelName, backend, targetURL string, providerType uint16, apiKey string) (*ModelProxy, error) {
+	isCommercial := providerType > 0
+
+	// 本地模型先检查可用性（不加锁，避免阻塞）
+	var modelAvailable bool
+	if !isCommercial {
+		modelAvailable, _ = checkModelAvailable(modelName, backend, targetURL)
+	}
 
 	pm.mu.Lock()
 	defer pm.mu.Unlock()
@@ -71,23 +82,9 @@ func (pm *ProxyManager) StartProxy(modelName, backend, targetURL string) (*Model
 		existing.Stop()
 	}
 
-	// 解析目标 URL
-	target, err := url.Parse(targetURL)
-	if err != nil {
-		return nil, fmt.Errorf("invalid target URL: %w", err)
-	}
-
 	// 分配端口
 	port := pm.nextPort
 	pm.nextPort++
-
-	// 创建反向代理
-	proxy := httputil.NewSingleHostReverseProxy(target)
-	proxy.Transport = &http.Transport{
-		DialContext:     (&net.Dialer{Timeout: 30 * time.Second}).DialContext,
-		MaxIdleConns:    100,
-		IdleConnTimeout: 90 * time.Second,
-	}
 
 	// 启动 HTTP 服务器
 	listener, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", port))
@@ -96,7 +93,6 @@ func (pm *ProxyManager) StartProxy(modelName, backend, targetURL string) (*Model
 	}
 
 	ctx, cancel := context.WithCancel(context.Background())
-
 	server := &http.Server{}
 
 	mp := &ModelProxy{
@@ -106,6 +102,8 @@ func (pm *ProxyManager) StartProxy(modelName, backend, targetURL string) (*Model
 		Port:           port,
 		TargetURL:      targetURL,
 		ModelAvailable: modelAvailable,
+		ProviderType:   providerType,
+		APIKey:         apiKey,
 		listener:       listener,
 		server:         server,
 		cancel:         cancel,
@@ -113,13 +111,11 @@ func (pm *ProxyManager) StartProxy(modelName, backend, targetURL string) (*Model
 	}
 
 	mux := http.NewServeMux()
-	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
-		start := time.Now()
-		mp.requestCount.Add(1)
-		log.Printf("[PROXY] → %s %s from %s", r.Method, r.URL.Path, r.RemoteAddr)
-		proxy.ServeHTTP(w, r)
-		log.Printf("[PROXY] ← %s %s (%v)", r.Method, r.URL.Path, time.Since(start))
-	})
+	if isCommercial {
+		mux.HandleFunc("/", mp.commercialHandler())
+	} else {
+		mux.HandleFunc("/", mp.localHandler())
+	}
 	server.Handler = mux
 
 	go func() {
@@ -151,11 +147,13 @@ func (pm *ProxyManager) StartProxy(modelName, backend, targetURL string) (*Model
 	pm.proxies[modelName] = mp
 	log.Printf("[PROXY] started %s (%s) on %s -> %s", modelName, backend, mp.LocalURL, targetURL)
 
-	// 只有模型可用才注册到网关
-	if modelAvailable {
-		gatewayClient.RegisterModel(modelName, mp.LocalURL)
-	} else {
-		log.Printf("[PROXY] %s not available at %s, skipping gateway registration", modelName, targetURL)
+	// 本地模型且可用时注册到网关；商业模型直接注册（由网关统一调度）
+	if !isCommercial {
+		if modelAvailable {
+			gatewayClient.RegisterModel(modelName, mp.LocalURL)
+		} else {
+			log.Printf("[PROXY] %s not available at %s, skipping gateway registration", modelName, targetURL)
+		}
 	}
 
 	return mp, nil
@@ -212,7 +210,7 @@ func (pm *ProxyManager) checkAndRecover() {
 	}
 	items := make([]checkItem, 0)
 	for _, mp := range pm.proxies {
-		if mp.running {
+		if mp.running && mp.ProviderType == 0 {
 			items = append(items, checkItem{mp: mp, available: mp.ModelAvailable})
 		}
 	}
@@ -319,9 +317,105 @@ func (mp *ModelProxy) Stop() {
 	if mp.listener != nil {
 		mp.listener.Close()
 	}
-	// 从网关注销
-	gatewayClient.UnregisterModel(mp.ModelName)
+	// 本地模型从网关注销
+	if mp.ProviderType == 0 {
+		gatewayClient.UnregisterModel(mp.ModelName)
+	}
 	log.Printf("[PROXY] stopped %s", mp.ModelName)
+}
+
+// localHandler 本地模型反向代理
+func (mp *ModelProxy) localHandler() http.HandlerFunc {
+	target, err := url.Parse(mp.TargetURL)
+	if err != nil {
+		return func(w http.ResponseWriter, r *http.Request) {
+			http.Error(w, "invalid target URL", http.StatusInternalServerError)
+		}
+	}
+	proxy := httputil.NewSingleHostReverseProxy(target)
+	proxy.Transport = &http.Transport{
+		DialContext:     (&net.Dialer{Timeout: 30 * time.Second}).DialContext,
+		MaxIdleConns:    100,
+		IdleConnTimeout: 90 * time.Second,
+	}
+
+	return func(w http.ResponseWriter, r *http.Request) {
+		start := time.Now()
+		mp.requestCount.Add(1)
+		log.Printf("[PROXY] → %s %s from %s", r.Method, r.URL.Path, r.RemoteAddr)
+		proxy.ServeHTTP(w, r)
+		log.Printf("[PROXY] ← %s %s (%v)", r.Method, r.URL.Path, time.Since(start))
+	}
+}
+
+// commercialHandler 商业模型通过 gateway_relay 转发
+func (mp *ModelProxy) commercialHandler() http.HandlerFunc {
+	providerName := providerTypeToString(mp.ProviderType)
+
+	return func(w http.ResponseWriter, r *http.Request) {
+		start := time.Now()
+		mp.requestCount.Add(1)
+		log.Printf("[COMMERCIAL PROXY] → %s %s from %s", r.Method, r.URL.Path, r.RemoteAddr)
+
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			http.Error(w, "read body: "+err.Error(), http.StatusBadRequest)
+			return
+		}
+		r.Body.Close()
+		mp.byteCount.Add(int64(len(body)))
+
+		isStream := strings.Contains(string(body), `"stream":true`)
+
+		ctx := relay.NewRelayContext(w, r)
+		meta := relay.GetMetaByContext(ctx)
+		meta.BaseURL = mp.TargetURL
+		meta.APIKey = mp.APIKey
+		meta.OriginModelName = mp.ModelName
+		meta.RequestURLPath = r.URL.Path
+		meta.IsStream = isStream
+
+		adaptor := relay.GetAdaptorForProviderType(providerName)
+		if adaptor == nil {
+			http.Error(w, "unsupported provider type", http.StatusBadRequest)
+			return
+		}
+		adaptor.Init(meta)
+
+		resp, err := adaptor.DoRequest(ctx, meta, bytes.NewReader(body))
+		if err != nil {
+			log.Printf("[COMMERCIAL PROXY] upstream error: %v", err)
+			http.Error(w, err.Error(), http.StatusBadGateway)
+			return
+		}
+		if resp != nil && resp.Body != nil {
+			defer resp.Body.Close()
+		}
+
+		_, bizErr := adaptor.DoResponse(ctx, resp, meta)
+		if bizErr != nil {
+			log.Printf("[COMMERCIAL PROXY] response error: %s", bizErr.Error.Message)
+			// 若 adaptor 尚未写入响应头，则写入错误信息
+			if w.Header().Get("Content-Type") == "" {
+				http.Error(w, bizErr.Error.Message, bizErr.StatusCode)
+			}
+		}
+
+		log.Printf("[COMMERCIAL PROXY] ← %s %s (%v)", r.Method, r.URL.Path, time.Since(start))
+	}
+}
+
+func providerTypeToString(t uint16) string {
+	switch t {
+	case 1:
+		return "openai"
+	case 2:
+		return "anthropic"
+	case 3:
+		return "gemini"
+	default:
+		return "local"
+	}
 }
 
 // ── App methods (Wails bindings) ────────────────────────────
@@ -393,8 +487,8 @@ func checkModelAvailable(modelName, backend, targetURL string) (bool, error) {
 }
 
 // StartModelProxy 前端调用：启动模型的转发代理
-func (a *App) StartModelProxy(modelName, backend, targetURL string) map[string]interface{} {
-	mp, err := proxyManager.StartProxy(modelName, backend, targetURL)
+func (a *App) StartModelProxy(modelName, backend, targetURL string, providerType uint16, apiKey string) map[string]interface{} {
+	mp, err := proxyManager.StartProxy(modelName, backend, targetURL, providerType, apiKey)
 	if err != nil {
 		return map[string]interface{}{
 			"error":   err.Error(),

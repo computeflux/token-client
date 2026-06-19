@@ -1,7 +1,7 @@
 {
   "dashboard": {
     "refresh": "새로고침",
-    "forwardingActivity": "전달 활동",
+    "forwardingActivity": "Forwarding",
     "currentRequests": "현재 {{count}} req/10s",
     "totalRequests": "누적 {{count}} req",
     "modelList": "모델 목록",
@@ -13,6 +13,13 @@
     "starting": "시작 중",
     "backendConfig": "백엔드 설정",
     "backendSuffix": "{{backend}} 백엔드",
+    "providerBaseURL": "제공자 기본 URL",
+    "provider": "제공자",
+    "apiKey": "API 키",
+    "openAI": "OpenAI",
+    "claude": "Claude",
+    "gemini": "Gemini",
+    "commercial": "전달",
     "forwardingTo": "{{name}} → {{url}} 전달 중",
     "proxyRunningUnavailable": "프록시 실행 중, 모델에 연결할 수 없음",
     "startingProxy": "프록시 시작 중...",

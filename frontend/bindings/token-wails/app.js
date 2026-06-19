@@ -157,10 +157,14 @@ export function SetGatewayConfig(addr, apiKey) {
  * @param {$models.BackendType} backend
  * @param {string} url
  * @param {boolean} enabled
- * @returns {$CancellablePromise<void>}
+ * @param {number} providerType
+ * @param {string} apiKey
+ * @returns {$CancellablePromise<{ [_ in string]?: any }>}
  */
-export function SetModelBackend(modelName, backend, url, enabled) {
-    return $Call.ByID(1629667504, modelName, backend, url, enabled);
+export function SetModelBackend(modelName, backend, url, enabled, providerType, apiKey) {
+    return $Call.ByID(1629667504, modelName, backend, url, enabled, providerType, apiKey).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType0($result);
+    }));
 }
 
 /**
@@ -188,10 +192,12 @@ export function StartLogin(providedURL) {
  * @param {string} modelName
  * @param {string} backend
  * @param {string} targetURL
+ * @param {number} providerType
+ * @param {string} apiKey
  * @returns {$CancellablePromise<{ [_ in string]?: any }>}
  */
-export function StartModelProxy(modelName, backend, targetURL) {
-    return $Call.ByID(2740443812, modelName, backend, targetURL).then(/** @type {($result: any) => any} */(($result) => {
+export function StartModelProxy(modelName, backend, targetURL, providerType, apiKey) {
+    return $Call.ByID(2740443812, modelName, backend, targetURL, providerType, apiKey).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType0($result);
     }));
 }

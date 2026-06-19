@@ -1,7 +1,7 @@
 {
   "dashboard": {
     "refresh": "Aktualisieren",
-    "forwardingActivity": "Weiterleitungsaktivität",
+    "forwardingActivity": "Forwarding",
     "currentRequests": "Aktuell {{count}} req/10s",
     "totalRequests": "Gesamt {{count}} req",
     "modelList": "Modelle",
@@ -13,6 +13,13 @@
     "starting": "Starten",
     "backendConfig": "Backend-Konfiguration",
     "backendSuffix": "{{backend}} Backend",
+    "providerBaseURL": "Provider-Basis-URL",
+    "provider": "Provider",
+    "apiKey": "API-Schlüssel",
+    "openAI": "OpenAI",
+    "claude": "Claude",
+    "gemini": "Gemini",
+    "commercial": "Weiterleitung",
     "forwardingTo": "Weiterleitung {{name}} → {{url}}",
     "proxyRunningUnavailable": "Proxy läuft, Modell nicht erreichbar",
     "startingProxy": "Proxy wird gestartet...",

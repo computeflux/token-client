@@ -1,7 +1,7 @@
 {
   "dashboard": {
     "refresh": "Обновить",
-    "forwardingActivity": "Активность пересылки",
+    "forwardingActivity": "Forwarding",
     "currentRequests": "Текущее {{count}} req/10s",
     "totalRequests": "Всего {{count}} req",
     "modelList": "Список моделей",
@@ -13,6 +13,13 @@
     "starting": "Запуск",
     "backendConfig": "Конфигурация бэкенда",
     "backendSuffix": "Бэкенд {{backend}}",
+    "providerBaseURL": "Базовый URL провайдера",
+    "provider": "Провайдер",
+    "apiKey": "API-ключ",
+    "openAI": "OpenAI",
+    "claude": "Claude",
+    "gemini": "Gemini",
+    "commercial": "Переадресация",
     "forwardingTo": "Пересылка {{name}} → {{url}}",
     "proxyRunningUnavailable": "Прокси запущен, модель недоступна",
     "startingProxy": "Запуск прокси...",

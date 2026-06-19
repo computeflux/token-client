@@ -1,7 +1,7 @@
 {
   "dashboard": {
     "refresh": "更新",
-    "forwardingActivity": "転送アクティビティ",
+    "forwardingActivity": "Forwarding",
     "currentRequests": "現在 {{count}} req/10s",
     "totalRequests": "累計 {{count}} req",
     "modelList": "モデル一覧",
@@ -13,6 +13,13 @@
     "starting": "起動中",
     "backendConfig": "バックエンド設定",
     "backendSuffix": "{{backend}} バックエンド",
+    "providerBaseURL": "プロバイダー基盤 URL",
+    "provider": "プロバイダー",
+    "apiKey": "API キー",
+    "openAI": "OpenAI",
+    "claude": "Claude",
+    "gemini": "Gemini",
+    "commercial": "転送",
     "forwardingTo": "{{name}} → {{url}} を転送中",
     "proxyRunningUnavailable": "プロキシ実行中、モデルに到達できません",
     "startingProxy": "プロキシを起動中...",
