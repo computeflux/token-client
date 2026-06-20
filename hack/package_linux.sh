@@ -11,8 +11,10 @@ APP="token-client"
 BINARY="token-client"
 BUILD_BIN="bin/$BINARY"
 
-VERSION=$(git describe --tags --always --dirty 2>/dev/null || echo "1.0.0")
-VERSION=${VERSION#v}
+if [ -z "$VERSION" ]; then
+    VERSION=$(git describe --tags --always --dirty 2>/dev/null || echo "1.0.0")
+    VERSION=${VERSION#v}
+fi
 # dpkg 要求版本号以数字开头，纯 commit hash 需要加前缀
 if ! echo "$VERSION" | grep -q '^[0-9]'; then
     VERSION="0.0.0-$VERSION"

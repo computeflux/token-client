@@ -8,3 +8,4 @@ build/**.deb
 bin
 .task
 /appicon.png
+hack/.config

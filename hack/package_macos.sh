@@ -3,7 +3,7 @@ set -e
 
 # ============================================================
 #  Token Client macOS 打包脚本 (Wails v3)
-#  产出: token-client.dmg (分发给用户)
+#  产出: build/token-client-${VERSION}.dmg (分发给用户)
 # ============================================================
 
 RED='\033[0;31m'
@@ -13,7 +13,13 @@ NC='\033[0m'
 
 APP_NAME="Token Client"
 BINARY_NAME="token-client"
-DMG_NAME="token-client.dmg"
+
+if [ -z "$VERSION" ]; then
+    VERSION=$(git describe --tags --always --dirty 2>/dev/null || echo "1.0.0")
+    VERSION=${VERSION#v}
+fi
+
+DMG_NAME="build/token-client-${VERSION}.dmg"
 BUILD_DIR="bin"
 APP_BUNDLE="$BUILD_DIR/$BINARY_NAME.app"
 
@@ -79,6 +85,7 @@ log ".app 已生成: $APP_BUNDLE"
 
 log "生成 $DMG_NAME ..."
 
+mkdir -p build
 rm -f "$DMG_NAME"
 
 create-dmg \
