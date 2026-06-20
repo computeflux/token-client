@@ -26,6 +26,7 @@ fi
 
 OSS_BUCKET="oss://compute-flux-test/client"
 OS=$(uname -s)
+CLI_ARTIFACT=""
 
 echo "==> Publishing test build for $OS, version $VERSION"
 
@@ -36,8 +37,13 @@ case "$OS" in
         ARCH="amd64"
         DEB_NAME="${APP}_${VERSION}_${ARCH}"
         ARTIFACT="build/${DEB_NAME}.deb"
+        CLI_ARTIFACT="build/token-client-cli-${VERSION}"
         export VERSION
         "$DIR/package_linux.sh"
+
+        # Linux 单独编译 CLI 二进制
+        echo "==> Building CLI binary: $CLI_ARTIFACT"
+        CGO_ENABLED=0 go build -ldflags="-w -s" -o "$CLI_ARTIFACT" ./cmd
         ;;
     Darwin)
         ARTIFACT="build/token-client-${VERSION}.dmg"
@@ -55,9 +61,18 @@ if [ ! -f "$ARTIFACT" ]; then
     exit 1
 fi
 
-# 2. 自动上传
+# 2. 自动上传主产物
 echo "==> Uploading $ARTIFACT to $OSS_BUCKET"
 ossutil64 -c "$DIR/.config" cp -f "$ARTIFACT" "$OSS_BUCKET/"
 
+# 3. Linux 单独上传 CLI 二进制
+if [ -n "$CLI_ARTIFACT" ] && [ -f "$CLI_ARTIFACT" ]; then
+    echo "==> Uploading $CLI_ARTIFACT to $OSS_BUCKET"
+    ossutil64 -c "$DIR/.config" cp -f "$CLI_ARTIFACT" "$OSS_BUCKET/"
+fi
+
 echo ""
 echo "  Done: $OSS_BUCKET/$(basename "$ARTIFACT")"
+if [ -n "$CLI_ARTIFACT" ]; then
+    echo "        $OSS_BUCKET/$(basename "$CLI_ARTIFACT")"
+fi
