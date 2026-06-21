@@ -232,9 +232,11 @@ func (a *App) checkSession(token string) bool {
 			} `json:"checkSession"`
 		} `json:"data"`
 	}
+
 	if err := json.Unmarshal(respBody, &result); err != nil {
 		return false
 	}
+
 	return result.Data.CheckSession.Success
 }
 
@@ -250,12 +252,17 @@ func (a *App) tryRefreshToken() string {
 		return ""
 	}
 
-	mutation := `mutation { refreshToken(refreshToken: "` + refreshToken + `") { success token refreshToken address error userInfo { username address logo } } }`
+	wailsApp.Logger.Info(fmt.Sprintf("[AUTH] tryRefreshToken: tokenLen=%d", len(refreshToken)))
+
+	mutation := `mutation { refreshToken(refreshToken: "` + refreshToken + `") { success token refreshToken address error userInfo { name } } }`
 	body := map[string]string{"query": mutation}
 	bodyBytes, _ := json.Marshal(body)
 
+	gqlURL := getGqlURL()
+	wailsApp.Logger.Info("[AUTH] refreshToken request: " + gqlURL)
+
 	client := &http.Client{Timeout: 10 * time.Second}
-	req, _ := http.NewRequest("POST", getGqlURL(), bytes.NewReader(bodyBytes))
+	req, _ := http.NewRequest("POST", gqlURL, bytes.NewReader(bodyBytes))
 	req.Header.Set("Content-Type", "application/json")
 
 	resp, err := client.Do(req)
@@ -266,16 +273,19 @@ func (a *App) tryRefreshToken() string {
 	defer resp.Body.Close()
 
 	respBody, _ := io.ReadAll(resp.Body)
+	wailsApp.Logger.Info(fmt.Sprintf("[AUTH] refreshToken response: status=%d body=%s", resp.StatusCode, string(respBody)))
 
 	var result struct {
 		Data struct {
 			RefreshToken struct {
-				Success      bool      `json:"success"`
-				Token        string    `json:"token"`
-				RefreshToken string    `json:"refreshToken"`
-				Address      string    `json:"address"`
-				Error        string    `json:"error"`
-				UserInfo     *UserInfo `json:"userInfo"`
+				Success      bool   `json:"success"`
+				Token        string `json:"token"`
+				RefreshToken string `json:"refreshToken"`
+				Address      string `json:"address"`
+				Error        string `json:"error"`
+				UserInfo     *struct {
+					Name string `json:"name"`
+				} `json:"userInfo"`
 			} `json:"refreshToken"`
 		} `json:"data"`
 	}
@@ -286,8 +296,14 @@ func (a *App) tryRefreshToken() string {
 
 	rt := result.Data.RefreshToken
 	if !rt.Success || rt.Token == "" {
-		wailsApp.Logger.Error("[AUTH] refreshToken failed: " + rt.Error)
+		wailsApp.Logger.Error(fmt.Sprintf("[AUTH] refreshToken failed: success=%v tokenEmpty=%v error=%s", rt.Success, rt.Token == "", rt.Error))
 		return ""
+	}
+
+	// 将服务端 UserInfo { name } 映射到本地 UserInfo { username }
+	var refreshedUser *UserInfo
+	if rt.UserInfo != nil {
+		refreshedUser = &UserInfo{Username: rt.UserInfo.Name}
 	}
 
 	// 更新 token
@@ -296,14 +312,18 @@ func (a *App) tryRefreshToken() string {
 	if rt.RefreshToken != "" {
 		a.refreshToken = rt.RefreshToken
 	}
-	if rt.UserInfo != nil {
-		a.user = rt.UserInfo
+	if refreshedUser != nil {
+		if a.user == nil {
+			a.user = refreshedUser
+		} else {
+			a.user.Username = refreshedUser.Username
+		}
 	}
 	a.mu.Unlock()
 
 	a.saveAuth()
 
-	emit("auth:login", map[string]interface{}{
+	emit("auth:login", map[string]any{
 		"accessToken":  rt.Token,
 		"refreshToken": a.refreshToken,
 		"user":         a.user,
@@ -314,14 +334,14 @@ func (a *App) tryRefreshToken() string {
 }
 
 // CheckAuth 前端调用：检查登录状态是否有效
-func (a *App) CheckAuth() map[string]interface{} {
+func (a *App) CheckAuth() map[string]any {
 	a.mu.Lock()
 	token := a.accessToken
 	fmt.Print("TOKEN  ", token)
 	a.mu.Unlock()
 
 	if token == "" {
-		return map[string]interface{}{"valid": false, "reason": "not logged in"}
+		return map[string]any{"valid": false, "reason": "not logged in"}
 	}
 
 	if !a.checkSession(token) {
@@ -330,10 +350,10 @@ func (a *App) CheckAuth() map[string]interface{} {
 			a.Logout()
 			proxyManager.StopAll()
 			gatewayClient.Disconnect()
-			return map[string]interface{}{"valid": false, "reason": "session expired"}
+			return map[string]any{"valid": false, "reason": "session expired"}
 		}
-		return map[string]interface{}{"valid": true}
+		return map[string]any{"valid": true}
 	}
 
-	return map[string]interface{}{"valid": true}
+	return map[string]any{"valid": true}
 }

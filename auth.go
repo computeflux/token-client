@@ -263,8 +263,8 @@ func (a *App) Logout() {
 	a.user = nil
 	a.mu.Unlock()
 
-	// 清除所有旧账户数据
-	a.clearModelConfigs()
+	// 登录失效/登出时停止代理并断开网关，但保留 model_backends.json
+	a.resetModelProxies()
 	a.clearAuth()
 
 	emit("auth:logout", struct{}{})

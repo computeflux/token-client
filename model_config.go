@@ -79,17 +79,22 @@ func (a *App) saveModelConfigs() {
 	json.NewEncoder(f).Encode(data)
 }
 
-func (a *App) clearModelConfigs() {
+func (a *App) resetModelProxies() {
 	// 停止所有代理
 	proxyManager.StopAll()
+	// 断开网关
+	gatewayClient.Disconnect()
+}
+
+func (a *App) clearModelConfigs() {
+	// 停止所有代理并断开网关
+	a.resetModelProxies()
 	// 清空内存中的配置
 	modelConfigsMu.Lock()
 	modelConfigs.Models = make(map[string]ModelBackendConfig)
 	modelConfigsMu.Unlock()
 	// 删除持久化文件
 	os.Remove(modelConfigsPath())
-	// 断开网关
-	gatewayClient.Disconnect()
 }
 
 // ── Exported methods ────────────────────────────────────────
