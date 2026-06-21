@@ -37,5 +37,12 @@
 		<string>true</string>
 		<key>NSHumanReadableCopyright</key>
 		<string>(c) 2024, Token Client</string>
+		<key>NSSupportsAppNap</key>
+        <false/>
+        <key>UIBackgroundModes</key>
+        <array>
+            <string>fetch</string>
+            <string>processing</string>
+        </array>
 	</dict>
 </plist>

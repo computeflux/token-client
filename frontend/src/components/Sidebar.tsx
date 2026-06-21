@@ -2,14 +2,19 @@ import { useNavigation } from "@/contexts/NavigationContext";
 import { useModels } from "@/contexts/ModelsContext";
 import { LayoutDashboard, Loader2, Wifi, WifiOff, Loader } from "lucide-react";
 import type React from "react";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import Logo from "@/components/Logo";
 import TrafficLights from "@/components/TrafficLights";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { cn } from "@/lib/utils";
-import { GetGatewayStatus, GetPlatform } from "../../bindings/token-wails/app";
+import {
+  GetGatewayStatus,
+  GetPlatform,
+  SetPreventSleep,
+  GetPreventSleep,
+} from "../../bindings/token-wails/app";
 
 const Sidebar: React.FC = () => {
   const { t } = useTranslation();
@@ -29,11 +34,12 @@ const Sidebar: React.FC = () => {
     reconnecting: boolean;
     modelCount: number;
   } | null>(null);
-  const gatewayToastRef = useRef<string | null>(null);
   const [isMacOS, setIsMacOS] = useState(false);
+  const [preventSleep, setPreventSleepState] = useState(true);
 
   useEffect(() => {
     GetPlatform().then((p) => setIsMacOS(p === "darwin"));
+    GetPreventSleep().then(setPreventSleepState);
   }, []);
 
   useEffect(() => {
@@ -54,28 +60,23 @@ const Sidebar: React.FC = () => {
     };
   }, []);
 
-  // 网关断开时显示 loading toast，恢复后关闭
+  const handleSleepToggle = (enable: boolean) => {
+    if (!enable) {
+      // Warn when turning off
+      toast.warning(t("system.sleepWarning"), { duration: 5000 });
+    }
+    SetPreventSleep(enable);
+    setPreventSleepState(enable);
+  };
   useEffect(() => {
     if (!gatewayStatus) return;
+    const id = "gateway-toast";
     if (!gatewayStatus.connected || gatewayStatus.reconnecting) {
-      if (!gatewayToastRef.current) {
-        gatewayToastRef.current = toast.loading(t("gateway.reconnecting"));
-      }
+      toast.loading(t("gateway.reconnecting"), { id });
     } else {
-      if (gatewayToastRef.current) {
-        toast.dismiss(gatewayToastRef.current);
-        gatewayToastRef.current = null;
-      }
+      toast.dismiss(id);
     }
   }, [gatewayStatus, t]);
-
-  useEffect(() => {
-    return () => {
-      if (gatewayToastRef.current) {
-        toast.dismiss(gatewayToastRef.current);
-      }
-    };
-  }, []);
 
   const handleDashboard = () => {
     selectModel(null);
@@ -191,35 +192,30 @@ const Sidebar: React.FC = () => {
         </div>
       </div>
 
-      {/* Bottom status + theme */}
-      {/*<div className="py-3 px-4 border-t border-sidebar-border flex items-center justify-between shrink-0">
-        {gatewayStatus ? (
-          <div
-            className="flex items-center gap-1.5 text-xs text-sidebar-foreground/60"
-            title={`Gateway: ${gatewayStatus.address}`}
-          >
-            {gatewayStatus.reconnecting ? (
-              <Loader size={16} className="animate-spin text-amber-400" />
-            ) : gatewayStatus.connected ? (
-              <Wifi size={16} className="text-emerald-400" />
-            ) : (
-              <WifiOff size={16} className="text-red-400" />
-            )}
-            <span>
-              {gatewayStatus.reconnecting
-                ? "Reconnecting"
-                : gatewayStatus.connected
-                  ? "Connected"
-                  : "Offline"}
-            </span>
-          </div>
-        ) : (
-          <span />
-        )}
-        <ModeToggle />
-      </div>*/}
-
+      {/* Sleep prevention toggle */}
       <div className="py-3 px-4 flex items-center justify-center shrink-0">
+        <button
+          type="button"
+          onClick={() => handleSleepToggle(!preventSleep)}
+          style={{ "--wails-draggable": "no-drag" } as React.CSSProperties}
+          className={cn(
+            "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-[10px] font-medium transition-colors",
+            preventSleep
+              ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
+              : "border-sidebar-border bg-sidebar-accent/50 text-sidebar-foreground/50 hover:text-sidebar-foreground/70",
+          )}
+        >
+          <span
+            className={cn(
+              "w-1.5 h-1.5 rounded-full shrink-0",
+              preventSleep ? "bg-emerald-400" : "bg-sidebar-foreground/25",
+            )}
+          />
+          {t("system.preventSleep")}
+        </button>
+      </div>
+
+      <div className="pb-3 px-4 flex items-center justify-center shrink-0">
         <LanguageSwitcher />
       </div>
     </aside>

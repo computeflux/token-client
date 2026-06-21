@@ -50,6 +50,10 @@
   "gateway": {
     "reconnecting": "正在重新连接网关..."
   },
+  "system": {
+    "preventSleep": "防止系统休眠",
+    "sleepWarning": "关闭后系统休眠将导致代理服务中断"
+  },
   "common": {
     "cancel": "取消",
     "save": "保存",

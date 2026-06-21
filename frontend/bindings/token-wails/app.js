@@ -94,6 +94,14 @@ export function GetPlatform() {
 }
 
 /**
+ * GetPreventSleep returns whether sleep prevention is enabled.
+ * @returns {$CancellablePromise<boolean>}
+ */
+export function GetPreventSleep() {
+    return $Call.ByID(855713866);
+}
+
+/**
  * GetProxyStatus 前端调用：获取所有代理状态
  * @returns {$CancellablePromise<{ [_ in string]?: any }[]>}
  */
@@ -171,6 +179,17 @@ export function SetModelBackend(modelName, backend, url, enabled, providerType, 
     return $Call.ByID(1629667504, modelName, backend, url, enabled, providerType, apiKey).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType0($result);
     }));
+}
+
+/**
+ * SetPreventSleep enables or disables sleep prevention.
+ * When enabled, the system will not sleep while proxy services are running.
+ * Turning it off shows a confirmation prompt in the frontend.
+ * @param {boolean} enable
+ * @returns {$CancellablePromise<void>}
+ */
+export function SetPreventSleep(enable) {
+    return $Call.ByID(2791642038, enable);
 }
 
 /**

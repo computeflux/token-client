@@ -50,6 +50,10 @@
   "gateway": {
     "reconnecting": "Reconnecting to gateway..."
   },
+  "system": {
+    "preventSleep": "Prevent system sleep",
+    "sleepWarning": "Sleep will interrupt proxy services"
+  },
   "common": {
     "cancel": "Cancel",
     "save": "Save",

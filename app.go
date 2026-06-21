@@ -19,6 +19,9 @@ type App struct {
 	refreshToken string
 	user         *UserInfo
 	mu           sync.Mutex
+
+	// power management
+	preventSleepEnabled bool
 }
 
 func init() {
@@ -89,6 +92,15 @@ func (a *App) startup() {
 
 	a.restoreProxies()
 	proxyManager.StartHealthCheck()
+
+	// Enable sleep prevention by default (proxy service needs to stay alive)
+	a.SetPreventSleep(true)
+
+	a.mu.Lock()
+	tokenExists := a.accessToken != ""
+	a.mu.Unlock()
+	log.Printf("[AUTH] startup complete: loggedIn=%v", tokenExists)
+
 	go a.startTray()
 
 	// 监听自定义协议唤醒（compute-flux-token-client://callback?...）
@@ -130,4 +142,23 @@ func (a *App) SetRelayPort(port int) RelayStatus {
 // Used by the frontend to apply platform-specific layout (e.g. macOS traffic light padding).
 func (a *App) GetPlatform() string {
 	return runtime.GOOS
+}
+
+// ── Power / Sleep Prevention ─────────────────────────────
+
+// SetPreventSleep enables or disables sleep prevention.
+// When enabled, the system will not sleep while proxy services are running.
+// Turning it off shows a confirmation prompt in the frontend.
+func (a *App) SetPreventSleep(enable bool) {
+	a.mu.Lock()
+	a.preventSleepEnabled = enable
+	a.mu.Unlock()
+	preventSleep(enable)
+}
+
+// GetPreventSleep returns whether sleep prevention is enabled.
+func (a *App) GetPreventSleep() bool {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.preventSleepEnabled
 }

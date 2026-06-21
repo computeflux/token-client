@@ -48,6 +48,11 @@ func main() {
 		Assets: application.AssetOptions{
 			Handler: application.AssetFileServerFS(assets),
 		},
+		Mac: application.MacOptions{
+			// 将应用设置为“附件/后台”模式，不依赖传统前台主窗口
+			ActivationPolicy: application.ActivationPolicyAccessory,
+			ApplicationShouldTerminateAfterLastWindowClosed: false,
+		},
 		SingleInstance: &application.SingleInstanceOptions{
 			UniqueID: "compute-flux-token-client",
 			OnSecondInstanceLaunch: func(data application.SecondInstanceData) {
