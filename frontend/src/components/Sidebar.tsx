@@ -193,27 +193,29 @@ const Sidebar: React.FC = () => {
       </div>
 
       {/* Sleep prevention toggle */}
-      <div className="py-3 px-4 flex items-center justify-center shrink-0">
-        <button
-          type="button"
-          onClick={() => handleSleepToggle(!preventSleep)}
-          style={{ "--wails-draggable": "no-drag" } as React.CSSProperties}
-          className={cn(
-            "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-[10px] font-medium transition-colors",
-            preventSleep
-              ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
-              : "border-sidebar-border bg-sidebar-accent/50 text-sidebar-foreground/50 hover:text-sidebar-foreground/70",
-          )}
-        >
-          <span
+      {isMacOS && (
+        <div className="py-3 px-4 flex items-center justify-center shrink-0">
+          <button
+            type="button"
+            onClick={() => handleSleepToggle(!preventSleep)}
+            style={{ "--wails-draggable": "no-drag" } as React.CSSProperties}
             className={cn(
-              "w-1.5 h-1.5 rounded-full shrink-0",
-              preventSleep ? "bg-emerald-400" : "bg-sidebar-foreground/25",
+              "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-[10px] font-medium transition-colors",
+              preventSleep
+                ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
+                : "border-sidebar-border bg-sidebar-accent/50 text-sidebar-foreground/50 hover:text-sidebar-foreground/70",
             )}
-          />
-          {t("system.preventSleep")}
-        </button>
-      </div>
+          >
+            <span
+              className={cn(
+                "w-1.5 h-1.5 rounded-full shrink-0",
+                preventSleep ? "bg-emerald-400" : "bg-sidebar-foreground/25",
+              )}
+            />
+            {t("system.preventSleep")}
+          </button>
+        </div>
+      )}
 
       <div className="pb-3 px-4 flex items-center justify-center shrink-0">
         <LanguageSwitcher />
