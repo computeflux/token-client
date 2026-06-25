@@ -476,22 +476,163 @@ func CheckModelAvailable(modelName, backend, targetURL string) (bool, error) {
 
 	default:
 		// vLLM / LM Studio / llama.cpp: OpenAI-compatible GET /v1/models
-		resp, err := client.Get(strings.TrimRight(targetURL, "/") + "/v1/models")
+		found, err := checkOpenAICompatibleModels(client, targetURL, modelName, "/v1/models")
+		if err == nil {
+			if found {
+				return true, nil
+			}
+			return false, fmt.Errorf("model %s not found in %s", modelName, targetURL)
+		}
+		// 也尝试 /models 端点 (LM Studio 等)
+		found2, _ := checkOpenAICompatibleModels(client, targetURL, modelName, "/models")
+		if found2 {
+			return true, nil
+		}
+		return false, fmt.Errorf("cannot reach %s: %w", targetURL, err)
+	}
+}
+
+// checkOpenAICompatibleModels 对 OpenAI 兼容端点 GET <endpoint> 并检查 modelName 是否在列表中
+func checkOpenAICompatibleModels(client *http.Client, targetURL, modelName, endpoint string) (bool, error) {
+	resp, err := client.Get(strings.TrimRight(targetURL, "/") + endpoint)
+	if err != nil {
+		return false, err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return false, fmt.Errorf("HTTP %d", resp.StatusCode)
+	}
+
+	// 标准 OpenAI /v1/models 响应格式: {"object":"list","data":[{"id":"model-name",...},...]}
+	var result struct {
+		Data []struct {
+			ID string `json:"id"`
+		} `json:"data"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		return false, fmt.Errorf("parse error: %w", err)
+	}
+
+	for _, m := range result.Data {
+		if strings.Contains(m.ID, modelName) || strings.Contains(modelName, m.ID) {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+// CheckCommercialModelAvailable 验证商业模型的 API key 是否有效
+func CheckCommercialModelAvailable(providerType uint16, apiKey, targetURL, modelName string) (bool, error) {
+	client := &http.Client{Timeout: 10 * time.Second}
+
+	switch providerType {
+	case 1: // OpenAI
+		return checkWithBearerAuth(client, targetURL, "/v1/models", apiKey, modelName)
+	case 2: // Claude / Anthropic
+		// Anthropic 官方 API 没有 /v1/models 端点，但很多代理/网关支持
+		ok, err := checkWithAPIKeyAuth(client, targetURL, "/v1/models", apiKey, modelName)
 		if err != nil {
-			return false, fmt.Errorf("cannot reach %s: %w", targetURL, err)
+			// 404/405 表示端点不存在，无法验证但不报错
+			if strings.Contains(err.Error(), "HTTP 404") || strings.Contains(err.Error(), "HTTP 405") {
+				return true, nil
+			}
+			return false, err
 		}
-		defer resp.Body.Close()
-		if resp.StatusCode == http.StatusOK {
-			return true, nil // reachable = assume model available
+		return ok, nil
+	case 3: // Gemini
+		return checkGeminiModels(client, targetURL, apiKey, modelName)
+	default:
+		return true, nil
+	}
+}
+
+func checkWithBearerAuth(client *http.Client, baseURL, path, apiKey, modelName string) (bool, error) {
+	req, _ := http.NewRequest("GET", strings.TrimRight(baseURL, "/")+path, nil)
+	req.Header.Set("Authorization", "Bearer "+apiKey)
+	return doModelListCheck(client, req, modelName)
+}
+
+func checkWithAPIKeyAuth(client *http.Client, baseURL, path, apiKey, modelName string) (bool, error) {
+	req, _ := http.NewRequest("GET", strings.TrimRight(baseURL, "/")+path, nil)
+	req.Header.Set("x-api-key", apiKey)
+	return doModelListCheck(client, req, modelName)
+}
+
+func checkGeminiModels(client *http.Client, baseURL, apiKey, modelName string) (bool, error) {
+	url := fmt.Sprintf("%s/v1beta/models?key=%s", strings.TrimRight(baseURL, "/"), apiKey)
+	req, _ := http.NewRequest("GET", url, nil)
+	return doGeminiModelCheck(client, req, modelName)
+}
+
+func doModelListCheck(client *http.Client, req *http.Request, modelName string) (bool, error) {
+	resp, err := client.Do(req)
+	if err != nil {
+		return false, fmt.Errorf("cannot reach API: %w", err)
+	}
+	defer resp.Body.Close()
+
+	switch resp.StatusCode {
+	case http.StatusOK:
+		// OK — 解析模型列表
+		var result struct {
+			Data []struct {
+				ID string `json:"id"`
+			} `json:"data"`
 		}
-		// 也尝试 /models 端点
-		resp2, err2 := client.Get(strings.TrimRight(targetURL, "/") + "/models")
-		if err2 == nil {
-			defer resp2.Body.Close()
-			if resp2.StatusCode == http.StatusOK {
+		if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+			// 无法解析列表，但 key 有效（200 OK），假定模型可用
+			return true, nil
+		}
+		for _, m := range result.Data {
+			if strings.Contains(m.ID, modelName) || strings.Contains(modelName, m.ID) {
 				return true, nil
 			}
 		}
-		return false, fmt.Errorf("cannot reach %s (HTTP %d)", targetURL, resp.StatusCode)
+		return false, fmt.Errorf("model %s not in account", modelName)
+	case http.StatusUnauthorized, http.StatusForbidden:
+		return false, fmt.Errorf("API key invalid (HTTP %d)", resp.StatusCode)
+	case http.StatusNotFound, http.StatusMethodNotAllowed:
+		return false, fmt.Errorf("HTTP %d", resp.StatusCode)
+	default:
+		return false, fmt.Errorf("unexpected status %d", resp.StatusCode)
 	}
 }
+
+func doGeminiModelCheck(client *http.Client, req *http.Request, modelName string) (bool, error) {
+	resp, err := client.Do(req)
+	if err != nil {
+		return false, fmt.Errorf("cannot reach API: %w", err)
+	}
+	defer resp.Body.Close()
+
+	switch resp.StatusCode {
+	case http.StatusOK:
+		// Gemini 返回格式: {"models":[{"name":"models/gemini-pro",...},...]}
+		var result struct {
+			Models []struct {
+				Name string `json:"name"`
+			} `json:"models"`
+		}
+		if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+			return true, nil
+		}
+		for _, m := range result.Models {
+			if strings.Contains(m.Name, modelName) || strings.Contains(modelName, m.Name) {
+				return true, nil
+			}
+		}
+		return false, fmt.Errorf("model %s not in account", modelName)
+	case http.StatusForbidden:
+		return false, fmt.Errorf("API key invalid (HTTP 403)")
+	default:
+		// Gemini 用 query param 传 key，无效 key 返回 400
+		body, _ := io.ReadAll(resp.Body)
+		if strings.Contains(string(body), "API_KEY_INVALID") || strings.Contains(string(body), "API key not valid") {
+			return false, fmt.Errorf("API key invalid")
+		}
+		return false, fmt.Errorf("unexpected status %d", resp.StatusCode)
+	}
+}
+
+// localHandler

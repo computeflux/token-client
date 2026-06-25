@@ -15,6 +15,7 @@ import (
 )
 
 const defaultGatewayAddr = "test-api.computeflux.ai:19000"
+const defaultAPIBaseURL = "https://test-api.computeflux.ai:88"
 
 // ANSI color codes
 const (
@@ -38,7 +39,7 @@ type ModelBackendConfig struct {
 
 // CLIConfig 命令行版本配置文件
 type CLIConfig struct {
-	APIKey string                                     `json:"apiKey"` // 网关 API key
+	APIKey string                                   `json:"apiKey"` // 网关 API key
 	Models map[string]map[string]ModelBackendConfig `json:"models"`
 }
 
@@ -86,12 +87,36 @@ func main() {
 	fmt.Printf("%s Config: %s %s\n\n", bold, reset, *config)
 
 	gateway := proxy.NewGatewayClient(defaultGatewayAddr, cfg.APIKey, "")
+
+	// 从网关拉取已注册模型列表
+	fmt.Printf("%s Fetching registered models from gateway...%s\n", cyan, reset)
+	gatewayModels, err := proxy.FetchGatewayModels(defaultAPIBaseURL, cfg.APIKey)
+	if err != nil {
+		printError("fetch gateway models: %v", err)
+		os.Exit(1)
+	}
+	fmt.Printf("%s  → %d model(s) registered on gateway%s\n\n", green, len(gatewayModels), reset)
+
 	manager := proxy.NewProxyManager(gateway)
 
 	var results []proxyResult
 	started := 0
 
 	for modelName, backends := range cfg.Models {
+		// 检查模型是否在网关注册列表中
+		if !gatewayModels[modelName] {
+			for backend, bc := range backends {
+				results = append(results, proxyResult{
+					modelName: modelName,
+					backend:   backend,
+					targetURL: bc.URL,
+					status:    "SKIP",
+					detail:    "not register",
+				})
+			}
+			continue
+		}
+
 		for backend, bc := range backends {
 			if bc.URL == "" {
 				results = append(results, proxyResult{
@@ -107,6 +132,22 @@ func main() {
 				available, err := proxy.CheckModelAvailable(modelName, backend, bc.URL)
 				if !available {
 					msg := "model not reachable"
+					if err != nil {
+						msg = err.Error()
+					}
+					results = append(results, proxyResult{
+						modelName: modelName,
+						backend:   backend,
+						targetURL: bc.URL,
+						status:    "SKIP",
+						detail:    msg,
+					})
+					continue
+				}
+			} else {
+				available, err := proxy.CheckCommercialModelAvailable(bc.ProviderType, bc.APIKey, bc.URL, modelName)
+				if !available {
+					msg := "API key or model invalid"
 					if err != nil {
 						msg = err.Error()
 					}
@@ -151,17 +192,17 @@ func main() {
 		os.Exit(1)
 	}
 
+	// 连接网关 — 同时验证 API key 是否可用
+	fmt.Printf("\n%s Connecting to gateway...%s\n", cyan, reset)
+	if err := gateway.Connect(); err != nil {
+		printError("gateway connect failed: %v", err)
+		manager.StopAll()
+		os.Exit(1)
+	}
+	fmt.Printf("%s  → connected, registered %d model(s)%s\n", green, gateway.GetGatewayStatus().ModelCount, reset)
+
 	fmt.Printf("\n%s Starting health check...%s\n", cyan, reset)
 	manager.StartHealthCheck()
-
-	fmt.Printf("%s Connecting to gateway...%s\n", cyan, reset)
-	if err := gateway.Connect(); err != nil {
-		fmt.Printf("%s  → initial connect failed: %v%s\n", yellow, err, reset)
-	} else if gateway.IsConnected() {
-		fmt.Printf("%s  → connected, registered %d model(s)%s\n", green, gateway.GetGatewayStatus().ModelCount, reset)
-	} else {
-		fmt.Printf("%s  → reconnecting in background%s\n", yellow, reset)
-	}
 
 	fmt.Printf("\n%s%d model(s) forwarding. Press Ctrl+C to stop.%s\n\n", green, started, reset)
 
