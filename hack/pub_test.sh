@@ -37,7 +37,7 @@ case "$OS" in
         ARCH="amd64"
         DEB_NAME="${APP}_${VERSION}_${ARCH}"
         ARTIFACT="build/${DEB_NAME}.deb"
-        CLI_ARTIFACT="build/token-client-cli-${VERSION}"
+        CLI_ARTIFACT="build/computeflux-cli-${VERSION}"
         export VERSION
         "$DIR/package_linux.sh"
 
