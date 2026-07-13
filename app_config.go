@@ -5,7 +5,7 @@ import "log"
 const (
 	defaultGatewayAddr = "test-api.computeflux.ai:19000"
 	defaultLoginURL    = "https://test.computeflux.ai/login"
-	defaultAPIBaseURL  = "https://test-api.computeflux.ai:88"
+	defaultAPIBaseURL  = "https://test-api.computeflux.ai"
 )
 
 func (a *App) loadAppConfig() {
