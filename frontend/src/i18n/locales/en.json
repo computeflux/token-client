@@ -8,7 +8,8 @@
     "modelCount": "Total {{count}} models",
     "loadFailed": "Failed to load models",
     "modelNotActive": "Model not activated on-chain, please activate it first",
-    "activateModel": "Go Activate"
+    "activateModel": "Go Activate",
+    "checkUpdate": "Check Updates"
   },
   "modelDetail": {
     "reconnecting": "Reconnecting",

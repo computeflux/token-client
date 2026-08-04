@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useErrorLog } from "@/contexts/ErrorLogContext";
 import { useModels } from "@/contexts/ModelsContext";
@@ -8,6 +8,7 @@ import { TrafficChart } from "@/components/TrafficChart";
 import type { TrafficStats } from "@/components/TrafficChart";
 import {
   AlertTriangle,
+  Download,
   ExternalLink,
   Loader2,
   Cpu,
@@ -16,6 +17,7 @@ import {
   Activity,
 } from "lucide-react";
 import { Browser } from "@wailsio/runtime";
+import { CheckForUpdates, GetCurrentVersion } from "../../bindings/token-wails/app";
 import { cn } from "@/lib/utils";
 
 // 链上激活页面地址
@@ -57,6 +59,8 @@ export default function Dashboard() {
   const { setCurrentPage } = useNavigation();
   const { unreadCount } = useErrorLog();
   const [refreshing, setRefreshing] = useState(false);
+  const [appVersion, setAppVersion] = useState("dev");
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
   const [trafficStats, setTrafficStats] = useState<TrafficStats>({
     latestRequests: 0,
     totalRequests: 0,
@@ -70,6 +74,19 @@ export default function Dashboard() {
     setRefreshing(true);
     await refresh();
     setRefreshing(false);
+  };
+
+  // 当前版本（用于判断是否显示检查更新入口）
+  useEffect(() => {
+    GetCurrentVersion().then(setAppVersion);
+  }, []);
+
+  const handleCheckUpdate = () => {
+    setCheckingUpdate(true);
+    CheckForUpdates().finally(() => {
+      // 内置更新窗口由 wails updater 管理，稍后恢复按钮状态
+      setTimeout(() => setCheckingUpdate(false), 3000);
+    });
   };
 
   const handleSelectModel = (model: (typeof models)[number]) => {
@@ -102,8 +119,22 @@ export default function Dashboard() {
 
   return (
     <div className="px-6 py-2 pb-10 max-w-6xl mx-auto">
-      {/* Refresh / Error log */}
+      {/* Refresh / Error log / Update */}
       <div className="flex justify-end mb-4 gap-2">
+        {appVersion !== "dev" && (
+          <button
+            type="button"
+            onClick={handleCheckUpdate}
+            disabled={checkingUpdate}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-full border border-border hover:bg-accent transition-colors disabled:opacity-50"
+          >
+            <Download
+              size={12}
+              className={checkingUpdate ? "animate-pulse" : ""}
+            />
+            {t("dashboard.checkUpdate")}
+          </button>
+        )}
         <button
           type="button"
           onClick={() => setCurrentPage("error-log")}

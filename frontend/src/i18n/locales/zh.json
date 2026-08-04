@@ -8,7 +8,8 @@
     "modelCount": "共 {{count}} 个模型",
     "loadFailed": "加载模型失败",
     "modelNotActive": "模型未在链上激活，请先到链上激活",
-    "activateModel": "前往激活"
+    "activateModel": "前往激活",
+    "checkUpdate": "检查更新"
   },
   "modelDetail": {
     "reconnecting": "重连中",

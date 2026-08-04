@@ -28,6 +28,17 @@ export function CheckAuth() {
 }
 
 /**
+ * CheckForUpdates 手动检查更新（打开框架内置更新窗口）。
+ * 前端/tray 菜单调用；CheckAndInstall 阻塞直到完成，需在 goroutine 中执行。
+ * @returns {$CancellablePromise<{ [_ in string]?: any }>}
+ */
+export function CheckForUpdates() {
+    return $Call.ByID(2675659504).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType0($result);
+    }));
+}
+
+/**
  * CheckModelBackend 检查目标 URL 是否有指定模型
  * @param {string} modelName
  * @param {string} backend
@@ -55,6 +66,14 @@ export function GetAuthStatus() {
     return $Call.ByID(14599403).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType0($result);
     }));
+}
+
+/**
+ * GetCurrentVersion 返回当前构建版本，供前端展示。
+ * @returns {$CancellablePromise<string>}
+ */
+export function GetCurrentVersion() {
+    return $Call.ByID(1827245900);
 }
 
 /**

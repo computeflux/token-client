@@ -8,7 +8,8 @@
     "modelCount": "총 {{count}}개 모델",
     "loadFailed": "모델 로드 실패",
     "modelNotActive": "모델이 온체인에서 비활성 상태입니다. 먼저 활성화하세요",
-    "activateModel": "활성화하러 가기"
+    "activateModel": "활성화하러 가기",
+    "checkUpdate": "업데이트 확인"
   },
   "modelDetail": {
     "reconnecting": "재연결 중",

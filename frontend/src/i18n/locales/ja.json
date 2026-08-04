@@ -8,7 +8,8 @@
     "modelCount": "合計 {{count}} モデル",
     "loadFailed": "モデルの読み込みに失敗しました",
     "modelNotActive": "モデルはオンチェーンで未アクティブです。先にアクティブ化してください",
-    "activateModel": "アクティブ化へ"
+    "activateModel": "アクティブ化へ",
+    "checkUpdate": "更新を確認"
   },
   "modelDetail": {
     "reconnecting": "再接続中",

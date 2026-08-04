@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import {
   GetGatewayStatus,
   GetPlatform,
+  GetCurrentVersion,
   SetPreventSleep,
   GetPreventSleep,
 } from "../../bindings/token-wails/app";
@@ -36,10 +37,12 @@ const Sidebar: React.FC = () => {
   } | null>(null);
   const [isMacOS, setIsMacOS] = useState(false);
   const [preventSleep, setPreventSleepState] = useState(true);
+  const [version, setVersion] = useState("dev");
 
   useEffect(() => {
     GetPlatform().then((p) => setIsMacOS(p === "darwin"));
     GetPreventSleep().then(setPreventSleepState);
+    GetCurrentVersion().then(setVersion);
   }, []);
 
   useEffect(() => {
@@ -219,6 +222,12 @@ const Sidebar: React.FC = () => {
 
       <div className="pb-3 px-4 flex items-center justify-center shrink-0">
         <LanguageSwitcher />
+      </div>
+      {/* 版本号 */}
+      <div className="pb-2 px-4 flex items-center justify-center shrink-0">
+        <span className="text-[10px] text-sidebar-foreground/30 select-none">
+          v{version}
+        </span>
       </div>
     </aside>
   );

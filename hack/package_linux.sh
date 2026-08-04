@@ -33,6 +33,7 @@ if [ ! -f "$BUILD_BIN" ]; then
     echo "Binary not found, building..."
     cd frontend && npm install --silent && npm run build && cd ..
     cp -f build/appicon.png appicon.png 2>/dev/null || true
+    export APP_VERSION="$VERSION"
     CGO_ENABLED=1 wails3 build
 fi
 

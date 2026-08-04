@@ -73,7 +73,7 @@ log "编译 macOS universal 二进制并打包 .app..."
 # Wails v3 使用 Taskfile:
 #   darwin:package         → 单架构构建 + .app 打包 + 签名
 #   darwin:package:universal → universal (arm64+amd64) + .app 打包 + 签名
-wails3 task darwin:package:universal
+APP_VERSION="$VERSION" wails3 task darwin:package:universal
 
 if [ ! -d "$APP_BUNDLE" ]; then
     err "编译失败: 未找到 $APP_BUNDLE"

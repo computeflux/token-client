@@ -72,6 +72,9 @@ func main() {
 			},
 		},
 	})
+
+	initUpdater()
+
 	startTray(wailsApp)
 
 	windowRef = wailsApp.Window.NewWithOptions(application.WebviewWindowOptions{

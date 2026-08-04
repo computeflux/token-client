@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	_ "embed"
 	"log"
 
@@ -25,6 +26,15 @@ func startTray(wailsApp *application.App) {
 	menu.Add("Show Window").OnClick(func(ctx *application.Context) {
 		windowRef.Show()
 	})
+	if currentVersion != "dev" {
+		menu.Add("Check for Updates…").OnClick(func(ctx *application.Context) {
+			go func() {
+				if err := wailsApp.Updater.CheckAndInstall(context.Background()); err != nil {
+					log.Printf("[UPDATE] check failed: %v", err)
+				}
+			}()
+		})
+	}
 	menu.AddSeparator()
 	menu.Add("Quit").OnClick(func(ctx *application.Context) {
 		wailsApp.Quit()

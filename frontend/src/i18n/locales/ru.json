@@ -8,7 +8,8 @@
     "modelCount": "Всего {{count}} моделей",
     "loadFailed": "Не удалось загрузить модели",
     "modelNotActive": "Модель не активирована в сети. Сначала активируйте её",
-    "activateModel": "Перейти к активации"
+    "activateModel": "Перейти к активации",
+    "checkUpdate": "Проверить обновления"
   },
   "modelDetail": {
     "reconnecting": "Переподключение",
