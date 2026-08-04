@@ -6,7 +6,9 @@
     "totalRequests": "Gesamt {{count}} req",
     "modelList": "Modelle",
     "modelCount": "Insgesamt {{count}} Modelle",
-    "loadFailed": "Modelle konnten nicht geladen werden"
+    "loadFailed": "Modelle konnten nicht geladen werden",
+    "modelNotActive": "Modell ist nicht on-chain aktiviert. Bitte zuerst aktivieren",
+    "activateModel": "Aktivieren"
   },
   "modelDetail": {
     "reconnecting": "Wiederverbindung",
@@ -45,7 +47,8 @@
   },
   "sidebar": {
     "dashboard": "Dashboard",
-    "models": "Modellliste"
+    "models": "Modellliste",
+    "errorLog": "Fehlerprotokoll"
   },
   "gateway": {
     "reconnecting": "Verbindung zum Gateway wird wiederhergestellt..."
@@ -54,5 +57,19 @@
     "cancel": "Abbrechen",
     "save": "Speichern",
     "close": "Schließen"
+  },
+  "errorLog": {
+    "title": "Fehlerprotokoll",
+    "clear": "Leeren",
+    "empty": "Keine Fehler aufgezeichnet",
+    "count": "{{count}} Einträge",
+    "stages": {
+      "start": "Start",
+      "health": "Health Check",
+      "request": "Anfrage",
+      "response": "Antwort",
+      "upstream": "Upstream",
+      "gateway": "Gateway"
+    }
   }
 }

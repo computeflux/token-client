@@ -13,7 +13,9 @@ import (
 	"sync"
 	"time"
 
-	localtunnel "github.com/computeflux/tee-provider/pkg/services/local_tunnel"
+	"token-wails/internal/errlog"
+	localtunnel "token-wails/internal/localtunnel"
+
 	"github.com/libp2p/go-yamux/v5"
 )
 
@@ -45,6 +47,17 @@ func (gc *GatewayClient) getLoginToken() string {
 		return gc.TokenProvider()
 	}
 	return ""
+}
+
+// maskKey 脱敏打印 API key：空显示 <empty>，否则显示前 6 位 + 长度。
+func maskKey(key string) string {
+	if key == "" {
+		return "<empty>"
+	}
+	if len(key) <= 6 {
+		return "<too-short>"
+	}
+	return fmt.Sprintf("%s...(len=%d)", key[:6], len(key))
 }
 
 // SetConfig 更新网关配置
@@ -86,6 +99,8 @@ func (gc *GatewayClient) Connect() error {
 	if apiKey == "" {
 		apiKey = gc.getLoginToken()
 	}
+	log.Printf("[GATEWAY] connect %s: models=%v explicitKey=%d tokenKey=%d keyPrefix=%s",
+		gc.addr, modelIDs, len(gc.apiKey), len(apiKey), maskKey(apiKey))
 
 	hs := localtunnel.Handshake{
 		Version:   localtunnel.ProtocolVersion,
@@ -184,6 +199,11 @@ func (gc *GatewayClient) forwardRequest(stream net.Conn, req localtunnel.Request
 
 	if !ok || localURL == "" {
 		log.Printf("[GATEWAY] no local URL for model %s", modelName)
+		errlog.Record(errlog.Entry{
+			Model:   modelName,
+			Stage:   errlog.StageGateway,
+			Message: fmt.Sprintf("model %s not found", modelName),
+		})
 		localtunnel.WriteJSONFrame(stream, localtunnel.FrameTypeError, localtunnel.ErrorFrame{
 			Message: fmt.Sprintf("model %s not found", modelName),
 		})
@@ -204,6 +224,11 @@ func (gc *GatewayClient) forwardRequest(stream net.Conn, req localtunnel.Request
 	httpReq, err := http.NewRequest(method, targetURL, bodyReader)
 	if err != nil {
 		log.Printf("[GATEWAY] create request error: %v", err)
+		errlog.Record(errlog.Entry{
+			Model:   modelName,
+			Stage:   errlog.StageGateway,
+			Message: fmt.Sprintf("create request: %v", err),
+		})
 		localtunnel.WriteJSONFrame(stream, localtunnel.FrameTypeError, localtunnel.ErrorFrame{
 			Message: err.Error(),
 		})
@@ -220,6 +245,11 @@ func (gc *GatewayClient) forwardRequest(stream net.Conn, req localtunnel.Request
 	httpResp, err := client.Do(httpReq)
 	if err != nil {
 		log.Printf("[GATEWAY] request error: %v", err)
+		errlog.Record(errlog.Entry{
+			Model:   modelName,
+			Stage:   errlog.StageGateway,
+			Message: fmt.Sprintf("forward to %s: %v", targetURL, err),
+		})
 		localtunnel.WriteJSONFrame(stream, localtunnel.FrameTypeError, localtunnel.ErrorFrame{
 			Message: err.Error(),
 		})
@@ -363,6 +393,10 @@ func (gc *GatewayClient) reconnect() {
 			return
 		}
 		log.Printf("[GATEWAY] reconnect failed: %v", err)
+		errlog.Record(errlog.Entry{
+			Stage:   errlog.StageGateway,
+			Message: fmt.Sprintf("gateway reconnect failed: %v", err),
+		})
 		backoff *= 2
 		if backoff > maxBackoff {
 			backoff = maxBackoff
@@ -405,13 +439,13 @@ func (gc *GatewayClient) GetGatewayStatus() GatewayStatus {
 }
 
 func injectStreamOptions(body []byte) []byte {
-	var m map[string]interface{}
+	var m map[string]any
 	if err := json.Unmarshal(body, &m); err != nil {
 		return body
 	}
 	if stream, ok := m["stream"]; ok {
 		if s, ok := stream.(bool); ok && s {
-			m["stream_options"] = map[string]interface{}{
+			m["stream_options"] = map[string]any{
 				"include_usage": true,
 			}
 		}

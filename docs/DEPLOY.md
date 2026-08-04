@@ -171,11 +171,7 @@ git clone <仓库地址> token-client
 cd token-client
 ```
 
-> **注意**：项目依赖 `tee-node` 模块（`go.mod` 中 `replace github.com/computeflux/tee-provider => ../tee-node`）。
-> 编译前请确保 `../tee-node` 目录存在：
-> ```bash
-> git clone <tee-node-url> ../tee-node
-> ```
+
 
 ### 编译
 

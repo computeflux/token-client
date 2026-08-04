@@ -1,7 +1,7 @@
 import type React from "react";
 import { createContext, useContext, useState } from "react";
 
-type Page = "dashboard" | "models" | "model-detail" | "claude" | "chatgpt" | "ollama";
+type Page = "dashboard" | "models" | "model-detail" | "error-log" | "claude" | "chatgpt" | "ollama";
 
 interface NavigationContextType {
   currentPage: Page;

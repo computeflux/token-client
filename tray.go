@@ -10,7 +10,9 @@ import (
 //go:embed frontend/src/assets/images/chain.png
 var trayPNG []byte
 
-func (a *App) startTray() {
+// startTray 创建系统托盘（由 main 在应用启动、Run 之前同步调用，
+// 避免异步 goroutine 与 app.Run 竞态导致托盘用空图标/空菜单创建）。
+func startTray(wailsApp *application.App) {
 	log.Printf("[TRAY] starting system tray")
 
 	tray := wailsApp.SystemTray.New()

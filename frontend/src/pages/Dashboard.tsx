@@ -1,12 +1,25 @@
 import { useState, useCallback } from "react";
 import { useTranslation } from "react-i18next";
+import { useErrorLog } from "@/contexts/ErrorLogContext";
 import { useModels } from "@/contexts/ModelsContext";
 import { useNavigation } from "@/contexts/NavigationContext";
 import { StatCard } from "@/components/dashboard";
 import { TrafficChart } from "@/components/TrafficChart";
 import type { TrafficStats } from "@/components/TrafficChart";
-import { Loader2, Cpu, Globe, RefreshCw, Activity } from "lucide-react";
+import {
+  AlertTriangle,
+  ExternalLink,
+  Loader2,
+  Cpu,
+  Globe,
+  RefreshCw,
+  Activity,
+} from "lucide-react";
+import { Browser } from "@wailsio/runtime";
 import { cn } from "@/lib/utils";
+
+// 链上激活页面地址
+const ACTIVATE_URL = "https://test.computeflux.ai/dashboard";
 
 const modalityColors: Record<string, string> = {
   Text: "bg-blue-500/10 text-blue-400 border-blue-500/20",
@@ -42,6 +55,7 @@ export default function Dashboard() {
     selectModel,
   } = useModels();
   const { setCurrentPage } = useNavigation();
+  const { unreadCount } = useErrorLog();
   const [refreshing, setRefreshing] = useState(false);
   const [trafficStats, setTrafficStats] = useState<TrafficStats>({
     latestRequests: 0,
@@ -88,8 +102,24 @@ export default function Dashboard() {
 
   return (
     <div className="px-6 py-2 pb-10 max-w-6xl mx-auto">
-      {/* Refresh */}
-      <div className="flex justify-end mb-4">
+      {/* Refresh / Error log */}
+      <div className="flex justify-end mb-4 gap-2">
+        <button
+          type="button"
+          onClick={() => setCurrentPage("error-log")}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-full border border-border hover:bg-accent transition-colors"
+        >
+          <AlertTriangle
+            size={12}
+            className={unreadCount > 0 ? "text-red-400" : "text-muted-foreground"}
+          />
+          {t("sidebar.errorLog")}
+          {unreadCount > 0 && (
+            <span className="inline-flex items-center justify-center min-w-[16px] h-4 px-1 rounded-full bg-red-500/90 text-white text-[10px] font-semibold tabular-nums">
+              {unreadCount > 99 ? "99+" : unreadCount}
+            </span>
+          )}
+        </button>
         <button
           type="button"
           onClick={handleRefresh}
@@ -145,7 +175,7 @@ export default function Dashboard() {
                 onClick={() => handleSelectModel(model)}
                 className={cn(
                   "dashboard-card text-left p-4 transition-all duration-200 hover:border-foreground/20 group",
-                  !model.isActive && "opacity-60",
+                  !model.isActive && "opacity-90",
                 )}
               >
                 <div className="flex items-start justify-between gap-3">
@@ -186,24 +216,52 @@ export default function Dashboard() {
                   <span
                     className={cn(
                       "status-dot shrink-0 mt-1.5",
-                      isRunning && isAvailable
-                        ? "bg-emerald-400 glow-emerald"
-                        : isRunning
-                          ? "bg-red-400 glow-red"
-                          : "bg-foreground/15",
+                      !model.isActive
+                        ? "bg-foreground/25"
+                        : isRunning && isAvailable
+                          ? "bg-emerald-400 glow-emerald"
+                          : isRunning
+                            ? "bg-red-400 glow-red"
+                            : "bg-foreground/15",
                     )}
                   />
                 </div>
-                <div className="mt-4 pt-3 border-t border-border/50 flex items-center justify-between text-xs text-muted-foreground">
-                  <span>
-                    {formatContextLength(model.contextLength)} context
-                  </span>
-                  <span>
-                    {model.inPrice > 0
-                      ? `$${formatPrice(model.inPrice / 10000)} /M`
-                      : "—"}
-                  </span>
-                </div>
+                {!model.isActive ? (
+                  <div className="mt-4 pt-3 border-t border-border/50">
+                    <p className="text-xs text-muted-foreground mb-2">
+                      {t("dashboard.modelNotActive")}
+                    </p>
+                    <span
+                      role="button"
+                      tabIndex={0}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        Browser.OpenURL(ACTIVATE_URL);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.stopPropagation();
+                          Browser.OpenURL(ACTIVATE_URL);
+                        }
+                      }}
+                      className="inline-flex items-center justify-center gap-1.5 w-full px-3 py-1.5 text-xs rounded-lg bg-foreground/5 text-foreground border border-foreground/10 hover:bg-foreground/10 transition-colors"
+                    >
+                      <ExternalLink size={12} />
+                      {t("dashboard.activateModel")}
+                    </span>
+                  </div>
+                ) : (
+                  <div className="mt-4 pt-3 border-t border-border/50 flex items-center justify-between text-xs text-muted-foreground">
+                    <span>
+                      {formatContextLength(model.contextLength)} context
+                    </span>
+                    <span>
+                      {model.inPrice > 0
+                        ? `$${formatPrice(model.inPrice / 10000)} /M`
+                        : "—"}
+                    </span>
+                  </div>
+                )}
               </button>
             );
           })}

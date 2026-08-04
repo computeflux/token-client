@@ -72,6 +72,7 @@ func main() {
 			},
 		},
 	})
+	startTray(wailsApp)
 
 	windowRef = wailsApp.Window.NewWithOptions(application.WebviewWindowOptions{
 		Title:     "Token Client",

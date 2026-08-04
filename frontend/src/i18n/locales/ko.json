@@ -6,7 +6,9 @@
     "totalRequests": "누적 {{count}} req",
     "modelList": "모델 목록",
     "modelCount": "총 {{count}}개 모델",
-    "loadFailed": "모델 로드 실패"
+    "loadFailed": "모델 로드 실패",
+    "modelNotActive": "모델이 온체인에서 비활성 상태입니다. 먼저 활성화하세요",
+    "activateModel": "활성화하러 가기"
   },
   "modelDetail": {
     "reconnecting": "재연결 중",
@@ -45,7 +47,8 @@
   },
   "sidebar": {
     "dashboard": "대시보드",
-    "models": "모델 목록"
+    "models": "모델 목록",
+    "errorLog": "오류 로그"
   },
   "gateway": {
     "reconnecting": "게이트웨이 재연결 중..."
@@ -54,5 +57,19 @@
     "cancel": "취소",
     "save": "저장",
     "close": "닫기"
+  },
+  "errorLog": {
+    "title": "오류 로그",
+    "clear": "지우기",
+    "empty": "기록된 오류가 없습니다",
+    "count": "{{count}}개",
+    "stages": {
+      "start": "시작",
+      "health": "상태 확인",
+      "request": "요청",
+      "response": "응답",
+      "upstream": "업스트림",
+      "gateway": "게이트웨이"
+    }
   }
 }

@@ -11,7 +11,9 @@ import {
   ChevronLeft,
   Play,
   Square,
+  ExternalLink,
 } from "lucide-react";
+import { Browser } from "@wailsio/runtime";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -20,6 +22,9 @@ import {
   SetModelBackend,
   CheckModelBackend,
 } from "../../bindings/token-wails/app";
+
+// 链上激活页面地址
+const ACTIVATE_URL = "https://test.computeflux.ai/dashboard";
 
 const modalityColors: Record<string, string> = {
   Text: "bg-blue-500/10 text-blue-400 border-blue-500/20",
@@ -322,6 +327,13 @@ export default function ModelDetail() {
                   ))}
                 </div>
               )}
+              {/* 未激活提示 */}
+              {!m.isActive && (
+                <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
+                  <span className="w-1.5 h-1.5 rounded-full bg-foreground/30 shrink-0" />
+                  {t("dashboard.modelNotActive")}
+                </div>
+              )}
             </div>
           </div>
           <div className="text-right shrink-0">
@@ -334,6 +346,18 @@ export default function ModelDetail() {
             </div>
           </div>
         </div>
+
+        {/* 未激活：前往链上激活 */}
+        {!m.isActive && (
+          <button
+            type="button"
+            onClick={() => Browser.OpenURL(ACTIVATE_URL)}
+            className="mt-4 w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs rounded-lg bg-foreground/5 text-foreground border border-foreground/10 hover:bg-foreground/10 transition-colors"
+          >
+            <ExternalLink size={12} />
+            {t("dashboard.activateModel")}
+          </button>
+        )}
       </StatCard>
 
       {/* Floating forwarding control */}

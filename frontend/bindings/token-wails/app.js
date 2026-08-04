@@ -8,6 +8,9 @@ import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Cr
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import * as errlog$0 from "./internal/errlog/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as proxy$0 from "./internal/proxy/models.js";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
@@ -38,6 +41,14 @@ export function CheckModelBackend(modelName, backend, targetURL) {
 }
 
 /**
+ * ClearErrorLogs 清空错误日志，返回被清除的条数。
+ * @returns {$CancellablePromise<number>}
+ */
+export function ClearErrorLogs() {
+    return $Call.ByID(849642951);
+}
+
+/**
  * @returns {$CancellablePromise<{ [_ in string]?: any }>}
  */
 export function GetAuthStatus() {
@@ -47,12 +58,22 @@ export function GetAuthStatus() {
 }
 
 /**
+ * GetErrorLogs 返回全部调用错误日志（新 → 旧）。
+ * @returns {$CancellablePromise<errlog$0.Entry[]>}
+ */
+export function GetErrorLogs() {
+    return $Call.ByID(1694144980).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType2($result);
+    }));
+}
+
+/**
  * GetGatewayStatus 获取网关连接状态
  * @returns {$CancellablePromise<proxy$0.GatewayStatus>}
  */
 export function GetGatewayStatus() {
     return $Call.ByID(3035727601).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType1($result);
+        return $$createType3($result);
     }));
 }
 
@@ -70,7 +91,7 @@ export function GetLoginURL() {
  */
 export function GetModelBackendConfig(modelName) {
     return $Call.ByID(3498947090, modelName).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType2($result);
+        return $$createType4($result);
     }));
 }
 
@@ -80,7 +101,7 @@ export function GetModelBackendConfig(modelName) {
  */
 export function GetModels() {
     return $Call.ByID(3107005965).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType4($result);
+        return $$createType6($result);
     }));
 }
 
@@ -107,7 +128,7 @@ export function GetPreventSleep() {
  */
 export function GetProxyStatus() {
     return $Call.ByID(1800065723).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType5($result);
+        return $$createType7($result);
     }));
 }
 
@@ -117,7 +138,7 @@ export function GetProxyStatus() {
  */
 export function GetProxyTraffic() {
     return $Call.ByID(2407116426).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType8($result);
+        return $$createType10($result);
     }));
 }
 
@@ -126,7 +147,7 @@ export function GetProxyTraffic() {
  */
 export function GetRelayStatus() {
     return $Call.ByID(1269960262).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType9($result);
+        return $$createType11($result);
     }));
 }
 
@@ -135,7 +156,7 @@ export function GetRelayStatus() {
  */
 export function GetUserInfo() {
     return $Call.ByID(1598107232).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType11($result);
+        return $$createType13($result);
     }));
 }
 
@@ -198,7 +219,7 @@ export function SetPreventSleep(enable) {
  */
 export function SetRelayPort(port) {
     return $Call.ByID(272337643, port).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType9($result);
+        return $$createType11($result);
     }));
 }
 
@@ -250,20 +271,22 @@ export function TestAuthCallback(rawURL) {
  */
 export function ToggleRelay() {
     return $Call.ByID(2891358138).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType9($result);
+        return $$createType11($result);
     }));
 }
 
 // Private type creation functions
 const $$createType0 = $Create.Map($Create.Any, $Create.Any);
-const $$createType1 = proxy$0.GatewayStatus.createFrom;
-const $$createType2 = proxy$0.ModelBackendConfig.createFrom;
-const $$createType3 = $models.ModelInfo.createFrom;
-const $$createType4 = $Create.Array($$createType3);
-const $$createType5 = $Create.Array($$createType0);
-const $$createType6 = proxy$0.TrafficPoint.createFrom;
-const $$createType7 = $Create.Array($$createType6);
-const $$createType8 = $Create.Map($Create.Any, $$createType7);
-const $$createType9 = $models.RelayStatus.createFrom;
-const $$createType10 = $models.UserInfo.createFrom;
-const $$createType11 = $Create.Nullable($$createType10);
+const $$createType1 = errlog$0.Entry.createFrom;
+const $$createType2 = $Create.Array($$createType1);
+const $$createType3 = proxy$0.GatewayStatus.createFrom;
+const $$createType4 = proxy$0.ModelBackendConfig.createFrom;
+const $$createType5 = $models.ModelInfo.createFrom;
+const $$createType6 = $Create.Array($$createType5);
+const $$createType7 = $Create.Array($$createType0);
+const $$createType8 = proxy$0.TrafficPoint.createFrom;
+const $$createType9 = $Create.Array($$createType8);
+const $$createType10 = $Create.Map($Create.Any, $$createType9);
+const $$createType11 = $models.RelayStatus.createFrom;
+const $$createType12 = $models.UserInfo.createFrom;
+const $$createType13 = $Create.Nullable($$createType12);

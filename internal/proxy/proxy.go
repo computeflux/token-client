@@ -16,6 +16,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	errlog "token-wails/internal/errlog"
 	relay "token-wails/internal/gateway"
 )
 
@@ -91,6 +92,11 @@ func (pm *ProxyManager) StartProxy(modelName, backend, targetURL string, provide
 	// 启动 HTTP 服务器
 	listener, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", port))
 	if err != nil {
+		errlog.Record(errlog.Entry{
+			Model:   modelName,
+			Stage:   errlog.StageStart,
+			Message: fmt.Sprintf("listen on port %d: %v", port, err),
+		})
 		return nil, fmt.Errorf("failed to listen on port %d: %w", port, err)
 	}
 
@@ -147,7 +153,7 @@ func (pm *ProxyManager) StartProxy(modelName, backend, targetURL string, provide
 	}()
 
 	pm.proxies[modelName] = mp
-	log.Printf("[PROXY] started %s (%s) on %s -> %s", modelName, backend, mp.LocalURL, targetURL)
+	log.Printf("[PROXY] started %s (%s) on %s -> %s (providerType=%d)", modelName, backend, mp.LocalURL, targetURL, providerType)
 
 	// 本地模型且可用时注册到网关；商业模型直接注册（由网关统一调度）
 	if isCommercial {
@@ -264,6 +270,12 @@ func (pm *ProxyManager) checkAndRecover() {
 			if p, ok := pm.proxies[item.mp.ModelName]; ok && p.running {
 				p.ModelAvailable = false
 				log.Printf("[PROXY] %s went offline, unregistering from gateway", item.mp.ModelName)
+				errlog.Record(errlog.Entry{
+					Model:    item.mp.ModelName,
+					Provider: "local",
+					Stage:    errlog.StageHealth,
+					Message:  fmt.Sprintf("model went offline: %s", item.mp.TargetURL),
+				})
 				if pm.Gateway != nil {
 					pm.Gateway.UnregisterModel(item.mp.ModelName)
 				}
@@ -365,6 +377,16 @@ func (mp *ModelProxy) localHandler() http.HandlerFunc {
 		MaxIdleConns:    100,
 		IdleConnTimeout: 90 * time.Second,
 	}
+	proxy.ErrorHandler = func(w http.ResponseWriter, r *http.Request, err error) {
+		log.Printf("[PROXY] upstream error: %v", err)
+		errlog.Record(errlog.Entry{
+			Model:    mp.ModelName,
+			Provider: "local",
+			Stage:    errlog.StageUpstream,
+			Message:  err.Error(),
+		})
+		w.WriteHeader(http.StatusBadGateway)
+	}
 
 	return func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
@@ -401,6 +423,7 @@ func (mp *ModelProxy) commercialHandler() http.HandlerFunc {
 		meta.OriginModelName = mp.ModelName
 		meta.RequestURLPath = r.URL.Path
 		meta.IsStream = isStream
+		meta.ProviderType = mp.ProviderType
 
 		adaptor := relay.GetAdaptorForProviderType(providerName)
 		if adaptor == nil {
@@ -412,6 +435,12 @@ func (mp *ModelProxy) commercialHandler() http.HandlerFunc {
 		resp, err := adaptor.DoRequest(ctx, meta, bytes.NewReader(body))
 		if err != nil {
 			log.Printf("[COMMERCIAL PROXY] upstream error: %v", err)
+			errlog.Record(errlog.Entry{
+				Model:    mp.ModelName,
+				Provider: providerName,
+				Stage:    errlog.StageRequest,
+				Message:  err.Error(),
+			})
 			http.Error(w, err.Error(), http.StatusBadGateway)
 			return
 		}
@@ -422,6 +451,13 @@ func (mp *ModelProxy) commercialHandler() http.HandlerFunc {
 		_, bizErr := adaptor.DoResponse(ctx, resp, meta)
 		if bizErr != nil {
 			log.Printf("[COMMERCIAL PROXY] response error: %s", bizErr.Error.Message)
+			errlog.Record(errlog.Entry{
+				Model:      mp.ModelName,
+				Provider:   providerName,
+				Stage:      errlog.StageResponse,
+				StatusCode: bizErr.StatusCode,
+				Message:    bizErr.Error.Message,
+			})
 			// 若 adaptor 尚未写入响应头，则写入错误信息
 			if w.Header().Get("Content-Type") == "" {
 				http.Error(w, bizErr.Error.Message, bizErr.StatusCode)

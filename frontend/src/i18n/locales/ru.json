@@ -6,7 +6,9 @@
     "totalRequests": "Всего {{count}} req",
     "modelList": "Список моделей",
     "modelCount": "Всего {{count}} моделей",
-    "loadFailed": "Не удалось загрузить модели"
+    "loadFailed": "Не удалось загрузить модели",
+    "modelNotActive": "Модель не активирована в сети. Сначала активируйте её",
+    "activateModel": "Перейти к активации"
   },
   "modelDetail": {
     "reconnecting": "Переподключение",
@@ -45,7 +47,8 @@
   },
   "sidebar": {
     "dashboard": "Панель управления",
-    "models": "Список моделей"
+    "models": "Список моделей",
+    "errorLog": "Журнал ошибок"
   },
   "gateway": {
     "reconnecting": "Переподключение к шлюзу..."
@@ -54,5 +57,19 @@
     "cancel": "Отмена",
     "save": "Сохранить",
     "close": "Закрыть"
+  },
+  "errorLog": {
+    "title": "Журнал ошибок",
+    "clear": "Очистить",
+    "empty": "Ошибок не зафиксировано",
+    "count": "{{count}} записей",
+    "stages": {
+      "start": "Запуск",
+      "health": "Проверка",
+      "request": "Запрос",
+      "response": "Ответ",
+      "upstream": "Апстрим",
+      "gateway": "Шлюз"
+    }
   }
 }

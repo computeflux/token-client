@@ -6,7 +6,9 @@
     "totalRequests": "累計 {{count}} req",
     "modelList": "モデル一覧",
     "modelCount": "合計 {{count}} モデル",
-    "loadFailed": "モデルの読み込みに失敗しました"
+    "loadFailed": "モデルの読み込みに失敗しました",
+    "modelNotActive": "モデルはオンチェーンで未アクティブです。先にアクティブ化してください",
+    "activateModel": "アクティブ化へ"
   },
   "modelDetail": {
     "reconnecting": "再接続中",
@@ -45,7 +47,8 @@
   },
   "sidebar": {
     "dashboard": "ダッシュボード",
-    "models": "モデル一覧"
+    "models": "モデル一覧",
+    "errorLog": "エラーログ"
   },
   "gateway": {
     "reconnecting": "ゲートウェイに再接続中..."
@@ -54,5 +57,19 @@
     "cancel": "キャンセル",
     "save": "保存",
     "close": "閉じる"
+  },
+  "errorLog": {
+    "title": "エラーログ",
+    "clear": "クリア",
+    "empty": "エラーはありません",
+    "count": "{{count}} 件",
+    "stages": {
+      "start": "起動",
+      "health": "ヘルスチェック",
+      "request": "リクエスト",
+      "response": "レスポンス",
+      "upstream": "上流",
+      "gateway": "ゲートウェイ"
+    }
   }
 }

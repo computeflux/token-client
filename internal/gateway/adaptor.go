@@ -4,6 +4,8 @@ import (
 	"io"
 	"net/http"
 	"strings"
+
+	"github.com/maximhq/bifrost/core/schemas"
 )
 
 // ── Request / Response types ─────────────────────────────
@@ -72,6 +74,26 @@ func GetAdaptor(apiType int) Adaptor {
 	default:
 		return &OpenAIAdaptor{}
 	}
+}
+
+// ── Usage helpers ───────────────────────────────────────
+
+// bifrostUsageToRelay 把 bifrost 的 BifrostLLMUsage 映射为 relay 的 Usage。
+func bifrostUsageToRelay(u *schemas.BifrostLLMUsage) *Usage {
+	if u == nil {
+		return nil
+	}
+	out := &Usage{
+		PromptTokens:     u.PromptTokens,
+		CompletionTokens: u.CompletionTokens,
+		TotalTokens:      u.TotalTokens,
+	}
+	if u.PromptTokensDetails != nil {
+		out.PromptTokensDetails = PromptTokensDetails{
+			CachedTokens: u.PromptTokensDetails.CachedReadTokens,
+		}
+	}
+	return out
 }
 
 // ── Relay Mode Detection ─────────────────────────────────

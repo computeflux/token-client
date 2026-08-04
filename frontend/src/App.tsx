@@ -4,6 +4,7 @@ import PageRouter from "@/components/PageRouter";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { AuthProvider } from "@/contexts/AuthContext";
+import { ErrorLogProvider } from "@/contexts/ErrorLogContext";
 import { ModelsProvider } from "@/contexts/ModelsContext";
 import { NavigationProvider } from "@/contexts/NavigationContext";
 import { SettingsProvider } from "@/contexts/SettingsContext";
@@ -15,12 +16,14 @@ function App() {
         <ModelsProvider>
           <SettingsProvider>
             <NavigationProvider>
-              <LoginGuard>
-                <Layout>
-                  <Toaster />
-                  <PageRouter />
-                </Layout>
-              </LoginGuard>
+              <ErrorLogProvider>
+                <LoginGuard>
+                  <Layout>
+                    <Toaster />
+                    <PageRouter />
+                  </Layout>
+                </LoginGuard>
+              </ErrorLogProvider>
             </NavigationProvider>
           </SettingsProvider>
         </ModelsProvider>

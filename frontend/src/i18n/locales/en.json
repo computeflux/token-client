@@ -6,7 +6,9 @@
     "totalRequests": "Total {{count}} req",
     "modelList": "Models",
     "modelCount": "Total {{count}} models",
-    "loadFailed": "Failed to load models"
+    "loadFailed": "Failed to load models",
+    "modelNotActive": "Model not activated on-chain, please activate it first",
+    "activateModel": "Go Activate"
   },
   "modelDetail": {
     "reconnecting": "Reconnecting",
@@ -45,7 +47,8 @@
   },
   "sidebar": {
     "dashboard": "Dashboard",
-    "models": "Models"
+    "models": "Models",
+    "errorLog": "Error Log"
   },
   "gateway": {
     "reconnecting": "Reconnecting to gateway..."
@@ -58,5 +61,19 @@
     "cancel": "Cancel",
     "save": "Save",
     "close": "Close"
+  },
+  "errorLog": {
+    "title": "Error Log",
+    "clear": "Clear",
+    "empty": "No errors recorded",
+    "count": "{{count}} entries",
+    "stages": {
+      "start": "Startup",
+      "health": "Health Check",
+      "request": "Request",
+      "response": "Response",
+      "upstream": "Upstream",
+      "gateway": "Gateway"
+    }
   }
 }

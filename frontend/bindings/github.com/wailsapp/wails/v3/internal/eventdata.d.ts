@@ -5,12 +5,17 @@
 // @ts-ignore: Unused imports
 import type { Events } from "@wailsio/runtime";
 
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import type * as errlog$0 from "../../../../../token-wails/internal/errlog/models.js";
+
 declare module "@wailsio/runtime" {
     namespace Events {
         interface CustomEvents {
             "auth:login": { [_ in string]?: any };
             "auth:logout": {};
             "proxy:changed": {};
+            "proxy:error": errlog$0.Entry;
         }
     }
 }

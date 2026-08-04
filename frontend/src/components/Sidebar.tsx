@@ -115,7 +115,7 @@ const Sidebar: React.FC = () => {
         </span>
       </div>
 
-      {/* Dashboard nav */}
+          {/* Dashboard nav */}
       <nav className="px-3 pt-2 pb-0">
         <button
           type="button"

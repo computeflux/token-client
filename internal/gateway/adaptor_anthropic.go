@@ -1,71 +1,18 @@
 package relay
 
 import (
-	"bufio"
-	"encoding/json"
-	"fmt"
 	"io"
+	"log"
 	"net/http"
+	"path/filepath"
 	"strings"
+
+	"token-wails/internal/gateway/protocol"
 )
 
-// ── Anthropic types ──────────────────────────────────────
-
-type AnthropicRequest struct {
-	Model     string             `json:"model"`
-	Messages  []AnthropicMessage `json:"messages"`
-	System    string             `json:"system,omitempty"`
-	MaxTokens int                `json:"max_tokens"`
-	Stream    bool               `json:"stream,omitempty"`
-}
-
-type AnthropicMessage struct {
-	Role    string             `json:"role"`
-	Content []AnthropicContent `json:"content"`
-}
-
-type AnthropicContent struct {
-	Type string `json:"type"`
-	Text string `json:"text,omitempty"`
-}
-
-type AnthropicResponse struct {
-	Id      string             `json:"id"`
-	Model   string             `json:"model"`
-	Content []AnthropicContent `json:"content"`
-	Usage   struct {
-		InputTokens              int `json:"input_tokens"`
-		OutputTokens             int `json:"output_tokens"`
-		CacheCreationInputTokens int `json:"cache_creation_input_tokens"`
-		CacheReadInputTokens     int `json:"cache_read_input_tokens"`
-	} `json:"usage"`
-	Error *struct {
-		Type    string `json:"type"`
-		Message string `json:"message"`
-	} `json:"error,omitempty"`
-}
-
-// anthropicStreamEvent 表示 Anthropic SSE 流中的各种事件
-type anthropicStreamEvent struct {
-	Type  string `json:"type"`
-	Delta *struct {
-		Type string `json:"type"`
-		Text string `json:"text"`
-	} `json:"delta"`
-	Message *struct {
-		Usage *struct {
-			InputTokens              int `json:"input_tokens"`
-			OutputTokens             int `json:"output_tokens"`
-			CacheCreationInputTokens int `json:"cache_creation_input_tokens"`
-			CacheReadInputTokens     int `json:"cache_read_input_tokens"`
-		} `json:"usage"`
-	} `json:"message"`
-	Usage *struct {
-		OutputTokens int `json:"output_tokens"`
-	} `json:"usage"`
-}
-
 // ── AnthropicAdaptor ─────────────────────────────────────
+// 协议转换全部由本地 protocol 包完成（基于 github.com/maximhq/bifrost），
+// 参考 tee-node pkg/api/gateway/relay_handler.go 的 convertRequest / convertResponse 模式。
 
 type AnthropicAdaptor struct {
 	OpenAIAdaptor
@@ -74,7 +21,12 @@ type AnthropicAdaptor struct {
 func (a *AnthropicAdaptor) Init(meta *Meta) {}
 
 func (a *AnthropicAdaptor) GetRequestURL(meta *Meta) (string, error) {
-	return meta.BaseURL + "/v1/messages", nil
+	base := strings.TrimRight(meta.BaseURL, "/")
+	// 去重：base 末尾已是 /v1 时不再重复拼接，避免 .../v1/v1/messages
+	if filepath.Base(base) == "v1" {
+		return base + "/messages", nil
+	}
+	return base + "/v1/messages", nil
 }
 
 func (a *AnthropicAdaptor) SetupRequestHeader(ctx *RelayContext, req *http.Request, meta *Meta) error {
@@ -85,33 +37,19 @@ func (a *AnthropicAdaptor) SetupRequestHeader(ctx *RelayContext, req *http.Reque
 }
 
 func (a *AnthropicAdaptor) DoRequest(ctx *RelayContext, meta *Meta, body io.Reader) (*http.Response, error) {
-	// Read OpenAI-format body
-	raw, _ := io.ReadAll(body)
-	var oaiReq GeneralOpenAIRequest
-	json.Unmarshal(raw, &oaiReq)
-
-	// Convert to Anthropic format
-	antReq := AnthropicRequest{
-		Model:     oaiReq.Model,
-		MaxTokens: oaiReq.MaxTokens,
-		Stream:    oaiReq.Stream,
-	}
-	if antReq.MaxTokens == 0 {
-		antReq.MaxTokens = 4096
-	}
-	for _, msg := range oaiReq.Messages {
-		if msg.Role == "system" && antReq.System == "" {
-			antReq.System = msg.Content
-			continue
-		}
-		antReq.Messages = append(antReq.Messages, AnthropicMessage{
-			Role:    msg.Role,
-			Content: []AnthropicContent{{Type: "text", Text: msg.Content}},
-		})
+	raw, err := io.ReadAll(body)
+	if err != nil {
+		return nil, err
 	}
 
-	antBody, _ := json.Marshal(antReq)
+	antBody, err := protocol.ConvertOpenAIRequestToAnthropic(raw, meta.ProviderType)
+	if err != nil {
+		log.Printf("[ANTHROPIC] convert request error: %v", err)
+		return nil, err
+	}
+
 	url, _ := a.GetRequestURL(meta)
+	log.Printf("[ANTHROPIC] → POST %s (providerType=%d body=%d bytes)", url, meta.ProviderType, len(antBody))
 	req, err := http.NewRequestWithContext(ctx.Context(), "POST", url, strings.NewReader(string(antBody)))
 	if err != nil {
 		return nil, err
@@ -121,6 +59,13 @@ func (a *AnthropicAdaptor) DoRequest(ctx *RelayContext, meta *Meta, body io.Read
 }
 
 func (a *AnthropicAdaptor) DoResponse(ctx *RelayContext, resp *http.Response, meta *Meta) (*Usage, *ErrorWithStatusCode) {
+	if resp.StatusCode != http.StatusOK {
+		body, _ := io.ReadAll(resp.Body)
+		return nil, &ErrorWithStatusCode{
+			StatusCode: resp.StatusCode,
+			Error:      ErrorDetail{Message: string(body), Type: "upstream_error"},
+		}
+	}
 	if meta.IsStream {
 		return a.handleAnthropicStream(ctx, resp)
 	}
@@ -128,118 +73,43 @@ func (a *AnthropicAdaptor) DoResponse(ctx *RelayContext, resp *http.Response, me
 }
 
 func (a *AnthropicAdaptor) handleAnthropicNormal(ctx *RelayContext, resp *http.Response) (*Usage, *ErrorWithStatusCode) {
-	body, _ := io.ReadAll(resp.Body)
-	var antResp AnthropicResponse
-	json.Unmarshal(body, &antResp)
-
-	if antResp.Error != nil {
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
 		return nil, &ErrorWithStatusCode{
-			StatusCode: resp.StatusCode,
-			Error:      ErrorDetail{Message: antResp.Error.Message, Type: antResp.Error.Type},
+			StatusCode: http.StatusInternalServerError,
+			Error:      ErrorDetail{Message: err.Error(), Type: "read_error"},
 		}
 	}
 
-	// Convert to OpenAI format
-	content := ""
-	for _, c := range antResp.Content {
-		if c.Type == "text" {
-			content += c.Text
+	out, usage, err := protocol.ConvertAnthropicResponseToOpenAI(body)
+	if err != nil {
+		log.Printf("[ANTHROPIC] convert response error: %v", err)
+		return nil, &ErrorWithStatusCode{
+			StatusCode: http.StatusInternalServerError,
+			Error:      ErrorDetail{Message: err.Error(), Type: "conversion_error"},
 		}
-	}
-
-	cachedTokens := antResp.Usage.CacheReadInputTokens
-
-	oaiResp := map[string]interface{}{
-		"id":      antResp.Id,
-		"object":  "chat.completion",
-		"model":   antResp.Model,
-		"choices": []map[string]interface{}{{"index": 0, "message": map[string]string{"role": "assistant", "content": content}, "finish_reason": "stop"}},
-		"usage": map[string]interface{}{
-			"prompt_tokens":     antResp.Usage.InputTokens,
-			"completion_tokens": antResp.Usage.OutputTokens,
-			"total_tokens":      antResp.Usage.InputTokens + antResp.Usage.OutputTokens,
-			"prompt_tokens_details": map[string]int{
-				"cached_tokens": cachedTokens,
-			},
-		},
 	}
 
 	ctx.W.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(ctx.W).Encode(oaiResp)
-
-	return &Usage{
-		PromptTokens:     antResp.Usage.InputTokens,
-		CompletionTokens: antResp.Usage.OutputTokens,
-		TotalTokens:      antResp.Usage.InputTokens + antResp.Usage.OutputTokens,
-		PromptTokensDetails: PromptTokensDetails{
-			CachedTokens: cachedTokens,
-		},
-	}, nil
+	if _, err := ctx.W.Write(out); err != nil {
+		log.Printf("[ANTHROPIC] write response error: %v", err)
+	}
+	return bifrostUsageToRelay(usage), nil
 }
 
 func (a *AnthropicAdaptor) handleAnthropicStream(ctx *RelayContext, resp *http.Response) (*Usage, *ErrorWithStatusCode) {
-	flusher, _ := ctx.W.(http.Flusher)
 	ctx.W.Header().Set("Content-Type", "text/event-stream")
 	ctx.W.Header().Set("Cache-Control", "no-cache")
 
-	scanner := bufio.NewScanner(resp.Body)
-	scanner.Buffer(make([]byte, 0, 64*1024), 64*1024)
-
-	promptTokens := 0
-	completionTokens := 0
-	cachedTokens := 0
-
-	for scanner.Scan() {
-		line := scanner.Text()
-		if !strings.HasPrefix(line, "data: ") {
-			continue
-		}
-		data := strings.TrimPrefix(line, "data: ")
-
-		var evt anthropicStreamEvent
-		if json.Unmarshal([]byte(data), &evt) != nil {
-			continue
-		}
-
-		// Convert to OpenAI SSE format
-		chunk := map[string]interface{}{
-			"object":  "chat.completion.chunk",
-			"choices": []map[string]interface{}{{"index": 0, "delta": map[string]string{}}},
-		}
-		if evt.Delta != nil && evt.Delta.Text != "" {
-			chunk["choices"].([]map[string]interface{})[0]["delta"] = map[string]string{"content": evt.Delta.Text}
-		}
-
-		// Collect usage from stream events
-		if evt.Message != nil && evt.Message.Usage != nil {
-			promptTokens = evt.Message.Usage.InputTokens
-			cachedTokens = evt.Message.Usage.CacheReadInputTokens
-		}
-		if evt.Usage != nil {
-			completionTokens = evt.Usage.OutputTokens
-		}
-
-		b, _ := json.Marshal(chunk)
-		fmt.Fprintf(ctx.W, "data: %s\n\n", b)
-		if flusher != nil {
-			flusher.Flush()
+	usage, err := protocol.StreamAnthropicResponseToOpenAI(resp.Body, ctx.W)
+	if err != nil {
+		log.Printf("[ANTHROPIC] stream convert error: %v", err)
+		return nil, &ErrorWithStatusCode{
+			StatusCode: http.StatusInternalServerError,
+			Error:      ErrorDetail{Message: err.Error(), Type: "conversion_error"},
 		}
 	}
-
-	fmt.Fprintf(ctx.W, "data: [DONE]\n\n")
-	if flusher != nil {
-		flusher.Flush()
-	}
-
-	totalTokens := promptTokens + completionTokens
-	return &Usage{
-		PromptTokens:     promptTokens,
-		CompletionTokens: completionTokens,
-		TotalTokens:      totalTokens,
-		PromptTokensDetails: PromptTokensDetails{
-			CachedTokens: cachedTokens,
-		},
-	}, nil
+	return bifrostUsageToRelay(usage), nil
 }
 
 func (a *AnthropicAdaptor) GetProviderName() string {

@@ -144,7 +144,14 @@ func (a *App) SetModelBackend(modelName string, backend BackendType, url string,
 	// 启用时启动代理
 	if enabled && url != "" {
 		if providerType == 0 {
-			// 本地模型：先检查可用性
+			// 本地模型：必须已在网关注册且激活，未激活注册进握手会导致整条连接被拒
+			if !a.fetchActiveModels()[modelName] {
+				msg := "model not registered or inactive on gateway"
+				log.Printf("[CONFIG] %s: %s", modelName, msg)
+				result["error"] = msg
+				return result
+			}
+			// 本地模型：再检查可用性
 			available, err := proxy.CheckModelAvailable(modelName, string(backend), url)
 			if !available {
 				msg := "model not reachable"
@@ -180,19 +187,45 @@ func (a *App) emitModelConfigs() {
 	// 已简化，不再需要
 }
 
-// restoreProxies 启动时恢复之前启用的代理
+// restoreProxies 启动时恢复之前启用的代理，只恢复网关上已激活的本地模型。
+// 未激活模型（IsActive=false）注册进握手会被网关拒绝，导致整个连接被断开。
 func (a *App) restoreProxies() {
 	modelConfigsMu.RLock()
 	defer modelConfigsMu.RUnlock()
 
+	activeModels := a.fetchActiveModels()
+
 	for modelName, cfg := range modelConfigs.Models {
 		for backend, bc := range cfg.Backends {
-			if bc.Enabled && bc.URL != "" {
-				log.Printf("[RESTORE] restarting proxy: %s (%s) → %s", modelName, backend, bc.URL)
-				go proxyManager.StartProxy(modelName, string(backend), bc.URL, bc.ProviderType, bc.APIKey)
+			if !bc.Enabled || bc.URL == "" {
+				continue
 			}
+			// 本地模型必须已在网关注册且激活；未激活/未注册的跳过，避免握手被拒
+			if bc.ProviderType == 0 && !activeModels[modelName] {
+				log.Printf("[RESTORE] skip %s: not registered or inactive on gateway", modelName)
+				continue
+			}
+			log.Printf("[RESTORE] restarting proxy: %s (%s) → %s", modelName, backend, bc.URL)
+			go proxyManager.StartProxy(modelName, string(backend), bc.URL, bc.ProviderType, bc.APIKey)
 		}
 	}
+}
+
+// fetchActiveModels 从网关拉取已激活的模型集合（name / modelId / displayName）。
+// 拉取失败时返回空集合，此时所有本地模型都会被跳过。
+func (a *App) fetchActiveModels() map[string]bool {
+	a.mu.Lock()
+	token := a.accessToken
+	a.mu.Unlock()
+	if token == "" {
+		return nil
+	}
+	m, err := proxy.FetchGatewayModels(defaultAPIBaseURL, token)
+	if err != nil {
+		log.Printf("[RESTORE] fetch active models failed: %v", err)
+		return nil
+	}
+	return m
 }
 
 // IsModelProxyRunning 检查模型代理是否在运行

@@ -6,13 +6,19 @@
 // @ts-ignore: Unused imports
 import { Create as $Create } from "@wailsio/runtime";
 
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as errlog$0 from "../../../../../token-wails/internal/errlog/models.js";
+
 function configure() {
     Object.freeze(Object.assign($Create.Events, {
         "auth:login": $$createType0,
+        "proxy:error": $$createType1,
     }));
 }
 
 // Private type creation functions
 const $$createType0 = $Create.Map($Create.Any, $Create.Any);
+const $$createType1 = errlog$0.Entry.createFrom;
 
 configure();

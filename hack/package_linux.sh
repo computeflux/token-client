@@ -27,16 +27,7 @@ rm -rf ./bin
 
 echo "==> Packaging $APP v$VERSION ($ARCH)"
 
-# ── 1. 检查依赖 ──────────────────────────────────────────
-
-if [ ! -d "../tee-node" ]; then
-    echo "ERROR: ../tee-node not found (required by go.mod replace directive)"
-    echo "Please clone tee-node to ../tee-node first:"
-    echo "  git clone <tee-node-url> ../tee-node"
-    exit 1
-fi
-
-# ── 2. 编译 ──────────────────────────────────────────────
+# ── 1. 编译 ──────────────────────────────────────────────
 
 if [ ! -f "$BUILD_BIN" ]; then
     echo "Binary not found, building..."

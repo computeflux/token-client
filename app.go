@@ -8,6 +8,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
 
+	"token-wails/internal/errlog"
 	"token-wails/internal/proxy"
 )
 
@@ -28,6 +29,7 @@ func init() {
 	application.RegisterEvent[map[string]any]("auth:login")
 	application.RegisterEvent[struct{}]("auth:logout")
 	application.RegisterEvent[struct{}]("proxy:changed")
+	application.RegisterEvent[errlog.Entry]("proxy:error")
 }
 
 type RelayServer struct {
@@ -79,6 +81,11 @@ func (a *App) startup() {
 		return a.accessToken
 	}
 
+	// 错误日志新条目推送给前端
+	errlog.Notify = func(e errlog.Entry) {
+		emit("proxy:error", e)
+	}
+
 	if a.accessToken != "" && !a.checkSession(a.accessToken) {
 		if a.tryRefreshToken() == "" {
 			log.Printf("[AUTH] token expired and refresh failed, clearing state")
@@ -100,8 +107,6 @@ func (a *App) startup() {
 	tokenExists := a.accessToken != ""
 	a.mu.Unlock()
 	log.Printf("[AUTH] startup complete: loggedIn=%v", tokenExists)
-
-	go a.startTray()
 
 	// 监听自定义协议唤醒（compute-flux-token-client://callback?...）
 	wailsApp.Event.OnApplicationEvent(events.Common.ApplicationLaunchedWithUrl, func(e *application.ApplicationEvent) {
@@ -142,6 +147,18 @@ func (a *App) SetRelayPort(port int) RelayStatus {
 // Used by the frontend to apply platform-specific layout (e.g. macOS traffic light padding).
 func (a *App) GetPlatform() string {
 	return runtime.GOOS
+}
+
+// ── Error Log ────────────────────────────────────────────
+
+// GetErrorLogs 返回全部调用错误日志（新 → 旧）。
+func (a *App) GetErrorLogs() []errlog.Entry {
+	return errlog.List()
+}
+
+// ClearErrorLogs 清空错误日志，返回被清除的条数。
+func (a *App) ClearErrorLogs() int {
+	return errlog.Clear()
 }
 
 // ── Power / Sleep Prevention ─────────────────────────────

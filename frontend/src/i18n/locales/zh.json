@@ -6,7 +6,9 @@
     "totalRequests": "累计 {{count}} req",
     "modelList": "模型列表",
     "modelCount": "共 {{count}} 个模型",
-    "loadFailed": "加载模型失败"
+    "loadFailed": "加载模型失败",
+    "modelNotActive": "模型未在链上激活，请先到链上激活",
+    "activateModel": "前往激活"
   },
   "modelDetail": {
     "reconnecting": "重连中",
@@ -45,7 +47,8 @@
   },
   "sidebar": {
     "dashboard": "仪表盘",
-    "models": "模型列表"
+    "models": "模型列表",
+    "errorLog": "错误日志"
   },
   "gateway": {
     "reconnecting": "正在重新连接网关..."
@@ -58,5 +61,19 @@
     "cancel": "取消",
     "save": "保存",
     "close": "关闭"
+  },
+  "errorLog": {
+    "title": "错误日志",
+    "clear": "清空",
+    "empty": "暂无错误记录",
+    "count": "共 {{count}} 条",
+    "stages": {
+      "start": "启动",
+      "health": "健康检查",
+      "request": "请求",
+      "response": "响应",
+      "upstream": "上游",
+      "gateway": "网关"
+    }
   }
 }
