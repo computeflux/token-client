@@ -28,9 +28,12 @@ func matchUpdateAsset(req updater.CheckRequest, assets []github.ReleaseAsset) in
 	plat := strings.ToLower(req.Platform)
 	arch := strings.ToLower(req.Arch)
 
-	// 第一遍：platform + arch 都匹配（标准命名）
+	// 第一遍：platform + arch 都匹配（标准命名；排除 CLI 工具，独立分发不参与自动升级）
 	for i, a := range assets {
 		name := strings.ToLower(a.Name)
+		if strings.HasPrefix(name, "computeflux-cli") {
+			continue
+		}
 		if strings.Contains(name, plat) && strings.Contains(name, arch) {
 			return i
 		}

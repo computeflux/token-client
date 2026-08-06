@@ -21,7 +21,11 @@ jobs:
       matrix:
         include:
           - os: ubuntu-latest
+            arch: amd64
             asset: token-client-linux-amd64
+          - os: ubuntu-24.04-arm
+            arch: arm64
+            asset: token-client-linux-arm64
           - os: macos-latest
             asset: token-client-darwin-universal.zip
           - os: windows-latest
@@ -53,6 +57,16 @@ jobs:
         uses: actions/setup-go@v5
         with:
           go-version: "1.26.x"
+          cache: true # 缓存 Go module 下载（默认开启）
+
+      # Go 编译缓存（wails+bifrost 编译产物，加速最大）
+      - name: 缓存 Go 编译产物
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/go-build
+          key: ${{ runner.os }}-go-build-${{ hashFiles('go.mod', 'go.sum') }}
+          restore-keys: |
+            ${{ runner.os }}-go-build-
 
       - name: 计算版本号
         id: ver
@@ -64,6 +78,14 @@ jobs:
 
       - name: 安装 wails3 CLI
         run: go install github.com/wailsapp/wails/v3/cmd/wails3@latest
+
+      - name: 缓存前端依赖
+        uses: actions/cache@v4
+        with:
+          path: frontend/node_modules
+          key: ${{ runner.os }}-npm-${{ hashFiles('frontend/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-npm-
 
       - name: 安装前端依赖
         working-directory: frontend
@@ -80,6 +102,16 @@ jobs:
           CGO_ENABLED=1 go build -tags production -trimpath \
             -ldflags "-X main.currentVersion=${{ steps.ver.outputs.ver }} -w -s" \
             -o "bin/${{ matrix.asset }}" .
+      - name: 打包 deb 安装包
+        if: runner.os == 'Linux'
+        run: |
+          ./hack/package_deb.sh "bin/${{ matrix.asset }}" "${{ steps.ver.outputs.ver }}" build "${{ matrix.arch }}"
+      - name: 构建 CLI（computeflux-cli）
+        if: runner.os == 'Linux'
+        run: |
+          CGO_ENABLED=0 go build -trimpath \
+            -ldflags "-w -s" \
+            -o "bin/computeflux-cli-linux-${{ matrix.arch }}" ./cmd
 
       # ── macOS ────────────────────────────────────────────
       - name: 构建 macOS .app
@@ -92,6 +124,15 @@ jobs:
         run: |
           rm -f token-client-darwin-universal.zip
           zip -qr token-client-darwin-universal.zip token-client.app
+      # 缓存 Homebrew 下载（create-dmg 安装加速）
+      - name: 缓存 Homebrew
+        if: runner.os == 'macOS'
+        uses: actions/cache@v4
+        with:
+          path: ~/Library/Caches/Homebrew
+          key: ${{ runner.os }}-brew-${{ hashFiles('.github/workflows/release.yml') }}
+          restore-keys: |
+            ${{ runner.os }}-brew-
       - name: 打包 dmg（安装包）
         if: runner.os == 'macOS'
         run: |
@@ -124,13 +165,18 @@ jobs:
           if [ -f token-client-darwin-universal.dmg ]; then
             sha256sum token-client-darwin-universal.dmg >> SHA256SUMS
           fi
+          if [ -n "${{ matrix.arch }}" ]; then
+            sha256sum "computeflux-cli-linux-${{ matrix.arch }}" >> SHA256SUMS
+          fi
           cat SHA256SUMS
 
       - name: 上传构建产物
         uses: actions/upload-artifact@v4
         with:
           name: asset-${{ matrix.os }}
-          path: bin/
+          path: |
+            bin/
+            build/*.deb
           retention-days: 1
 
   # ── 汇总三平台产物，合并 SHA256SUMS，发布 Release ──────
@@ -170,8 +216,8 @@ jobs:
           cat release-assets/SHA256SUMS
           # 校验哈希与资产一致（dmg 条目不参与 updater 校验，仅提示）
           (cd dist-assets && sha256sum -c ../release-assets/SHA256SUMS) || true
-          # 复制全部资产（zip/exe/linux/dmg）到发布目录
-          for f in dist-assets/token-client-*; do
+          # 复制全部资产（GUI 二进制/zip/exe/deb/CLI）到发布目录
+          for f in dist-assets/token-client* dist-assets/computeflux-cli*; do
             [ -f "$f" ] && cp "$f" release-assets/
           done
           echo "==> 待发布文件:"
