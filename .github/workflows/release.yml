@@ -207,19 +207,17 @@ jobs:
           path: dist-assets
           merge-multiple: true
 
-      - name: 合并 SHA256SUMS 并整理资产
+      - name: 整理资产并重新生成 SHA256SUMS
         run: |
           mkdir -p release-assets
-          # 汇总所有平台 SHA256SUMS（按资产名去重，zip 优先于 dmg 同名场景）
-          cat dist-assets/SHA256SUMS* | awk '{ if (!seen[$2]++) print }' > release-assets/SHA256SUMS
-          echo "==> 合并后 SHA256SUMS:"
+          # 复制全部资产（不含各平台自带的 SHA256SUMS）
+          cp dist-assets/token-client-* dist-assets/computeflux-cli-* release-assets/ 2>/dev/null || true
+          # 对全部资产重新计算哈希（绕开多平台同名 SHA256SUMS 在 artifact 合并时互相覆盖的问题）
+          (cd release-assets && sha256sum token-client* computeflux-cli* > SHA256SUMS)
+          echo "==> SHA256SUMS:"
           cat release-assets/SHA256SUMS
-          # 校验哈希与资产一致（dmg 条目不参与 updater 校验，仅提示）
-          (cd dist-assets && sha256sum -c ../release-assets/SHA256SUMS) || true
-          # 复制全部资产（GUI 二进制/zip/exe/deb/CLI）到发布目录
-          for f in dist-assets/token-client* dist-assets/computeflux-cli*; do
-            [ -f "$f" ] && cp "$f" release-assets/
-          done
+          # 校验哈希与资产一致
+          (cd release-assets && sha256sum -c SHA256SUMS)
           echo "==> 待发布文件:"
           ls -la release-assets/
 
