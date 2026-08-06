@@ -207,64 +207,15 @@ jobs:
           path: dist-assets
           merge-multiple: true
 
-      - name: 整理资产并重新生成 SHA256SUMS
-        run: |
-          mkdir -p release-assets
-          # 递归复制全部资产（bin/ 目录结构 + deb），排除各平台自带的 SHA256SUMS
-          find dist-assets -type f ! -name "SHA256SUMS" -exec cp {} release-assets/ \;
-          echo "==> 资产清单:"
-          ls -la release-assets/
-          # 对全部资产重新计算哈希（绕开多平台同名 SHA256SUMS 在 artifact 合并时互相覆盖的问题）
-          (cd release-assets && sha256sum token-client* computeflux-cli* > SHA256SUMS)
-          echo "==> SHA256SUMS:"
-          cat release-assets/SHA256SUMS
-          # 校验哈希与资产一致
-          (cd release-assets && sha256sum -c SHA256SUMS)
-
-      - name: 创建/更新 GitHub Release（curl REST API，不依赖 gh 版本）
+      - name: 收集资产并发布 Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="${{ steps.version.outputs.tag }}"
-          REPO="computeflux/token-client"
-          API="https://api.github.com/repos/$REPO"
-          UPLOADS="https://uploads.github.com/repos/$REPO"
-
-          # 确保 tag 存在（手动触发 workflow 时 tag 可能不存在）
-          if ! git rev-parse "$TAG" >/dev/null 2>&1; then
-            echo "==> tag $TAG 不存在，创建并推送"
-            git tag "$TAG"
-            git push origin "$TAG"
-          fi
-
-          # 获取或创建 release（REST API 要求 tag 已存在）
-          RELEASE_ID=$(curl -s -H "Authorization: Bearer $GH_TOKEN" "$API/releases/tags/$TAG" \
-            | python3 -c "import sys,json; print(json.load(sys.stdin).get('id',''))")
-          if [ -z "$RELEASE_ID" ]; then
-            echo "==> 创建 Release $TAG"
-            RESP=$(curl -s -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/json" \
-              -d "{\"tag_name\":\"$TAG\",\"name\":\"$TAG\",\"body\":\"Token Client $TAG\"}" "$API/releases")
-            RELEASE_ID=$(echo "$RESP" | python3 -c "import sys,json; d=json.load(sys.stdin); print(d.get('id',''))")
-            [ -z "$RELEASE_ID" ] && { echo "创建失败: $RESP"; exit 1; }
-          fi
-          echo "==> Release ID: $RELEASE_ID"
-
-          for f in release-assets/*; do
-            name=$(basename "$f")
-            # 幂等：资产已存在则删除后重传（GitHub API 返回紧凑 JSON，无空格）
-            EXISTING=$(curl -s -H "Authorization: Bearer $GH_TOKEN" "$API/releases/$RELEASE_ID/assets?per_page=100")
-            if echo "$EXISTING" | grep -q "\"name\":\"$name\""; then
-              ASSET_ID=$(echo "$EXISTING" | python3 -c "import sys,json; d=json.load(sys.stdin); print([a['id'] for a in d if a['name']=='$name'][0])")
-              echo "==> 删除已存在资产: $name (id=$ASSET_ID)"
-              curl -sS -X DELETE -H "Authorization: Bearer $GH_TOKEN" "$API/releases/assets/$ASSET_ID"
-            fi
-            echo "==> 上传: $name"
-            RESP=$(curl -sS -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/octet-stream" \
-              --data-binary @"$f" "$UPLOADS/releases/$RELEASE_ID/assets?name=$name")
-            if ! echo "$RESP" | grep -q "\"state\":\"uploaded\""; then
-              echo "上传失败: $name"
-              echo "$RESP"
-              exit 1
-            fi
-          done
-          echo "==> 发布完成: $TAG"
+          # 收集全部资产（递归复制，排除各平台自带的 SHA256SUMS 与 macOS .app 目录）
+          mkdir -p release-assets
+          find dist-assets -type f ! -name "SHA256SUMS" ! -path "*/token-client.app/*" -exec cp {} release-assets/ \;
+          echo "==> 资产清单:"
+          ls -la release-assets/
+          # 发布逻辑在独立脚本中（生成 SHA256SUMS → 创建/更新 release → 幂等上传）
+          ./hack/publish_release.sh release-assets "${{ steps.version.outputs.tag }}" \
+            "computeflux/token-client" "$GH_TOKEN"
