@@ -16,31 +16,29 @@ Token Client 使用 Wails v3 内置 Updater 实现跨平台（Windows / Linux / 
 5. **安装与重启**：点击「Restart & Apply」后，Updater 用新二进制原子替换当前可执行文件
    并自动重启（无需额外 helper）
 
-## 发布流程
+## 发布流程（GitHub Actions 自动构建）
 
-在**各平台机器**上分别运行（构建该平台资产），收集三平台产物后发布：
+项目已配置 GitHub Actions（`.github/workflows/release.yml`），**push 版本 tag 即自动完成三平台构建与发布**，无需本地构建：
 
 ```bash
-# 1. 各平台构建（Linux / macOS / Windows 各跑一次）
-./hack/release.sh
-
-# 2. 确认 bin/SHA256SUMS 已合并三平台条目，然后发布
-./hack/release.sh --publish
+# 1. 递增版本 + commit + tag + push（一步完成）
+./hack/bump_version.sh patch        # 或 minor / major / 1.2.3
 ```
 
-产物命名（Updater 按 GOOS+GOARCH 子串匹配）：
+push 的 `v*` tag 自动触发：
+1. **三平台并行构建**（各平台独立 Runner，互不共享文件系统）：
+   - ubuntu-latest → `token-client-linux-amd64`（GTK 依赖自动安装）
+   - macos-latest → `token-client-darwin-universal.zip`（updater 资产）+ `token-client-darwin-universal.dmg`（安装包，create-dmg）
+   - windows-latest → `token-client-windows-amd64.exe`
+2. **汇总合并**：下载三平台产物，按资产名合并 `SHA256SUMS`（不丢条目）
+3. **发布 Release**：创建/更新 `vX.Y.Z`，上传全部资产 + 合并后的 `SHA256SUMS`
 
-| 平台 | 资产名 |
-|------|--------|
-| Linux | `token-client-linux-amd64` |
-| Windows | `token-client-windows-amd64.exe` |
-| macOS | `token-client-darwin-universal.zip`（内含 .app） |
+也可在 GitHub Actions 页面手动触发（Actions → Release → Run workflow，使用 `hack/.version` 作为版本号）。
 
-版本号来源优先级：`VERSION` 环境变量 > `hack/.version` > `git describe --tags`。
+### 单平台补发
 
-发布后即生成 GitHub Release `v<版本>`，包含二进制 + `SHA256SUMS`。
-**注意**：`SHA256SUMS` 必须与二进制同时发布（同一 Release），不能分开提交，
-否则摘要校验会失败（fail-closed）。
+只更新某个平台时：在 GitHub Actions 页面手动运行 workflow 即可（重新构建全部平台并覆盖资产，幂等）。
+若仅想覆盖单个资产而不改版本号：`gh release upload vX.Y.Z <资产> --clobber`（注意 SHA256SUMS 需同步更新，脚本会自动从 Release 拉取现有条目合并）。
 
 ## 重要注意事项
 
@@ -67,9 +65,10 @@ https://v3.wails.io/tutorials/04-self-update-a-wails-app/ 的签名章节接入�
 
 | 文件 | 作用 |
 |------|------|
-| `update.go` | Updater 初始化、检查方法、版本注入变量 |
+| `update.go` | Updater 初始化、检查方法、版本注入变量、自定义资产匹配器 |
 | `main.go` | 启动时调用 `initUpdater()` |
 | `tray.go` | tray 菜单「Check for Updates…」 |
-| `hack/release.sh` | 构建三平台资产 + SHA256SUMS + GitHub Release |
+| `.github/workflows/release.yml` | 三平台并行构建（含 dmg）+ 合并 SHA256SUMS + 发布（push tag 自动触发） |
+| `hack/bump_version.sh` | 版本递增 + commit + tag + push |
 | `hack/package_linux.sh` / `hack/package_macos.sh` | 现有 deb/dmg 打包（注入版本号） |
 | `build/{linux,darwin}/Taskfile.yml` | `-X main.currentVersion={{.APP_VERSION}}` 注入 |

@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"log"
+	"strings"
 	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/updater"
@@ -19,6 +20,35 @@ const updateRepo = "computeflux/token-client"
 // updateCheckInterval 后台自动检查更新的间隔。
 const updateCheckInterval = 6 * time.Hour
 
+// matchUpdateAsset 自定义资产匹配器：
+// wails 默认匹配器要求文件名同时含 platform+arch 子串，而我们的 macOS
+// 资产是 universal 二进制（token-client-darwin-universal.zip），匹配不到。
+// 这里先按 arch 精确匹配，macOS 再兜底匹配 universal 资产。
+func matchUpdateAsset(req updater.CheckRequest, assets []github.ReleaseAsset) int {
+	plat := strings.ToLower(req.Platform)
+	arch := strings.ToLower(req.Arch)
+
+	// 第一遍：platform + arch 都匹配（标准命名）
+	for i, a := range assets {
+		name := strings.ToLower(a.Name)
+		if strings.Contains(name, plat) && strings.Contains(name, arch) {
+			return i
+		}
+	}
+
+	// 第二遍：macOS universal 资产兜底（任意架构通用；排除 dmg 安装包）
+	if plat == "darwin" {
+		for i, a := range assets {
+			name := strings.ToLower(a.Name)
+			if strings.Contains(name, "darwin") && strings.Contains(name, "universal") &&
+				!strings.HasSuffix(name, ".dmg") {
+				return i
+			}
+		}
+	}
+	return -1
+}
+
 // initUpdater 初始化自动升级。必须在 application.New 之后、Run 之前调用。
 func initUpdater() {
 	if currentVersion == "dev" {
@@ -29,6 +59,7 @@ func initUpdater() {
 	gh, err := github.New(github.Config{
 		Repository:    updateRepo,
 		ChecksumAsset: "SHA256SUMS",
+		AssetMatcher:  matchUpdateAsset,
 	})
 	if err != nil {
 		log.Printf("[UPDATE] github provider init failed: %v", err)
@@ -64,10 +95,18 @@ func (a *App) CheckForUpdates() map[string]any {
 	if currentVersion == "dev" {
 		return map[string]any{"ok": false, "message": "dev build"}
 	}
-	go func() {
-		if err := wailsApp.Updater.CheckAndInstall(context.Background()); err != nil {
-			log.Printf("[UPDATE] check failed: %v", err)
-		}
-	}()
+	go runUpdateCheck()
 	return map[string]any{"ok": true, "message": "checking"}
+}
+
+// runUpdateCheck 执行更新检查。
+// 单平台发布场景下，其他平台无匹配资产（"no asset for"）不算错误，静默跳过。
+func runUpdateCheck() {
+	if err := wailsApp.Updater.CheckAndInstall(context.Background()); err != nil {
+		if strings.Contains(err.Error(), "no asset for") {
+			log.Printf("[UPDATE] latest release has no asset for this platform, skipped")
+			return
+		}
+		log.Printf("[UPDATE] check failed: %v", err)
+	}
 }

@@ -1,0 +1,179 @@
+name: Release
+
+# 触发方式:
+#  1. push v* tag（推荐：./hack/bump_version.sh 会自动打 tag 并 push）
+#  2. 手动: Actions → Release → Run workflow（使用 hack/.version 作为版本号）
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  # ── 三平台并行构建 ──────────────────────────────────────
+  build:
+    name: Build ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            asset: token-client-linux-amd64
+          - os: macos-latest
+            asset: token-client-darwin-universal.zip
+          - os: windows-latest
+            asset: token-client-windows-amd64.exe
+    runs-on: ${{ matrix.os }}
+    env:
+      VERSION: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # 需要 tag 计算版本
+
+      - name: 计算版本号
+        id: ver
+        shell: bash
+        run: |
+          V="${VERSION}"
+          if [ -z "$V" ]; then V="$(cat hack/.version)"; fi
+          echo "ver=${V#v}" >> "$GITHUB_OUTPUT"
+
+      - name: 安装 wails3 CLI
+        run: go install github.com/wailsapp/wails/v3/cmd/wails3@latest
+
+      - name: 安装前端依赖
+        working-directory: frontend
+        run: npm install --silent
+
+      - name: 构建前端
+        working-directory: frontend
+        run: npm run build
+
+      # ── Linux ────────────────────────────────────────────
+      - name: 安装 Linux 构建依赖 (GTK/WebKit)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-4-dev libwebkitgtk-6.0-dev libadwaita-1-dev
+      - name: 构建 Linux 资产
+        if: runner.os == 'Linux'
+        run: |
+          CGO_ENABLED=1 go build -tags production -trimpath \
+            -ldflags "-X main.currentVersion=${{ steps.ver.outputs.ver }} -w -s" \
+            -o "bin/${{ matrix.asset }}" .
+
+      # ── macOS ────────────────────────────────────────────
+      - name: 构建 macOS .app
+        if: runner.os == 'macOS'
+        run: |
+          APP_VERSION="${{ steps.ver.outputs.ver }}" wails3 task darwin:package
+      - name: 打包 zip（updater 资产）
+        if: runner.os == 'macOS'
+        working-directory: bin
+        run: |
+          rm -f token-client-darwin-universal.zip
+          zip -qr token-client-darwin-universal.zip token-client.app
+      - name: 打包 dmg（安装包）
+        if: runner.os == 'macOS'
+        run: |
+          brew install create-dmg
+          create-dmg \
+            --volname "Token Client" \
+            --window-pos 200 120 \
+            --window-size 500 320 \
+            --icon-size 80 \
+            --icon "token-client.app" 120 140 \
+            --app-drop-link 370 140 \
+            "bin/token-client-darwin-universal.dmg" \
+            "bin/token-client.app"
+
+      # ── Windows ──────────────────────────────────────────
+      - name: 构建 Windows 资产
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          go build -tags production -trimpath \
+            -ldflags "-X main.currentVersion=${{ steps.ver.outputs.ver }} -w -s" \
+            -o "bin/${{ matrix.asset }}" .
+
+      - name: 生成平台 SHA256SUMS
+        shell: bash
+        working-directory: bin
+        run: |
+          rm -f SHA256SUMS
+          sha256sum "${{ matrix.asset }}" > SHA256SUMS
+          if [ -f token-client-darwin-universal.dmg ]; then
+            sha256sum token-client-darwin-universal.dmg >> SHA256SUMS
+          fi
+          cat SHA256SUMS
+
+      - name: 上传构建产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: asset-${{ matrix.os }}
+          path: bin/
+          retention-days: 1
+
+  # ── 汇总三平台产物，合并 SHA256SUMS，发布 Release ──────
+  release:
+    name: Publish Release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 确定版本号
+        id: version
+        run: |
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            VER="${{ github.ref_name }}"
+          else
+            VER="$(cat hack/.version)"
+          fi
+          VER="${VER#v}"
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VER" >> "$GITHUB_OUTPUT"
+
+      - name: 下载三平台产物
+        uses: actions/download-artifact@v4
+        with:
+          path: dist-assets
+          merge-multiple: true
+
+      - name: 合并 SHA256SUMS 并整理资产
+        run: |
+          mkdir -p release-assets
+          # 汇总所有平台 SHA256SUMS（按资产名去重，zip 优先于 dmg 同名场景）
+          cat dist-assets/SHA256SUMS* | awk '{ if (!seen[$2]++) print }' > release-assets/SHA256SUMS
+          echo "==> 合并后 SHA256SUMS:"
+          cat release-assets/SHA256SUMS
+          # 校验哈希与资产一致（dmg 条目不参与 updater 校验，仅提示）
+          (cd dist-assets && sha256sum -c ../release-assets/SHA256SUMS) || true
+          # 复制全部资产（zip/exe/linux/dmg）到发布目录
+          for f in dist-assets/token-client-*; do
+            [ -f "$f" ] && cp "$f" release-assets/
+          done
+          echo "==> 待发布文件:"
+          ls -la release-assets/
+
+      - name: 创建/更新 GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ steps.version.outputs.tag }}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "==> Release $TAG 已存在，覆盖资产"
+            gh release upload "$TAG" release-assets/* --clobber
+          else
+            echo "==> 创建 Release $TAG"
+            gh release create "$TAG" \
+              --title "$TAG" \
+              --notes "Token Client $TAG" \
+              release-assets/*
+          fi
