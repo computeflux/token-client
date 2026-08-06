@@ -210,16 +210,16 @@ jobs:
       - name: 整理资产并重新生成 SHA256SUMS
         run: |
           mkdir -p release-assets
-          # 复制全部资产（不含各平台自带的 SHA256SUMS）
-          cp dist-assets/token-client-* dist-assets/computeflux-cli-* release-assets/ 2>/dev/null || true
+          # 递归复制全部资产（bin/ 目录结构 + deb），排除各平台自带的 SHA256SUMS
+          find dist-assets -type f ! -name "SHA256SUMS" -exec cp {} release-assets/ \;
+          echo "==> 资产清单:"
+          ls -la release-assets/
           # 对全部资产重新计算哈希（绕开多平台同名 SHA256SUMS 在 artifact 合并时互相覆盖的问题）
           (cd release-assets && sha256sum token-client* computeflux-cli* > SHA256SUMS)
           echo "==> SHA256SUMS:"
           cat release-assets/SHA256SUMS
           # 校验哈希与资产一致
           (cd release-assets && sha256sum -c SHA256SUMS)
-          echo "==> 待发布文件:"
-          ls -la release-assets/
 
       - name: 创建/更新 GitHub Release（curl 上传，绕开 gh 的 Bad Content-Length bug）
         env:
