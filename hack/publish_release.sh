@@ -63,9 +63,9 @@ for f in "$ASSETS"/*; do
     name=$(basename "$f")
     echo "==> 上传: $name"
 
-    # 同名资产先删后传（GitHub API 返回紧凑 JSON）
+    # 同名资产先删后传（兼容紧凑与格式化 JSON："name":"x" 或 "name": "x"）
     EXISTING=$(curl -s -H "Authorization: Bearer $TOKEN" "$API/releases/$RELEASE_ID/assets?per_page=100")
-    if echo "$EXISTING" | grep -q "\"name\":\"$name\""; then
+    if echo "$EXISTING" | grep -q "\"name\": *\"$name\""; then
         ASSET_ID=$(echo "$EXISTING" | python3 -c "import sys,json; d=json.load(sys.stdin); print([a['id'] for a in d if a['name']=='$name'][0])")
         echo "   - 删除旧资产 id=$ASSET_ID"
         curl -sS -X DELETE -H "Authorization: Bearer $TOKEN" "$API/releases/assets/$ASSET_ID"
@@ -73,7 +73,7 @@ for f in "$ASSETS"/*; do
 
     RESP=$(curl -sS -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/octet-stream" \
         --data-binary @"$f" "$UPLOADS/releases/$RELEASE_ID/assets?name=$name")
-    if ! echo "$RESP" | grep -q '"state":"uploaded"'; then
+    if ! echo "$RESP" | grep -q '"state": *"uploaded"'; then
         echo "上传失败: $name"
         echo "$RESP"
         exit 1
