@@ -114,6 +114,11 @@ jobs:
             -o "bin/computeflux-cli-linux-${{ matrix.arch }}" ./cmd
 
       # ── macOS ────────────────────────────────────────────
+      - name: 重新生成应用图标（确保与 build/appicon.png 一致）
+        if: runner.os == 'macOS'
+        working-directory: build
+        run: |
+          wails3 generate icons -input appicon.png -macfilename darwin/icons.icns -windowsfilename windows/icon.ico
       - name: 构建 macOS .app
         if: runner.os == 'macOS'
         run: |
