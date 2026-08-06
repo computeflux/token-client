@@ -221,18 +221,42 @@ jobs:
           echo "==> 待发布文件:"
           ls -la release-assets/
 
-      - name: 创建/更新 GitHub Release
+      - name: 创建/更新 GitHub Release（curl 上传，绕开 gh 的 Bad Content-Length bug）
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="${{ steps.version.outputs.tag }}"
+          REPO="computeflux/token-client"
           if gh release view "$TAG" >/dev/null 2>&1; then
             echo "==> Release $TAG 已存在，覆盖资产"
-            gh release upload "$TAG" release-assets/* --clobber
+            RELEASE_ID=$(gh release view "$TAG" --json id -q .id)
           else
             echo "==> 创建 Release $TAG"
-            gh release create "$TAG" \
-              --title "$TAG" \
-              --notes "Token Client $TAG" \
-              release-assets/*
+            RELEASE_ID=$(gh release create "$TAG" --title "$TAG" --notes "Token Client $TAG" --json id -q .id)
           fi
+          echo "==> Release ID: $RELEASE_ID"
+
+          for f in release-assets/*; do
+            name=$(basename "$f")
+            # 幂等：资产已存在则删除后重传
+            EXISTING=$(curl -s -H "Authorization: Bearer $GH_TOKEN" \
+              "https://api.github.com/repos/$REPO/releases/$RELEASE_ID/assets?per_page=100")
+            if echo "$EXISTING" | grep -q "\"name\": \"$name\""; then
+              ASSET_ID=$(echo "$EXISTING" | python3 -c "import sys,json; d=json.load(sys.stdin); print([a['id'] for a in d if a['name']=='$name'][0])")
+              echo "==> 删除已存在资产: $name (id=$ASSET_ID)"
+              curl -sS -X DELETE -H "Authorization: Bearer $GH_TOKEN" \
+                "https://api.github.com/repos/$REPO/releases/assets/$ASSET_ID"
+            fi
+            echo "==> 上传: $name"
+            RESP=$(curl -sS -X POST \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Content-Type: application/octet-stream" \
+              --data-binary @"$f" \
+              "https://uploads.github.com/repos/$REPO/releases/$RELEASE_ID/assets?name=$name")
+            if ! echo "$RESP" | grep -q "\"state\":\"uploaded\""; then
+              echo "上传失败: $name"
+              echo "$RESP"
+              exit 1
+            fi
+          done
+          echo "==> 发布完成: $TAG"
