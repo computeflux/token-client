@@ -146,6 +146,10 @@ jobs:
             --app-drop-link 370 140 \
             "bin/token-client-darwin-universal.dmg" \
             "bin/token-client.app"
+      - name: 清理 wails3 裸二进制（不作为发布资产）
+        if: runner.os == 'macOS'
+        run: |
+          rm -f "bin/token-client"
 
       # ── Windows ──────────────────────────────────────────
       - name: 构建 Windows 资产
