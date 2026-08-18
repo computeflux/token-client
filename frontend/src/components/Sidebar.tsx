@@ -1,40 +1,43 @@
-import { useNavigation } from "@/contexts/NavigationContext";
-import { useModels } from "@/contexts/ModelsContext";
-import { LayoutDashboard, Loader2, Wifi, WifiOff, Loader } from "lucide-react";
-import type React from "react";
-import { useState, useEffect } from "react";
-import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import Logo from "@/components/Logo";
 import TrafficLights from "@/components/TrafficLights";
-import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { useNavigation } from "@/contexts/NavigationContext";
 import { cn } from "@/lib/utils";
+import { Cpu, LayoutDashboard, Route, Share2 } from "lucide-react";
+import type React from "react";
+import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import {
-  GetGatewayStatus,
-  GetPlatform,
   GetCurrentVersion,
-  SetPreventSleep,
+  GetPlatform,
   GetPreventSleep,
+  SetPreventSleep,
 } from "../../bindings/token-wails/app";
+
+interface NavItem {
+  key: string;
+  page: "dashboard" | "models" | "smart-routing" | "compute-sharing";
+  icon: React.ElementType;
+  labelKey: string;
+}
+
+const NAV_ITEMS: NavItem[] = [
+  { key: "dashboard", page: "dashboard", icon: LayoutDashboard, labelKey: "sidebar.dashboard" },
+  { key: "models", page: "models", icon: Cpu, labelKey: "sidebar.models" },
+  { key: "smart-routing", page: "smart-routing", icon: Route, labelKey: "sidebar.smartRouting" },
+  {
+    key: "compute-sharing",
+    page: "compute-sharing",
+    icon: Share2,
+    labelKey: "sidebar.computeSharing",
+  },
+];
 
 const Sidebar: React.FC = () => {
   const { t } = useTranslation();
   const { currentPage, setCurrentPage } = useNavigation();
-  const {
-    models,
-    loading,
-    selectedModel,
-    selectModel,
-    runningProxies,
-    proxyAvailable,
-  } = useModels();
 
-  const [gatewayStatus, setGatewayStatus] = useState<{
-    connected: boolean;
-    address: string;
-    reconnecting: boolean;
-    modelCount: number;
-  } | null>(null);
   const [isMacOS, setIsMacOS] = useState(false);
   const [preventSleep, setPreventSleepState] = useState(true);
   const [version, setVersion] = useState("dev");
@@ -45,24 +48,6 @@ const Sidebar: React.FC = () => {
     GetCurrentVersion().then(setVersion);
   }, []);
 
-  useEffect(() => {
-    let mounted = true;
-    const poll = async () => {
-      try {
-        const status = await GetGatewayStatus();
-        if (mounted) setGatewayStatus(status);
-      } catch {
-        // ignore errors
-      }
-    };
-    poll();
-    const interval = setInterval(poll, 5000);
-    return () => {
-      mounted = false;
-      clearInterval(interval);
-    };
-  }, []);
-
   const handleSleepToggle = (enable: boolean) => {
     if (!enable) {
       // Warn when turning off
@@ -70,25 +55,6 @@ const Sidebar: React.FC = () => {
     }
     SetPreventSleep(enable);
     setPreventSleepState(enable);
-  };
-  useEffect(() => {
-    if (!gatewayStatus) return;
-    const id = "gateway-toast";
-    if (!gatewayStatus.connected || gatewayStatus.reconnecting) {
-      toast.loading(t("gateway.reconnecting"), { id });
-    } else {
-      toast.dismiss(id);
-    }
-  }, [gatewayStatus, t]);
-
-  const handleDashboard = () => {
-    selectModel(null);
-    setCurrentPage("dashboard");
-  };
-
-  const handleModelClick = (model: (typeof models)[number]) => {
-    selectModel(model);
-    setCurrentPage("model-detail");
   };
 
   return (
@@ -100,10 +66,7 @@ const Sidebar: React.FC = () => {
     >
       {/* macOS traffic light buttons */}
       {isMacOS && (
-        <div
-          className="px-4 py-1.5"
-          style={{ "--wails-draggable": "drag" } as React.CSSProperties}
-        >
+        <div className="px-4 py-1.5" style={{ "--wails-draggable": "drag" } as React.CSSProperties}>
           <TrafficLights />
         </div>
       )}
@@ -118,82 +81,28 @@ const Sidebar: React.FC = () => {
         </span>
       </div>
 
-          {/* Dashboard nav */}
-      <nav className="px-3 pt-2 pb-0">
-        <button
-          type="button"
-          onClick={handleDashboard}
-          style={{ "--wails-draggable": "no-drag" } as React.CSSProperties}
-          className={cn(
-            "w-full flex items-center text-sidebar-primary/80 gap-3 px-3 py-2 rounded-xl text-sm font-medium transition-colors",
-            currentPage === "dashboard" && !selectedModel
-              ? "bg-sidebar-primary/15 text-sidebar-primary"
-              : "hover:bg-sidebar-accent",
-          )}
-        >
-          {/*<LayoutDashboard size={18} />*/}
-          <span>{t("sidebar.dashboard")}</span>
-        </button>
+      {/* Main nav（仪表盘 / 模型 / 智能路由 / 算力共享） */}
+      <nav className="flex-1 px-3 pt-2 space-y-1">
+        {NAV_ITEMS.map((item) => {
+          const Icon = item.icon;
+          const active = currentPage === item.page;
+          return (
+            <button
+              key={item.key}
+              type="button"
+              onClick={() => setCurrentPage(item.page)}
+              style={{ "--wails-draggable": "no-drag" } as React.CSSProperties}
+              className={cn(
+                "w-full flex items-center text-sidebar-primary/80 gap-3 px-3 py-2 rounded-xl text-sm font-medium transition-colors",
+                active ? "bg-sidebar-primary/15 text-sidebar-primary" : "hover:bg-sidebar-accent",
+              )}
+            >
+              <Icon size={15} className="text-sidebar-foreground/40 shrink-0" />
+              <span>{t(item.labelKey)}</span>
+            </button>
+          );
+        })}
       </nav>
-
-      {/* Models list */}
-      <div className="flex-1 flex flex-col min-h-0 mt-4 px-3">
-        <div className="flex items-center justify-between px-3 mb-1">
-          <span className="text-[11px] font-semibold text-sidebar-foreground/35 uppercase tracking-wider">
-            {t("sidebar.models")}
-          </span>
-          {loading && (
-            <Loader2
-              size={12}
-              className="animate-spin text-sidebar-foreground/35"
-            />
-          )}
-        </div>
-        <div className="flex-1 overflow-y-auto -mx-1.5 px-1.5 pb-2 space-y-1">
-          {models.map((model) => {
-            const isRunning = runningProxies.has(model.name);
-            const isAvailable = proxyAvailable.has(model.name);
-            const active = selectedModel?.id === model.id;
-            return (
-              <button
-                key={model.id}
-                type="button"
-                onClick={() => handleModelClick(model)}
-                style={
-                  { "--wails-draggable": "no-drag" } as React.CSSProperties
-                }
-                className={cn(
-                  "group relative w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition-all duration-200",
-                  active
-                    ? "bg-sidebar-primary/15 text-sidebar-primary"
-                    : "hover:bg-sidebar-accent text-sidebar-primary/80",
-                )}
-              >
-                {/* Model name */}
-                <span className="truncate flex-1 text-sm">
-                  {model.providerName && (
-                    <span className="text-current/40 font-normal">
-                      {model.providerName}/
-                    </span>
-                  )}
-                  <span className={cn("font-medium")}>
-                    {model.displayName.charAt(0).toUpperCase() +
-                      model.displayName.slice(1)}
-                  </span>
-                </span>
-
-                {/* Running indicator */}
-                {isRunning && isAvailable && (
-                  <span className="status-dot status-dot-pulse bg-sidebar-primary shrink-0" />
-                )}
-                {isRunning && !isAvailable && (
-                  <span className="status-dot status-dot-pulse bg-amber-400 shrink-0" />
-                )}
-              </button>
-            );
-          })}
-        </div>
-      </div>
 
       {/* Sleep prevention toggle */}
       {isMacOS && (
@@ -225,9 +134,7 @@ const Sidebar: React.FC = () => {
       </div>
       {/* 版本号 */}
       <div className="pb-2 px-4 flex items-center justify-center shrink-0">
-        <span className="text-[10px] text-sidebar-foreground/30 select-none">
-          v{version}
-        </span>
+        <span className="text-[10px] text-sidebar-foreground/30 select-none">v{version}</span>
       </div>
     </aside>
   );

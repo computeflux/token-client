@@ -9,7 +9,18 @@
     "loadFailed": "모델 로드 실패",
     "modelNotActive": "모델이 온체인에서 비활성 상태입니다. 먼저 활성화하세요",
     "activateModel": "활성화하러 가기",
-    "checkUpdate": "업데이트 확인"
+    "checkUpdate": "업데이트 확인",
+    "availableModels": "사용 가능 모델",
+    "activeModels": "{{count}}개 활성",
+    "runningModels": "실행 중",
+    "gateway": "게이트웨이",
+    "connected": "연결됨",
+    "disconnected": "연결 안 됨",
+    "gatewayModels": "{{count}}개 등록",
+    "computeSharing": "컴퓨팅 공유",
+    "computeOn": "켜짐",
+    "computeOff": "꺼짐",
+    "modelListEmpty": "모델이 없습니다. 로그인하거나 모델을 설정하세요."
   },
   "modelDetail": {
     "reconnecting": "재연결 중",
@@ -26,7 +37,14 @@
     "forwardingTo": "{{name}} → {{url}} 전달 중",
     "proxyRunningUnavailable": "프록시 실행 중, 모델에 연결할 수 없음",
     "startingProxy": "프록시 시작 중...",
-    "forwardingDisabled": "전달 비활성화됨"
+    "forwardingDisabled": "전달 비활성화됨",
+    "routing": "스마트 라우팅",
+    "routingPolicy": "스케줄링 정책",
+    "routingPriority": "백엔드 우선순위",
+    "routingHint": "요청은 우선순위 순서대로 첫 번째 정상 백엔드로 전달됩니다(플레이스홀더)",
+    "policy_priority": "우선순위",
+    "policy_roundrobin": "라운드 로빈",
+    "policy_random": "무작위"
   },
   "titleBar": {
     "dashboard": "대시보드",
@@ -46,10 +64,46 @@
     "connectToDapp": "DAPP에 연결",
     "completeInBrowser": "브라우저에서 로그인을 완료하세요"
   },
+  "loginBanner": {
+    "notLoggedIn": "로그인하면 컴퓨팅 공유 기능을 사용할 수 있습니다",
+    "login": "로그인"
+  },
+  "computeSharingPage": {
+    "title": "컴퓨팅 공유",
+    "notLoggedIn": "로그인하여 채굴 목록을 보고 모델을 공유하세요",
+    "login": "로그인",
+    "modelsTitle": "모델 목록",
+    "modelsHint": "「모델」페이지에서 제공업체 API 키를 구성하고 여기서 모델을 선택하세요.",
+    "miningTitle": "채굴",
+    "earnings": "수익",
+    "running": "실행 중",
+    "stopped": "중지됨",
+    "share": "공유",
+    "shareOn": "공유 중",
+    "copyLink": "복사",
+    "copied": "복사됨",
+    "copyFailed": "복사 실패",
+    "empty": "채굴 작업 없음",
+    "loadFailed": "채굴 목록 로드 실패"
+  },
   "sidebar": {
     "dashboard": "대시보드",
     "models": "모델 목록",
-    "errorLog": "오류 로그"
+    "errorLog": "오류 로그",
+    "computeSharing": "컴퓨팅 공유",
+    "smartRouting": "스마트 라우팅"
+  },
+  "smartRouting": {
+    "title": "스마트 라우팅",
+    "relayEntry": "통합 엔트리",
+    "relayRunning": "실행 중",
+    "relayStopped": "중지됨",
+    "start": "시작",
+    "stop": "중지",
+    "uptime": "가동 시간",
+    "requests": "요청 수",
+    "noModels": "라우팅 가능한 모델이 없습니다. 먼저 모델에 백엔드를 2개 이상 활성화하세요.",
+    "needTwoBackends": "백엔드 2개 이상 필요"
   },
   "gateway": {
     "reconnecting": "게이트웨이 재연결 중..."

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"sort"
 	"strings"
 	"time"
 )
@@ -28,6 +29,7 @@ type ModelInfo struct {
 	ProviderType    int64    `json:"providerType"`
 	URI             string   `json:"uri"`
 	ApiKeys         []string `json:"apiKeys"`
+	Source          string   `json:"source"` // "gateway" | "local"
 }
 
 var providerPrefixMap = map[string]string{
@@ -45,16 +47,64 @@ func getGqlURL() string {
 	return defaultAPIBaseURL + "/gql"
 }
 
-// GetModels 获取模型列表
+// GetModels 获取模型列表：已登录返回网关模型 + 本地配置模型合并结果；
+// 未登录返回本地配置模型（登录非必须，本地功能无需登录）。
 func (a *App) GetModels() []ModelInfo {
 	a.mu.Lock()
 	token := a.accessToken
 	a.mu.Unlock()
 
 	if token == "" {
-		return nil
+		// 未登录：只返回本地配置模型
+		return a.localModels()
 	}
 
+	// 已登录：网关模型 + 本地配置模型（按名称去重，网关优先）
+	gatewayModels := a.fetchGatewayModels(token)
+	localModels := a.localModels()
+
+	merged := make([]ModelInfo, 0, len(gatewayModels)+len(localModels))
+	seen := make(map[string]bool, len(gatewayModels))
+	for _, m := range gatewayModels {
+		seen[m.Name] = true
+		merged = append(merged, m)
+	}
+	for _, m := range localModels {
+		if !seen[m.Name] {
+			merged = append(merged, m)
+		}
+	}
+	return merged
+}
+
+// localModels 从本地配置（model_backends.json）构建模型列表
+func (a *App) localModels() []ModelInfo {
+	modelConfigsMu.RLock()
+	names := make([]string, 0, len(modelConfigs.Models))
+	for name := range modelConfigs.Models {
+		names = append(names, name)
+	}
+	modelConfigsMu.RUnlock()
+
+	sort.Strings(names)
+
+	models := make([]ModelInfo, 0, len(names))
+	for i, name := range names {
+		models = append(models, ModelInfo{
+			ID:           int64(i + 1),
+			Name:         name,
+			DisplayName:  name,
+			ModelID:      name,
+			IsActive:     true, // 本地模型无需链上激活
+			ProviderType: 0,
+			Source:       "local",
+		})
+	}
+	return models
+}
+
+// fetchGatewayModels 从网关拉取模型列表（token 有效时调用）
+func (a *App) fetchGatewayModels(token string) []ModelInfo {
 	// 先检查 token 是否有效
 	if !a.checkSession(token) {
 		newToken := a.tryRefreshToken()
@@ -166,6 +216,7 @@ func (a *App) GetModels() []ModelInfo {
 			ProviderType:    raw.ProviderType,
 			URI:             raw.URI,
 			ApiKeys:         nil,
+			Source:          "gateway",
 		})
 	}
 

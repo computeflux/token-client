@@ -4,22 +4,33 @@ import (
 	"log"
 	"runtime"
 	"sync"
+	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
 
 	"token-wails/internal/errlog"
 	"token-wails/internal/proxy"
+	relay "token-wails/internal/relay"
+	"token-wails/internal/router"
 )
 
 type App struct {
 	relay *RelayServer
+
+	// smart routing
+	router *router.Router
 
 	// auth
 	accessToken  string
 	refreshToken string
 	user         *UserInfo
 	mu           sync.Mutex
+
+	// models cache for dashboard stats
+	modelsCacheMu sync.Mutex
+	modelsCache   []ModelInfo
+	modelsCacheAt time.Time
 
 	// power management
 	preventSleepEnabled bool
@@ -33,8 +44,8 @@ func init() {
 }
 
 type RelayServer struct {
-	Port    int
-	running bool
+	Port   int
+	server *relay.Server
 }
 
 type APIKeyInfo struct {
@@ -55,8 +66,10 @@ type OllamaModelInfo struct {
 }
 
 type RelayStatus struct {
-	Running bool `json:"running"`
-	Port    int  `json:"port"`
+	Running      bool  `json:"running"`
+	Port         int   `json:"port"`
+	UptimeSec    int64 `json:"uptimeSec"`
+	RequestCount int64 `json:"requestCount"`
 }
 
 var (
@@ -66,7 +79,7 @@ var (
 
 func NewApp() *App {
 	return &App{
-		relay: &RelayServer{Port: 18080, running: true},
+		relay: &RelayServer{Port: 18080},
 	}
 }
 
@@ -98,6 +111,7 @@ func (a *App) startup() {
 	}
 
 	a.restoreProxies()
+	a.startRelay()
 	proxyManager.StartHealthCheck()
 
 	// Enable sleep prevention by default (proxy service needs to stay alive)
@@ -128,20 +142,7 @@ func emit(name string, data interface{}) {
 }
 
 // ── Relay ────────────────────────────────────────────────
-
-func (a *App) GetRelayStatus() RelayStatus {
-	return RelayStatus{Running: a.relay.running, Port: a.relay.Port}
-}
-
-func (a *App) ToggleRelay() RelayStatus {
-	a.relay.running = !a.relay.running
-	return RelayStatus{Running: a.relay.running, Port: a.relay.Port}
-}
-
-func (a *App) SetRelayPort(port int) RelayStatus {
-	a.relay.Port = port
-	return RelayStatus{Running: a.relay.running, Port: a.relay.Port}
-}
+// Relay 状态与启停逻辑在 relay_server.go，此处仅保留类型定义。
 
 // GetPlatform returns the current OS: "darwin", "windows", or "linux".
 // Used by the frontend to apply platform-specific layout (e.g. macOS traffic light padding).

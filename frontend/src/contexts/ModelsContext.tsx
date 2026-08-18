@@ -1,13 +1,14 @@
-import React, {
-  createContext,
-  useContext,
-  useState,
-  useEffect,
-  useCallback,
-  useRef,
-  type ReactNode,
-} from "react";
 import { Events } from "@wailsio/runtime";
+import type React from "react";
+import {
+  type ReactNode,
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { GetModels, GetProxyStatus } from "../../bindings/token-wails/app";
 
 export interface ModelItem {
@@ -28,6 +29,7 @@ export interface ModelItem {
   providerType: number;
   uri: string;
   apiKeys: string[];
+  source: string; // "gateway" | "local"
 }
 
 interface ModelsContextType {
@@ -51,18 +53,14 @@ export const useModels = () => {
   return ctx;
 };
 
-export const ModelsProvider: React.FC<{ children: ReactNode }> = ({
-  children,
-}) => {
+export const ModelsProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [models, setModels] = useState<ModelItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedModel, setSelectedModel] = useState<ModelItem | null>(null);
   const [runningProxies, setRunningProxies] = useState<Set<string>>(new Set());
   const [proxyAvailable, setProxyAvailable] = useState<Set<string>>(new Set());
-  const [forwardingStartTimes, setForwardingStartTimes] = useState<
-    Record<string, number>
-  >({});
+  const [forwardingStartTimes, setForwardingStartTimes] = useState<Record<string, number>>({});
 
   const runningProxiesRef = useRef(runningProxies);
   const proxyAvailableRef = useRef(proxyAvailable);
@@ -151,9 +149,12 @@ export const ModelsProvider: React.FC<{ children: ReactNode }> = ({
 
   // 每 5 分钟刷新一次模型列表
   useEffect(() => {
-    const interval = setInterval(() => {
-      refresh();
-    }, 5 * 60 * 1000);
+    const interval = setInterval(
+      () => {
+        refresh();
+      },
+      5 * 60 * 1000,
+    );
     return () => clearInterval(interval);
   }, [refresh]);
 
@@ -165,6 +166,22 @@ export const ModelsProvider: React.FC<{ children: ReactNode }> = ({
     });
     return unlisten;
   }, [refreshRunningProxies]);
+
+  // 登录/登出后刷新模型列表（登录后拉取网关模型，登出后回退本地模型）
+  useEffect(() => {
+    // @ts-ignore v3 custom event types
+    const unLogin = Events.On("auth:login", () => {
+      refresh();
+    });
+    // @ts-ignore v3 custom event types
+    const unLogout = Events.On("auth:logout", () => {
+      refresh();
+    });
+    return () => {
+      unLogin();
+      unLogout();
+    };
+  }, [refresh]);
 
   // 定时轮询代理状态（15 秒一次，兜底）
   useEffect(() => {

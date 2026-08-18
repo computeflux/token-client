@@ -9,7 +9,18 @@
     "loadFailed": "Failed to load models",
     "modelNotActive": "Model not activated on-chain, please activate it first",
     "activateModel": "Go Activate",
-    "checkUpdate": "Check Updates"
+    "checkUpdate": "Check Updates",
+    "modelListEmpty": "No models yet. Login or configure a model to get started.",
+    "availableModels": "Available",
+    "activeModels": "{{count}} active",
+    "runningModels": "Running",
+    "gateway": "Gateway",
+    "connected": "Connected",
+    "disconnected": "Disconnected",
+    "gatewayModels": "{{count}} registered",
+    "computeSharing": "Compute Sharing",
+    "computeOn": "On",
+    "computeOff": "Off"
   },
   "modelDetail": {
     "reconnecting": "Reconnecting",
@@ -19,6 +30,7 @@
     "providerBaseURL": "Provider Base URL",
     "provider": "Provider Interface Type",
     "apiKey": "API Key",
+    "apiKeyPlaceholder": "Leave empty to use configured provider key",
     "openAI": "OpenAI",
     "claude": "Claude",
     "gemini": "Gemini",
@@ -26,7 +38,14 @@
     "forwardingTo": "Forwarding {{name}} → {{url}}",
     "proxyRunningUnavailable": "Proxy running, model unreachable",
     "startingProxy": "Starting proxy...",
-    "forwardingDisabled": "Forwarding disabled"
+    "forwardingDisabled": "Forwarding disabled",
+    "routing": "Smart Routing",
+    "routingPolicy": "Scheduling Policy",
+    "routingPriority": "Backend Priority",
+    "routingHint": "Requests are routed to the first healthy backend in priority order (placeholder)",
+    "policy_priority": "Priority",
+    "policy_roundrobin": "Round Robin",
+    "policy_random": "Random"
   },
   "titleBar": {
     "dashboard": "Dashboard",
@@ -46,10 +65,57 @@
     "connectToDapp": "Connect to DAPP",
     "completeInBrowser": "Please complete login in browser"
   },
+  "loginBanner": {
+    "notLoggedIn": "Login to unlock compute sharing",
+    "login": "Login"
+  },
+  "computeSharingPage": {
+    "title": "Compute Sharing",
+    "notLoggedIn": "Login to view mining tasks and share models",
+    "login": "Login",
+    "modelsTitle": "Models",
+    "modelsHint": "Configure provider API keys in the Models page, then select a model here to use it.",
+    "shareStatus": "Sharing Status",
+    "sharedModels": "Sharing {{count}} model(s)",
+    "gatewayIdle": "Idle — not connected",
+    "noShareHint": "No models are being shared, so the gateway is not connected.",
+    "miningTitle": "Mining",
+    "earnings": "Earnings",
+    "running": "Running",
+    "stopped": "Stopped",
+    "share": "Share",
+    "shareOn": "Sharing",
+    "copyLink": "Copy",
+    "copied": "Copied",
+    "copyFailed": "Copy failed",
+    "empty": "No mining tasks",
+    "loadFailed": "Failed to load mining tasks"
+  },
   "sidebar": {
     "dashboard": "Dashboard",
     "models": "Models",
-    "errorLog": "Error Log"
+    "errorLog": "Error Log",
+    "computeSharing": "Compute Sharing",
+    "smartRouting": "Smart Routing"
+  },
+  "providers": {
+    "title": "Provider API Keys",
+    "description": "Configure API keys for each provider once. Models from a configured provider become selectable in Compute Sharing → Models.",
+    "keyConfigured": "Key configured",
+    "keyMissing": "No key",
+    "saved": "Saved"
+  },
+  "smartRouting": {
+    "title": "Smart Routing",
+    "relayEntry": "Relay Entry",
+    "relayRunning": "Running",
+    "relayStopped": "Stopped",
+    "start": "Start",
+    "stop": "Stop",
+    "uptime": "Uptime",
+    "requests": "Requests",
+    "noModels": "No routable models. Enable two or more backends for a model first.",
+    "needTwoBackends": "Needs ≥2 enabled backends"
   },
   "gateway": {
     "reconnecting": "Reconnecting to gateway..."

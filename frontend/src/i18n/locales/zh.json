@@ -9,7 +9,18 @@
     "loadFailed": "加载模型失败",
     "modelNotActive": "模型未在链上激活，请先到链上激活",
     "activateModel": "前往激活",
-    "checkUpdate": "检查更新"
+    "checkUpdate": "检查更新",
+    "modelListEmpty": "暂无模型。登录或先配置模型即可开始。",
+    "availableModels": "可用模型",
+    "activeModels": "{{count}} 激活",
+    "runningModels": "运行中",
+    "gateway": "网关",
+    "connected": "已连接",
+    "disconnected": "未连接",
+    "gatewayModels": "已注册 {{count}} 个",
+    "computeSharing": "算力共享",
+    "computeOn": "已开启",
+    "computeOff": "未开启"
   },
   "modelDetail": {
     "reconnecting": "重连中",
@@ -19,6 +30,7 @@
     "providerBaseURL": "服务商基础地址",
     "provider": "服务商接口类型",
     "apiKey": "API 密钥",
+    "apiKeyPlaceholder": "留空则使用「模型」页配置的厂商 Key",
     "openAI": "OpenAI",
     "claude": "Claude",
     "gemini": "Gemini",
@@ -26,7 +38,14 @@
     "forwardingTo": "正在转发 {{name}} → {{url}}",
     "proxyRunningUnavailable": "代理运行中，模型不可达",
     "startingProxy": "启动代理中...",
-    "forwardingDisabled": "转发已禁用"
+    "forwardingDisabled": "转发已禁用",
+    "routing": "智能路由",
+    "routingPolicy": "调度策略",
+    "routingPriority": "后端优先级",
+    "routingHint": "请求将按优先级顺序转发到第一个健康后端（占位实现）",
+    "policy_priority": "优先级",
+    "policy_roundrobin": "轮询",
+    "policy_random": "随机"
   },
   "titleBar": {
     "dashboard": "仪表盘",
@@ -46,10 +65,57 @@
     "connectToDapp": "连接到 DAPP",
     "completeInBrowser": "请在浏览器中完成登录"
   },
+  "loginBanner": {
+    "notLoggedIn": "登录后可解锁算力共享功能",
+    "login": "登录"
+  },
+  "computeSharingPage": {
+    "title": "算力共享",
+    "notLoggedIn": "登录后查看挖矿列表并共享模型",
+    "login": "登录",
+    "modelsTitle": "模型列表",
+    "modelsHint": "在「模型」页配置厂商 API Key，然后在此选中模型使用。",
+    "shareStatus": "分享状态",
+    "sharedModels": "分享中 {{count}} 个模型",
+    "gatewayIdle": "空闲 — 未连接",
+    "noShareHint": "当前没有任何模型在分享，故未连接网关。",
+    "miningTitle": "挖矿列表",
+    "earnings": "收益",
+    "running": "运行中",
+    "stopped": "已停止",
+    "share": "共享",
+    "shareOn": "共享中",
+    "copyLink": "复制",
+    "copied": "已复制",
+    "copyFailed": "复制失败",
+    "empty": "暂无挖矿任务",
+    "loadFailed": "加载挖矿列表失败"
+  },
   "sidebar": {
     "dashboard": "仪表盘",
     "models": "模型列表",
-    "errorLog": "错误日志"
+    "errorLog": "错误日志",
+    "computeSharing": "算力共享",
+    "smartRouting": "智能路由"
+  },
+  "providers": {
+    "title": "厂商 API Key 配置",
+    "description": "为各厂商配置一次 API Key。配置后对应厂商的模型即可在「算力共享 → 模型列表」中选中使用。",
+    "keyConfigured": "已配置 Key",
+    "keyMissing": "未配置",
+    "saved": "已保存"
+  },
+  "smartRouting": {
+    "title": "智能路由",
+    "relayEntry": "统一入口",
+    "relayRunning": "运行中",
+    "relayStopped": "已停止",
+    "start": "启动",
+    "stop": "停止",
+    "uptime": "运行时长",
+    "requests": "请求数",
+    "noModels": "暂无可路由模型。请先为一个模型启用至少两个后端。",
+    "needTwoBackends": "需要 ≥2 个启用后端"
   },
   "gateway": {
     "reconnecting": "正在重新连接网关..."

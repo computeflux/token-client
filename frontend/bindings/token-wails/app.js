@@ -60,6 +60,19 @@ export function ClearErrorLogs() {
 }
 
 /**
+ * CreateShareLink 生成共享私有链接（无价格共享）。
+ * 
+ * TODO(MEW P5-2): 私有链接生成接口待确认（§9 Q2），当前为 mock（本地生成占位链接）。
+ * @param {string} modelName
+ * @returns {$CancellablePromise<{ [_ in string]?: any }>}
+ */
+export function CreateShareLink(modelName) {
+    return $Call.ByID(1765768904, modelName).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType0($result);
+    }));
+}
+
+/**
  * @returns {$CancellablePromise<{ [_ in string]?: any }>}
  */
 export function GetAuthStatus() {
@@ -77,12 +90,22 @@ export function GetCurrentVersion() {
 }
 
 /**
+ * GetDashboardStats 仪表盘统计
+ * @returns {$CancellablePromise<$models.DashboardStats>}
+ */
+export function GetDashboardStats() {
+    return $Call.ByID(1447704632).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType1($result);
+    }));
+}
+
+/**
  * GetErrorLogs 返回全部调用错误日志（新 → 旧）。
  * @returns {$CancellablePromise<errlog$0.Entry[]>}
  */
 export function GetErrorLogs() {
     return $Call.ByID(1694144980).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType2($result);
+        return $$createType3($result);
     }));
 }
 
@@ -92,7 +115,7 @@ export function GetErrorLogs() {
  */
 export function GetGatewayStatus() {
     return $Call.ByID(3035727601).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType3($result);
+        return $$createType4($result);
     }));
 }
 
@@ -104,23 +127,47 @@ export function GetLoginURL() {
 }
 
 /**
+ * GetMiningTasks 获取挖矿列表（算力共享）。
+ * 未登录返回 {ok:false, reason:"not_logged_in"}。
+ * 
+ * TODO(MEW P5-1): 网关已有挖矿列表接口，接入前返回 mock 数据（§9 Q1 待确认 schema）。
+ * @returns {$CancellablePromise<{ [_ in string]?: any }>}
+ */
+export function GetMiningTasks() {
+    return $Call.ByID(2866001111).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType0($result);
+    }));
+}
+
+/**
  * GetModelBackendConfig 获取指定模型的全部后端配置
  * @param {string} modelName
  * @returns {$CancellablePromise<$models.ModelBackendConfig>}
  */
 export function GetModelBackendConfig(modelName) {
     return $Call.ByID(3498947090, modelName).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType4($result);
+        return $$createType5($result);
     }));
 }
 
 /**
- * GetModels 获取模型列表
+ * GetModels 获取模型列表：已登录返回网关模型 + 本地配置模型合并结果；
+ * 未登录返回本地配置模型（登录非必须，本地功能无需登录）。
  * @returns {$CancellablePromise<$models.ModelInfo[]>}
  */
 export function GetModels() {
     return $Call.ByID(3107005965).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType6($result);
+        return $$createType7($result);
+    }));
+}
+
+/**
+ * GetModelsCached 带 60s TTL 的模型列表缓存（避免统计轮询频繁打 GraphQL）
+ * @returns {$CancellablePromise<$models.ModelInfo[]>}
+ */
+export function GetModelsCached() {
+    return $Call.ByID(2073169387).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType7($result);
     }));
 }
 
@@ -142,12 +189,33 @@ export function GetPreventSleep() {
 }
 
 /**
+ * GetProviderKey 获取指定厂家的 key 配置（未配置则返回带默认 baseURL 的空配置）
+ * @param {number} providerType
+ * @returns {$CancellablePromise<$models.ProviderKeyConfig>}
+ */
+export function GetProviderKey(providerType) {
+    return $Call.ByID(156430853, providerType).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType8($result);
+    }));
+}
+
+/**
+ * GetProviderKeys 返回全部厂家的 key 配置（含未配置的，供前端展示）
+ * @returns {$CancellablePromise<$models.ProviderKeyConfig[]>}
+ */
+export function GetProviderKeys() {
+    return $Call.ByID(596881346).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType9($result);
+    }));
+}
+
+/**
  * GetProxyStatus 前端调用：获取所有代理状态
  * @returns {$CancellablePromise<{ [_ in string]?: any }[]>}
  */
 export function GetProxyStatus() {
     return $Call.ByID(1800065723).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType7($result);
+        return $$createType10($result);
     }));
 }
 
@@ -157,16 +225,48 @@ export function GetProxyStatus() {
  */
 export function GetProxyTraffic() {
     return $Call.ByID(2407116426).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType10($result);
+        return $$createType13($result);
     }));
 }
 
 /**
+ * GetRelayStatus 返回 Relay Server 状态
  * @returns {$CancellablePromise<$models.RelayStatus>}
  */
 export function GetRelayStatus() {
     return $Call.ByID(1269960262).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType11($result);
+        return $$createType14($result);
+    }));
+}
+
+/**
+ * GetRoutingConfig 返回模型的当前路由配置
+ * @param {string} modelName
+ * @returns {$CancellablePromise<proxy$0.RoutingConfig>}
+ */
+export function GetRoutingConfig(modelName) {
+    return $Call.ByID(1598044837, modelName).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType15($result);
+    }));
+}
+
+/**
+ * GetRoutingOverview 返回全部可路由模型的配置（智能路由页用）
+ * @returns {$CancellablePromise<$models.RoutingModelInfo[]>}
+ */
+export function GetRoutingOverview() {
+    return $Call.ByID(1993283168).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType17($result);
+    }));
+}
+
+/**
+ * GetRoutingPolicies 返回可用策略名列表（前端下拉用）
+ * @returns {$CancellablePromise<string[]>}
+ */
+export function GetRoutingPolicies() {
+    return $Call.ByID(351016117).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType18($result);
     }));
 }
 
@@ -175,8 +275,16 @@ export function GetRelayStatus() {
  */
 export function GetUserInfo() {
     return $Call.ByID(1598107232).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType13($result);
+        return $$createType20($result);
     }));
+}
+
+/**
+ * InvalidateModelsCache 登录/登出时清缓存
+ * @returns {$CancellablePromise<void>}
+ */
+export function InvalidateModelsCache() {
+    return $Call.ByID(3182643200);
 }
 
 /**
@@ -193,6 +301,32 @@ export function IsModelProxyRunning(modelName) {
  */
 export function Logout() {
     return $Call.ByID(1110373539);
+}
+
+/**
+ * RevokeShareLink 撤销共享链接。
+ * 
+ * TODO(MEW P5-2): 撤销接口待确认（§9 Q3），当前为 mock。
+ * @param {string} modelName
+ * @returns {$CancellablePromise<{ [_ in string]?: any }>}
+ */
+export function RevokeShareLink(modelName) {
+    return $Call.ByID(100413482, modelName).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType0($result);
+    }));
+}
+
+/**
+ * SaveProviderKey 保存某个厂家的 baseURL + apiKey
+ * @param {number} providerType
+ * @param {string} baseURL
+ * @param {string} apiKey
+ * @returns {$CancellablePromise<{ [_ in string]?: any }>}
+ */
+export function SaveProviderKey(providerType, baseURL, apiKey) {
+    return $Call.ByID(3913120612, providerType, baseURL, apiKey).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType0($result);
+    }));
 }
 
 /**
@@ -233,12 +367,26 @@ export function SetPreventSleep(enable) {
 }
 
 /**
+ * SetRelayPort 修改端口（运行中则重启）
  * @param {number} port
  * @returns {$CancellablePromise<$models.RelayStatus>}
  */
 export function SetRelayPort(port) {
     return $Call.ByID(272337643, port).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType11($result);
+        return $$createType14($result);
+    }));
+}
+
+/**
+ * SetRoutingPolicy 设置模型的调度策略与后端优先级
+ * @param {string} modelName
+ * @param {string} policyName
+ * @param {string[]} priority
+ * @returns {$CancellablePromise<{ [_ in string]?: any }>}
+ */
+export function SetRoutingPolicy(modelName, policyName, priority) {
+    return $Call.ByID(953486629, modelName, policyName, priority).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType0($result);
     }));
 }
 
@@ -286,26 +434,34 @@ export function TestAuthCallback(rawURL) {
 }
 
 /**
+ * ToggleRelay 启动/停止 Relay Server
  * @returns {$CancellablePromise<$models.RelayStatus>}
  */
 export function ToggleRelay() {
     return $Call.ByID(2891358138).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType11($result);
+        return $$createType14($result);
     }));
 }
 
 // Private type creation functions
 const $$createType0 = $Create.Map($Create.Any, $Create.Any);
-const $$createType1 = errlog$0.Entry.createFrom;
-const $$createType2 = $Create.Array($$createType1);
-const $$createType3 = proxy$0.GatewayStatus.createFrom;
-const $$createType4 = proxy$0.ModelBackendConfig.createFrom;
-const $$createType5 = $models.ModelInfo.createFrom;
-const $$createType6 = $Create.Array($$createType5);
-const $$createType7 = $Create.Array($$createType0);
-const $$createType8 = proxy$0.TrafficPoint.createFrom;
+const $$createType1 = $models.DashboardStats.createFrom;
+const $$createType2 = errlog$0.Entry.createFrom;
+const $$createType3 = $Create.Array($$createType2);
+const $$createType4 = proxy$0.GatewayStatus.createFrom;
+const $$createType5 = proxy$0.ModelBackendConfig.createFrom;
+const $$createType6 = $models.ModelInfo.createFrom;
+const $$createType7 = $Create.Array($$createType6);
+const $$createType8 = $models.ProviderKeyConfig.createFrom;
 const $$createType9 = $Create.Array($$createType8);
-const $$createType10 = $Create.Map($Create.Any, $$createType9);
-const $$createType11 = $models.RelayStatus.createFrom;
-const $$createType12 = $models.UserInfo.createFrom;
-const $$createType13 = $Create.Nullable($$createType12);
+const $$createType10 = $Create.Array($$createType0);
+const $$createType11 = proxy$0.TrafficPoint.createFrom;
+const $$createType12 = $Create.Array($$createType11);
+const $$createType13 = $Create.Map($Create.Any, $$createType12);
+const $$createType14 = $models.RelayStatus.createFrom;
+const $$createType15 = proxy$0.RoutingConfig.createFrom;
+const $$createType16 = $models.RoutingModelInfo.createFrom;
+const $$createType17 = $Create.Array($$createType16);
+const $$createType18 = $Create.Array($Create.Any);
+const $$createType19 = $models.UserInfo.createFrom;
+const $$createType20 = $Create.Nullable($$createType19);

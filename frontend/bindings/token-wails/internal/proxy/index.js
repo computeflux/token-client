@@ -7,5 +7,6 @@ export {
     BackendType,
     GatewayStatus,
     ModelBackendConfig,
+    RoutingConfig,
     TrafficPoint
 } from "./models.js";

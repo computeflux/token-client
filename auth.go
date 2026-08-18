@@ -177,6 +177,7 @@ func (a *App) handleAuthCallback(rawURL string) {
 	a.mu.Unlock()
 
 	a.saveAuth()
+	a.InvalidateModelsCache()
 
 	emit("auth:login", map[string]interface{}{
 		"accessToken":  accessToken,
@@ -266,6 +267,7 @@ func (a *App) Logout() {
 	// 登录失效/登出时停止代理并断开网关，但保留 model_backends.json
 	a.resetModelProxies()
 	a.clearAuth()
+	a.InvalidateModelsCache()
 
 	emit("auth:logout", struct{}{})
 }

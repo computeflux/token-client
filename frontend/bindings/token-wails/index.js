@@ -8,9 +8,13 @@ export {
 };
 
 export {
+    ComputeSharingStatus,
+    DashboardStats,
     ModelBackendConfig,
     ModelInfo,
+    ProviderKeyConfig,
     RelayStatus,
+    RoutingModelInfo,
     UserInfo
 } from "./models.js";
 

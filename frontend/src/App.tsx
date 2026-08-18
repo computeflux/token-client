@@ -1,5 +1,4 @@
 import Layout from "@/components/Layout";
-import LoginGuard from "@/components/LoginGuard";
 import PageRouter from "@/components/PageRouter";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
@@ -17,12 +16,11 @@ function App() {
           <SettingsProvider>
             <NavigationProvider>
               <ErrorLogProvider>
-                <LoginGuard>
-                  <Layout>
-                    <Toaster />
-                    <PageRouter />
-                  </Layout>
-                </LoginGuard>
+                {/* 登录非必须：LoginGuard 不再拦截，未登录提示由页面内 LoginBanner 负责 */}
+                <Layout>
+                  <Toaster />
+                  <PageRouter />
+                </Layout>
               </ErrorLogProvider>
             </NavigationProvider>
           </SettingsProvider>

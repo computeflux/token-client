@@ -1,7 +1,6 @@
 package proxy
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -399,7 +398,7 @@ func (mp *ModelProxy) localHandler() http.HandlerFunc {
 
 // commercialHandler 商业模型通过 gateway relay 转发
 func (mp *ModelProxy) commercialHandler() http.HandlerFunc {
-	providerName := providerTypeToString(mp.ProviderType)
+	providerFamily := providerTypeToString(mp.ProviderType)
 
 	return func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
@@ -414,71 +413,15 @@ func (mp *ModelProxy) commercialHandler() http.HandlerFunc {
 		r.Body.Close()
 		mp.byteCount.Add(int64(len(body)))
 
-		isStream := strings.Contains(string(body), `"stream":true`)
-
-		ctx := relay.NewRelayContext(w, r)
-		meta := relay.GetMetaByContext(ctx)
-		meta.BaseURL = mp.TargetURL
-		meta.APIKey = mp.APIKey
-		meta.OriginModelName = mp.ModelName
-		meta.RequestURLPath = r.URL.Path
-		meta.IsStream = isStream
-		meta.ProviderType = mp.ProviderType
-
-		adaptor := relay.GetAdaptorForProviderType(providerName)
-		if adaptor == nil {
-			http.Error(w, "unsupported provider type", http.StatusBadRequest)
-			return
-		}
-		adaptor.Init(meta)
-
-		resp, err := adaptor.DoRequest(ctx, meta, bytes.NewReader(body))
-		if err != nil {
-			log.Printf("[COMMERCIAL PROXY] upstream error: %v", err)
-			errlog.Record(errlog.Entry{
-				Model:    mp.ModelName,
-				Provider: providerName,
-				Stage:    errlog.StageRequest,
-				Message:  err.Error(),
-			})
-			http.Error(w, err.Error(), http.StatusBadGateway)
-			return
-		}
-		if resp != nil && resp.Body != nil {
-			defer resp.Body.Close()
-		}
-
-		_, bizErr := adaptor.DoResponse(ctx, resp, meta)
-		if bizErr != nil {
-			log.Printf("[COMMERCIAL PROXY] response error: %s", bizErr.Error.Message)
-			errlog.Record(errlog.Entry{
-				Model:      mp.ModelName,
-				Provider:   providerName,
-				Stage:      errlog.StageResponse,
-				StatusCode: bizErr.StatusCode,
-				Message:    bizErr.Error.Message,
-			})
-			// 若 adaptor 尚未写入响应头，则写入错误信息
-			if w.Header().Get("Content-Type") == "" {
-				http.Error(w, bizErr.Error.Message, bizErr.StatusCode)
-			}
-		}
+		relay.Dispatch(w, r, mp.TargetURL, mp.APIKey, mp.ModelName, providerFamily, body)
 
 		log.Printf("[COMMERCIAL PROXY] ← %s %s (%v)", r.Method, r.URL.Path, time.Since(start))
 	}
 }
 
+// providerTypeToString 按注册表返回 adaptor 所需的协议族名（与 internal/gateway GetAdaptorForProviderType 对齐）
 func providerTypeToString(t uint16) string {
-	switch t {
-	case 1:
-		return "openai"
-	case 2:
-		return "anthropic"
-	case 3:
-		return "gemini"
-	default:
-		return "local"
-	}
+	return ProviderFamilyName(t)
 }
 
 func CheckModelAvailable(modelName, backend, targetURL string) (bool, error) {
@@ -558,29 +501,40 @@ func checkOpenAICompatibleModels(client *http.Client, targetURL, modelName, endp
 	return false, nil
 }
 
-// CheckCommercialModelAvailable 验证商业模型的 API key 是否有效
+// CheckCommercialModelAvailable 验证商业模型的 API key 是否有效（注册表驱动）
 func CheckCommercialModelAvailable(providerType uint16, apiKey, targetURL, modelName string) (bool, error) {
-	client := &http.Client{Timeout: 10 * time.Second}
-
-	switch providerType {
-	case 1: // OpenAI
-		return checkWithBearerAuth(client, targetURL, "/v1/models", apiKey, modelName)
-	case 2: // Claude / Anthropic
-		// Anthropic 官方 API 没有 /v1/models 端点，但很多代理/网关支持
-		ok, err := checkWithAPIKeyAuth(client, targetURL, "/v1/models", apiKey, modelName)
-		if err != nil {
-			// 404/405 表示端点不存在，无法验证但不报错
-			if strings.Contains(err.Error(), "HTTP 404") || strings.Contains(err.Error(), "HTTP 405") {
-				return true, nil
-			}
-			return false, err
-		}
-		return ok, nil
-	case 3: // Gemini
-		return checkGeminiModels(client, targetURL, apiKey, modelName)
-	default:
+	spec, ok := ProviderRegistry[providerType]
+	if !ok || spec.ModelsEndpoint == "" {
+		// 未知厂家或无校验端点：跳过校验（宽容处理）
 		return true, nil
 	}
+
+	client := &http.Client{Timeout: 10 * time.Second}
+
+	switch spec.APIFamily {
+	case FamilyAnthropic:
+		ok, err := checkWithAPIKeyAuth(client, targetURL, spec.ModelsEndpoint, apiKey, modelName)
+		if err != nil && isTolerableHTTPError(err) {
+			// 端点不存在（404/405）：无法校验，假定 key 有效
+			return true, nil
+		}
+		return ok, err
+	case FamilyGemini:
+		return checkGeminiModels(client, targetURL, spec.ModelsEndpoint, apiKey, modelName)
+	case FamilyAzure:
+		return checkAzureModels(client, targetURL, spec.ModelsEndpoint, apiKey, modelName)
+	default: // FamilyOpenAI 及未知
+		ok, err := checkWithBearerAuth(client, targetURL, spec.ModelsEndpoint, apiKey, modelName)
+		if err != nil && isTolerableHTTPError(err) {
+			return true, nil
+		}
+		return ok, err
+	}
+}
+
+// isTolerableHTTPError 404/405 表示模型列表端点不存在，无法校验但不视为 key 错误
+func isTolerableHTTPError(err error) bool {
+	return strings.Contains(err.Error(), "HTTP 404") || strings.Contains(err.Error(), "HTTP 405")
 }
 
 func checkWithBearerAuth(client *http.Client, baseURL, path, apiKey, modelName string) (bool, error) {
@@ -595,10 +549,22 @@ func checkWithAPIKeyAuth(client *http.Client, baseURL, path, apiKey, modelName s
 	return doModelListCheck(client, req, modelName)
 }
 
-func checkGeminiModels(client *http.Client, baseURL, apiKey, modelName string) (bool, error) {
-	url := fmt.Sprintf("%s/v1beta/models?key=%s", strings.TrimRight(baseURL, "/"), apiKey)
+func checkGeminiModels(client *http.Client, baseURL, endpoint, apiKey, modelName string) (bool, error) {
+	sep := "?"
+	if strings.Contains(endpoint, "?") {
+		sep = "&"
+	}
+	url := fmt.Sprintf("%s%s%skey=%s", strings.TrimRight(baseURL, "/"), endpoint, sep, apiKey)
 	req, _ := http.NewRequest("GET", url, nil)
 	return doGeminiModelCheck(client, req, modelName)
+}
+
+// checkAzureModels Azure OpenAI: api-key header + api-version query
+func checkAzureModels(client *http.Client, baseURL, endpoint, apiKey, modelName string) (bool, error) {
+	url := fmt.Sprintf("%s%s?api-version=2024-06-01", strings.TrimRight(baseURL, "/"), endpoint)
+	req, _ := http.NewRequest("GET", url, nil)
+	req.Header.Set("api-key", apiKey)
+	return doModelListCheck(client, req, modelName)
 }
 
 func doModelListCheck(client *http.Client, req *http.Request, modelName string) (bool, error) {

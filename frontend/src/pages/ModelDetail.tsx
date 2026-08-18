@@ -1,26 +1,17 @@
-import { useState, useEffect, useRef } from "react";
-import { useTranslation } from "react-i18next";
+import { StatCard } from "@/components/dashboard";
+import { Input } from "@/components/ui/input";
 import { useModels } from "@/contexts/ModelsContext";
 import { useNavigation } from "@/contexts/NavigationContext";
-import { StatCard } from "@/components/dashboard";
-import {
-  Loader2,
-  Cpu,
-  Globe,
-  Link2,
-  ChevronLeft,
-  Play,
-  Square,
-  ExternalLink,
-} from "lucide-react";
-import { Browser } from "@wailsio/runtime";
-import { Input } from "@/components/ui/input";
-import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { Browser } from "@wailsio/runtime";
+import { ChevronLeft, Cpu, ExternalLink, Globe, Link2, Loader2, Play, Square } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import {
+  CheckModelBackend,
   GetModelBackendConfig,
   SetModelBackend,
-  CheckModelBackend,
 } from "../../bindings/token-wails/app";
 
 // 链上激活页面地址
@@ -43,9 +34,27 @@ const BACKENDS = [
 ] as const;
 
 const PROVIDER_OPTIONS = [
-  { value: 1, key: "openAI" },
-  { value: 2, key: "claude" },
-  { value: 3, key: "gemini" },
+  { value: 1, label: "OpenAI" },
+  { value: 2, label: "Claude" },
+  { value: 3, label: "Gemini" },
+  { value: 4, label: "DeepSeek" },
+  { value: 5, label: "Mistral" },
+  { value: 6, label: "Cohere" },
+  { value: 7, label: "Meta" },
+  { value: 8, label: "xAI" },
+  { value: 9, label: "Groq" },
+  { value: 10, label: "Together" },
+  { value: 11, label: "Fireworks" },
+  { value: 12, label: "Azure" },
+  { value: 13, label: "Perplexity" },
+  { value: 14, label: "Baidu" },
+  { value: 15, label: "Zhipu" },
+  { value: 16, label: "Doubao" },
+  { value: 17, label: "Moonshot" },
+  { value: 18, label: "Yi" },
+  { value: 19, label: "Baichuan" },
+  { value: 20, label: "SenseTime" },
+  { value: 21, label: "MiniMax" },
 ] as const;
 
 interface BackendState {
@@ -140,9 +149,7 @@ export default function ModelDetail() {
     return () => clearInterval(interval);
   }, []);
 
-  const elapsed = m
-    ? Math.floor((now - (forwardingStartTimes[m.name] || now)) / 1000)
-    : 0;
+  const elapsed = m ? Math.floor((now - (forwardingStartTimes[m.name] || now)) / 1000) : 0;
 
   useEffect(() => {
     if (!m) return;
@@ -157,9 +164,7 @@ export default function ModelDetail() {
           state[bt.key] = {
             url:
               bc?.url ||
-              (isCommercial
-                ? "https://api.openai.com"
-                : `http://localhost:${bt.defaultPort}`),
+              (isCommercial ? "https://api.openai.com" : `http://localhost:${bt.defaultPort}`),
             enabled: bc?.enabled || false,
             providerType: bc?.providerType || 1,
             apiKey: bc?.apiKey || "",
@@ -169,10 +174,10 @@ export default function ModelDetail() {
         setBackends(state);
         const urls: Record<string, string> = {};
         for (const bt of BACKENDS) {
-          urls[bt.key] =
-            state[bt.key]?.url || `http://localhost:${bt.defaultPort}`;
+          urls[bt.key] = state[bt.key]?.url || `http://localhost:${bt.defaultPort}`;
         }
         setSavedUrls(urls);
+
         if (activeBackend) setActiveTab(activeBackend);
       } catch {
         const state: Record<string, BackendState> = {};
@@ -180,9 +185,7 @@ export default function ModelDetail() {
         for (const bt of BACKENDS) {
           const isCommercial = bt.key === "commercial";
           state[bt.key] = {
-            url: isCommercial
-              ? "https://api.openai.com"
-              : `http://localhost:${bt.defaultPort}`,
+            url: isCommercial ? "https://api.openai.com" : `http://localhost:${bt.defaultPort}`,
             enabled: false,
             providerType: 1,
             apiKey: "",
@@ -303,9 +306,7 @@ export default function ModelDetail() {
               <h2 className="text-lg font-bold text-foreground">
                 {m.providerName ? (
                   <>
-                    <span className="text-muted-foreground font-medium">
-                      {m.providerName}
-                    </span>
+                    <span className="text-muted-foreground font-medium">{m.providerName}</span>
                     <span className="text-muted-foreground/30 mx-1">/</span>
                   </>
                 ) : null}
@@ -341,8 +342,7 @@ export default function ModelDetail() {
               {formatContextLength(m.contextLength)} context
             </div>
             <div className="text-[11px] text-muted-foreground/60 mt-1">
-              ${formatPrice(m.inPrice / 10000)} / $
-              {formatPrice(m.outPrice / 10000)}
+              ${formatPrice(m.inPrice / 10000)} / ${formatPrice(m.outPrice / 10000)}
             </div>
           </div>
         </div>
@@ -371,18 +371,12 @@ export default function ModelDetail() {
           {forwardingActive && forwardingAvailable ? (
             <>
               <Square size={14} />
-              <span className="text-sm font-medium tabular-nums">
-                {formatDuration(elapsed)}
-              </span>
+              <span className="text-sm font-medium tabular-nums">{formatDuration(elapsed)}</span>
             </>
           ) : forwardingActive ? (
-            <span className="text-sm font-medium">
-              {t("modelDetail.reconnecting")}
-            </span>
+            <span className="text-sm font-medium">{t("modelDetail.reconnecting")}</span>
           ) : current.enabled ? (
-            <span className="text-sm font-medium">
-              {t("modelDetail.starting")}
-            </span>
+            <span className="text-sm font-medium">{t("modelDetail.starting")}</span>
           ) : (
             <Play size={16} />
           )}
@@ -482,9 +476,7 @@ export default function ModelDetail() {
 
         {/* URL input */}
         <label className="text-[11px] font-medium text-muted-foreground mb-1.5 block uppercase tracking-wider">
-          {activeTab === "commercial"
-            ? t("modelDetail.providerBaseURL")
-            : "Local URL"}
+          {activeTab === "commercial" ? t("modelDetail.providerBaseURL") : "Local URL"}
         </label>
         <Input
           value={current.url}
@@ -495,15 +487,9 @@ export default function ModelDetail() {
             }
           }}
           placeholder={
-            activeTab === "commercial"
-              ? "https://api.openai.com"
-              : "http://localhost:11434"
+            activeTab === "commercial" ? "https://api.openai.com" : "http://localhost:11434"
           }
-          aria-label={
-            activeTab === "commercial"
-              ? t("modelDetail.providerBaseURL")
-              : "Local URL"
-          }
+          aria-label={activeTab === "commercial" ? t("modelDetail.providerBaseURL") : "Local URL"}
           className="h-10 text-sm font-mono bg-secondary/50 border-border"
           disabled={saving || isRunning}
         />
@@ -515,23 +501,23 @@ export default function ModelDetail() {
               <label className="text-[11px] font-medium text-muted-foreground mb-1.5 block uppercase tracking-wider">
                 {t("modelDetail.provider")}
               </label>
-              <div className="segment-control w-full">
+              <select
+                value={current.providerType}
+                onChange={(e) =>
+                  updateBackend(activeTab, {
+                    providerType: Number(e.target.value),
+                  })
+                }
+                disabled={isRunning}
+                aria-label={t("modelDetail.provider")}
+                className="h-10 w-full text-sm bg-secondary/50 border border-border rounded-lg px-3 disabled:opacity-40 disabled:cursor-not-allowed"
+              >
                 {PROVIDER_OPTIONS.map((opt) => (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    onClick={() => {
-                      if (isRunning) return;
-                      updateBackend(activeTab, { providerType: opt.value });
-                    }}
-                    disabled={isRunning}
-                    data-active={current.providerType === opt.value}
-                    className="segment-control-item py-2 flex-1 disabled:opacity-40 disabled:cursor-not-allowed"
-                  >
-                    {t(`modelDetail.${opt.key}`)}
-                  </button>
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
                 ))}
-              </div>
+              </select>
             </div>
             <div>
               <label className="text-[11px] font-medium text-muted-foreground mb-1.5 block uppercase tracking-wider">
@@ -540,13 +526,9 @@ export default function ModelDetail() {
               <Input
                 type="password"
                 value={current.apiKey || ""}
-                onChange={(e) =>
-                  updateBackend(activeTab, { apiKey: e.target.value })
-                }
-                onBlur={() =>
-                  handleSave(activeTab, current.url, current.enabled)
-                }
-                placeholder="sk-..."
+                onChange={(e) => updateBackend(activeTab, { apiKey: e.target.value })}
+                onBlur={() => handleSave(activeTab, current.url, current.enabled)}
+                placeholder={t("modelDetail.apiKeyPlaceholder")}
                 aria-label={t("modelDetail.apiKey")}
                 className="h-10 text-sm font-mono bg-secondary/50 border-border"
                 disabled={saving || isRunning}
@@ -576,20 +558,13 @@ export default function ModelDetail() {
             </>
           ) : current.enabled ? (
             <>
-              <Loader2
-                size={12}
-                className="animate-spin text-muted-foreground"
-              />
-              <span className="text-muted-foreground">
-                {t("modelDetail.startingProxy")}
-              </span>
+              <Loader2 size={12} className="animate-spin text-muted-foreground" />
+              <span className="text-muted-foreground">{t("modelDetail.startingProxy")}</span>
             </>
           ) : (
             <>
               <span className="status-dot bg-foreground/15" />
-              <span className="text-muted-foreground">
-                {t("modelDetail.forwardingDisabled")}
-              </span>
+              <span className="text-muted-foreground">{t("modelDetail.forwardingDisabled")}</span>
             </>
           )}
         </div>

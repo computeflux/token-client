@@ -15,6 +15,122 @@ import * as proxy$0 from "./internal/proxy/models.js";
  * @typedef {proxy$0.BackendType} BackendType
  */
 
+/**
+ * ComputeSharingStatus 算力共享状态
+ * 阶段5接入挖矿列表前：MiningActive / EarningsToday 为占位值。
+ */
+export class ComputeSharingStatus {
+    /**
+     * Creates a new ComputeSharingStatus instance.
+     * @param {Partial<ComputeSharingStatus>} [$$source = {}] - The source object to create the ComputeSharingStatus.
+     */
+    constructor($$source = {}) {
+        if (!("enabled" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["enabled"] = false;
+        }
+        if (!("relayRunning" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["relayRunning"] = false;
+        }
+        if (!("miningActive" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["miningActive"] = false;
+        }
+        if (!("earningsToday" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["earningsToday"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new ComputeSharingStatus instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {ComputeSharingStatus}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new ComputeSharingStatus(/** @type {Partial<ComputeSharingStatus>} */($$parsedSource));
+    }
+}
+
+/**
+ * DashboardStats 仪表盘统计（阶段3）
+ */
+export class DashboardStats {
+    /**
+     * Creates a new DashboardStats instance.
+     * @param {Partial<DashboardStats>} [$$source = {}] - The source object to create the DashboardStats.
+     */
+    constructor($$source = {}) {
+        if (!("totalModels" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["totalModels"] = 0;
+        }
+        if (!("activeModels" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["activeModels"] = 0;
+        }
+        if (!("runningProxies" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["runningProxies"] = 0;
+        }
+        if (!("availableModels" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["availableModels"] = 0;
+        }
+        if (!("computeSharing" in $$source)) {
+            /**
+             * @member
+             * @type {ComputeSharingStatus}
+             */
+            this["computeSharing"] = (new ComputeSharingStatus());
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new DashboardStats instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {DashboardStats}
+     */
+    static createFrom($$source = {}) {
+        const $$createField4_0 = $$createType0;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("computeSharing" in $$parsedSource) {
+            $$parsedSource["computeSharing"] = $$createField4_0($$parsedSource["computeSharing"]);
+        }
+        return new DashboardStats(/** @type {Partial<DashboardStats>} */($$parsedSource));
+    }
+}
+
 export const ModelBackendConfig = proxy$0.ModelBackendConfig;
 
 /**
@@ -146,6 +262,14 @@ export class ModelInfo {
              */
             this["apiKeys"] = [];
         }
+        if (!("source" in $$source)) {
+            /**
+             * "gateway" | "local"
+             * @member
+             * @type {string}
+             */
+            this["source"] = "";
+        }
 
         Object.assign(this, $$source);
     }
@@ -156,8 +280,8 @@ export class ModelInfo {
      * @returns {ModelInfo}
      */
     static createFrom($$source = {}) {
-        const $$createField7_0 = $$createType0;
-        const $$createField16_0 = $$createType0;
+        const $$createField7_0 = $$createType1;
+        const $$createField16_0 = $$createType1;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("inputModalities" in $$parsedSource) {
             $$parsedSource["inputModalities"] = $$createField7_0($$parsedSource["inputModalities"]);
@@ -166,6 +290,58 @@ export class ModelInfo {
             $$parsedSource["apiKeys"] = $$createField16_0($$parsedSource["apiKeys"]);
         }
         return new ModelInfo(/** @type {Partial<ModelInfo>} */($$parsedSource));
+    }
+}
+
+/**
+ * ProviderKeyConfig 厂商 key 配置（方案 A：全局配置一次，各模型复用）
+ */
+export class ProviderKeyConfig {
+    /**
+     * Creates a new ProviderKeyConfig instance.
+     * @param {Partial<ProviderKeyConfig>} [$$source = {}] - The source object to create the ProviderKeyConfig.
+     */
+    constructor($$source = {}) {
+        if (!("providerType" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["providerType"] = 0;
+        }
+        if (!("name" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["name"] = "";
+        }
+        if (!("baseURL" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["baseURL"] = "";
+        }
+        if (!("apiKey" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["apiKey"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new ProviderKeyConfig instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {ProviderKeyConfig}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new ProviderKeyConfig(/** @type {Partial<ProviderKeyConfig>} */($$parsedSource));
     }
 }
 
@@ -189,6 +365,20 @@ export class RelayStatus {
              */
             this["port"] = 0;
         }
+        if (!("uptimeSec" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["uptimeSec"] = 0;
+        }
+        if (!("requestCount" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["requestCount"] = 0;
+        }
 
         Object.assign(this, $$source);
     }
@@ -201,6 +391,69 @@ export class RelayStatus {
     static createFrom($$source = {}) {
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         return new RelayStatus(/** @type {Partial<RelayStatus>} */($$parsedSource));
+    }
+}
+
+/**
+ * RoutingModelInfo 智能路由页的模型条目
+ */
+export class RoutingModelInfo {
+    /**
+     * Creates a new RoutingModelInfo instance.
+     * @param {Partial<RoutingModelInfo>} [$$source = {}] - The source object to create the RoutingModelInfo.
+     */
+    constructor($$source = {}) {
+        if (!("modelName" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["modelName"] = "";
+        }
+        if (!("enabledBackends" in $$source)) {
+            /**
+             * 已启用的后端 key（按路由优先级排序）
+             * @member
+             * @type {string[]}
+             */
+            this["enabledBackends"] = [];
+        }
+        if (!("policy" in $$source)) {
+            /**
+             * 当前策略（缺省 priority）
+             * @member
+             * @type {string}
+             */
+            this["policy"] = "";
+        }
+        if (!("priority" in $$source)) {
+            /**
+             * 已保存的后端优先级顺序
+             * @member
+             * @type {string[]}
+             */
+            this["priority"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new RoutingModelInfo instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {RoutingModelInfo}
+     */
+    static createFrom($$source = {}) {
+        const $$createField1_0 = $$createType1;
+        const $$createField3_0 = $$createType1;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("enabledBackends" in $$parsedSource) {
+            $$parsedSource["enabledBackends"] = $$createField1_0($$parsedSource["enabledBackends"]);
+        }
+        if ("priority" in $$parsedSource) {
+            $$parsedSource["priority"] = $$createField3_0($$parsedSource["priority"]);
+        }
+        return new RoutingModelInfo(/** @type {Partial<RoutingModelInfo>} */($$parsedSource));
     }
 }
 
@@ -254,4 +507,5 @@ export class UserInfo {
 }
 
 // Private type creation functions
-const $$createType0 = $Create.Array($Create.Any);
+const $$createType0 = ComputeSharingStatus.createFrom;
+const $$createType1 = $Create.Array($Create.Any);

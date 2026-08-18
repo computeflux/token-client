@@ -73,10 +73,15 @@ func (gc *GatewayClient) SetConfig(addr, apiKey string) {
 	}
 }
 
-// Connect 连接到网关
+// Connect 连接到网关（仅当有分享中的模型时才会真正握手）
 func (gc *GatewayClient) Connect() error {
 	gc.mu.Lock()
 	defer gc.mu.Unlock()
+
+	// 没有任何模型在分享时不连接网关
+	if len(gc.models) == 0 {
+		return fmt.Errorf("no shared models, gateway connect skipped")
+	}
 
 	if gc.conn != nil {
 		gc.conn.Close()
@@ -379,9 +384,19 @@ func (gc *GatewayClient) reconnect() {
 	for {
 		gc.mu.Lock()
 		hasModels := len(gc.models) > 0
+		apiKey := gc.apiKey
 		gc.mu.Unlock()
+
 		if !hasModels {
 			log.Printf("[GATEWAY] no models registered, stop reconnecting")
+			return
+		}
+		// 未登录（无凭据）时不重连，避免无限失败循环
+		if apiKey == "" {
+			apiKey = gc.getLoginToken()
+		}
+		if apiKey == "" {
+			log.Printf("[GATEWAY] no credentials, stop reconnecting")
 			return
 		}
 

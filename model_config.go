@@ -142,10 +142,26 @@ func (a *App) SetModelBackend(modelName string, backend BackendType, url string,
 	}
 
 	// 启用时启动代理
-	if enabled && url != "" {
+	if enabled {
+		// 商业模型：key / URL 为空时回退到全局厂商配置（方案 A）
+		if providerType != 0 {
+			if apiKey == "" {
+				apiKey = providerApiKey(providerType)
+			}
+			if url == "" {
+				url = providerBaseURL(providerType)
+			}
+		}
+
+		if url == "" {
+			result["error"] = "backend URL is required"
+			return result
+		}
+
 		if providerType == 0 {
-			// 本地模型：必须已在网关注册且激活，未激活注册进握手会导致整条连接被拒
-			if !a.fetchActiveModels()[modelName] {
+			// 本地模型：已登录时必须已在网关注册且激活，未激活注册进握手会导致整条连接被拒；
+			// 未登录（免登录模式）时跳过该检查，仅本地转发可用。
+			if a.getAccessToken() != "" && !a.fetchActiveModels()[modelName] {
 				msg := "model not registered or inactive on gateway"
 				log.Printf("[CONFIG] %s: %s", modelName, msg)
 				result["error"] = msg
@@ -170,6 +186,11 @@ func (a *App) SetModelBackend(modelName string, backend BackendType, url string,
 		}
 		result["running"] = mp.IsRunning()
 		result["localURL"] = mp.LocalURL
+
+		// 多后端模型：网关注册改指向 Relay 统一入口（覆盖单后端注册）
+		if a.modelHasRouting(modelName) && a.relay.server != nil && a.relay.server.IsRunning() {
+			gatewayClient.RegisterModel(modelName, relayAddr(a.relay.Port))
+		}
 	} else {
 		proxyManager.StopProxy(modelName)
 	}
@@ -187,21 +208,26 @@ func (a *App) emitModelConfigs() {
 	// 已简化，不再需要
 }
 
-// restoreProxies 启动时恢复之前启用的代理，只恢复网关上已激活的本地模型。
-// 未激活模型（IsActive=false）注册进握手会被网关拒绝，导致整个连接被断开。
+// restoreProxies 启动时恢复之前启用的代理。
+// 已登录时只恢复网关上已激活的本地模型（未激活注册进握手会被网关拒绝，导致整个连接被断开）；
+// 未登录（免登录模式）时直接恢复全部启用的后端，仅本地转发可用。
 func (a *App) restoreProxies() {
 	modelConfigsMu.RLock()
 	defer modelConfigsMu.RUnlock()
 
-	activeModels := a.fetchActiveModels()
+	// 已登录时拉取网关激活模型集合用于过滤；未登录则跳过过滤
+	var activeModels map[string]bool
+	if a.getAccessToken() != "" {
+		activeModels = a.fetchActiveModels()
+	}
 
 	for modelName, cfg := range modelConfigs.Models {
 		for backend, bc := range cfg.Backends {
 			if !bc.Enabled || bc.URL == "" {
 				continue
 			}
-			// 本地模型必须已在网关注册且激活；未激活/未注册的跳过，避免握手被拒
-			if bc.ProviderType == 0 && !activeModels[modelName] {
+			// 本地模型：已登录且未激活时跳过，避免握手被拒
+			if bc.ProviderType == 0 && activeModels != nil && !activeModels[modelName] {
 				log.Printf("[RESTORE] skip %s: not registered or inactive on gateway", modelName)
 				continue
 			}

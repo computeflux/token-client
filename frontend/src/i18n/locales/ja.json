@@ -9,7 +9,18 @@
     "loadFailed": "モデルの読み込みに失敗しました",
     "modelNotActive": "モデルはオンチェーンで未アクティブです。先にアクティブ化してください",
     "activateModel": "アクティブ化へ",
-    "checkUpdate": "更新を確認"
+    "checkUpdate": "更新を確認",
+    "availableModels": "利用可能モデル",
+    "activeModels": "{{count}} 件アクティブ",
+    "runningModels": "実行中",
+    "gateway": "ゲートウェイ",
+    "connected": "接続済み",
+    "disconnected": "未接続",
+    "gatewayModels": "{{count}} 件登録",
+    "computeSharing": "コンピューティング共有",
+    "computeOn": "オン",
+    "computeOff": "オフ",
+    "modelListEmpty": "モデルがありません。ログインするか、モデルを設定してください。"
   },
   "modelDetail": {
     "reconnecting": "再接続中",
@@ -26,7 +37,14 @@
     "forwardingTo": "{{name}} → {{url}} を転送中",
     "proxyRunningUnavailable": "プロキシ実行中、モデルに到達できません",
     "startingProxy": "プロキシを起動中...",
-    "forwardingDisabled": "転送は無効です"
+    "forwardingDisabled": "転送は無効です",
+    "routing": "スマートルーティング",
+    "routingPolicy": "スケジューリングポリシー",
+    "routingPriority": "バックエンド優先度",
+    "routingHint": "リクエストは優先度順に最初の健全なバックエンドへ転送されます（プレースホルダー）",
+    "policy_priority": "優先度",
+    "policy_roundrobin": "ラウンドロビン",
+    "policy_random": "ランダム"
   },
   "titleBar": {
     "dashboard": "ダッシュボード",
@@ -46,10 +64,46 @@
     "connectToDapp": "DAPPに接続",
     "completeInBrowser": "ブラウザでログインを完了してください"
   },
+  "loginBanner": {
+    "notLoggedIn": "ログインするとコンピューティング共有機能が使えます",
+    "login": "ログイン"
+  },
+  "computeSharingPage": {
+    "title": "コンピューティング共有",
+    "notLoggedIn": "ログインしてマイニングリストを表示しモデルを共有",
+    "login": "ログイン",
+    "modelsTitle": "モデル一覧",
+    "modelsHint": "「モデル」ページでプロバイダーのAPIキーを設定し、ここからモデルを選択して使用します。",
+    "miningTitle": "マイニング",
+    "earnings": "収益",
+    "running": "実行中",
+    "stopped": "停止済み",
+    "share": "共有",
+    "shareOn": "共有中",
+    "copyLink": "コピー",
+    "copied": "コピー済み",
+    "copyFailed": "コピー失敗",
+    "empty": "マイニングタスクはありません",
+    "loadFailed": "マイニングリストの読み込みに失敗しました"
+  },
   "sidebar": {
     "dashboard": "ダッシュボード",
     "models": "モデル一覧",
-    "errorLog": "エラーログ"
+    "errorLog": "エラーログ",
+    "computeSharing": "コンピューティング共有",
+    "smartRouting": "スマートルーティング"
+  },
+  "smartRouting": {
+    "title": "スマートルーティング",
+    "relayEntry": "統一エントリー",
+    "relayRunning": "実行中",
+    "relayStopped": "停止中",
+    "start": "開始",
+    "stop": "停止",
+    "uptime": "稼働時間",
+    "requests": "リクエスト数",
+    "noModels": "ルーティング可能なモデルがありません。先にモデルで2つ以上のバックエンドを有効にしてください。",
+    "needTwoBackends": "2つ以上の有効なバックエンドが必要"
   },
   "gateway": {
     "reconnecting": "ゲートウェイに再接続中..."

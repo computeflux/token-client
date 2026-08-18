@@ -31,7 +31,7 @@ export class BackendConfig {
         }
         if (!("providerType" in $$source)) {
             /**
-             * 0=local, 1=OpenAI, 2=Claude, 3=Gemini
+             * 0=local, 1=OpenAI, 2=Claude, 3=Gemini, 4+=见 ProviderRegistry
              * @member
              * @type {number}
              */
@@ -145,6 +145,13 @@ export class ModelBackendConfig {
              */
             this["backends"] = {};
         }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {RoutingConfig | undefined}
+             */
+            this["routing"] = undefined;
+        }
 
         Object.assign(this, $$source);
     }
@@ -156,11 +163,59 @@ export class ModelBackendConfig {
      */
     static createFrom($$source = {}) {
         const $$createField0_0 = $$createType1;
+        const $$createField1_0 = $$createType2;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("backends" in $$parsedSource) {
             $$parsedSource["backends"] = $$createField0_0($$parsedSource["backends"]);
         }
+        if ("routing" in $$parsedSource) {
+            $$parsedSource["routing"] = $$createField1_0($$parsedSource["routing"]);
+        }
         return new ModelBackendConfig(/** @type {Partial<ModelBackendConfig>} */($$parsedSource));
+    }
+}
+
+/**
+ * RoutingConfig 模型的智能路由配置（占位版：策略 + 后端优先级）
+ */
+export class RoutingConfig {
+    /**
+     * Creates a new RoutingConfig instance.
+     * @param {Partial<RoutingConfig>} [$$source = {}] - The source object to create the RoutingConfig.
+     */
+    constructor($$source = {}) {
+        if (/** @type {any} */(false)) {
+            /**
+             * priority | roundrobin | random（缺省 priority）
+             * @member
+             * @type {string | undefined}
+             */
+            this["policy"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * 后端优先级顺序（BackendType 字符串）
+             * @member
+             * @type {string[] | undefined}
+             */
+            this["priority"] = undefined;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new RoutingConfig instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {RoutingConfig}
+     */
+    static createFrom($$source = {}) {
+        const $$createField1_0 = $$createType3;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("priority" in $$parsedSource) {
+            $$parsedSource["priority"] = $$createField1_0($$parsedSource["priority"]);
+        }
+        return new RoutingConfig(/** @type {Partial<RoutingConfig>} */($$parsedSource));
     }
 }
 
@@ -212,3 +267,5 @@ export class TrafficPoint {
 // Private type creation functions
 const $$createType0 = BackendConfig.createFrom;
 const $$createType1 = $Create.Map($Create.Any, $$createType0);
+const $$createType2 = RoutingConfig.createFrom;
+const $$createType3 = $Create.Array($Create.Any);

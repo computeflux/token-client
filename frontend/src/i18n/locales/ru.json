@@ -9,7 +9,18 @@
     "loadFailed": "Не удалось загрузить модели",
     "modelNotActive": "Модель не активирована в сети. Сначала активируйте её",
     "activateModel": "Перейти к активации",
-    "checkUpdate": "Проверить обновления"
+    "checkUpdate": "Проверить обновления",
+    "availableModels": "Доступные модели",
+    "activeModels": "Активно: {{count}}",
+    "runningModels": "Запущено",
+    "gateway": "Шлюз",
+    "connected": "Подключено",
+    "disconnected": "Не подключено",
+    "gatewayModels": "Зарегистрировано: {{count}}",
+    "computeSharing": "Обмен мощностью",
+    "computeOn": "Вкл",
+    "computeOff": "Выкл",
+    "modelListEmpty": "Моделей пока нет. Войдите или настройте модель."
   },
   "modelDetail": {
     "reconnecting": "Переподключение",
@@ -26,7 +37,14 @@
     "forwardingTo": "Пересылка {{name}} → {{url}}",
     "proxyRunningUnavailable": "Прокси запущен, модель недоступна",
     "startingProxy": "Запуск прокси...",
-    "forwardingDisabled": "Пересылка отключена"
+    "forwardingDisabled": "Пересылка отключена",
+    "routing": "Умная маршрутизация",
+    "routingPolicy": "Политика планирования",
+    "routingPriority": "Приоритет бэкендов",
+    "routingHint": "Запросы направляются первому доступному бэкенду в порядке приоритета (заглушка)",
+    "policy_priority": "Приоритет",
+    "policy_roundrobin": "Round Robin",
+    "policy_random": "Случайно"
   },
   "titleBar": {
     "dashboard": "Панель управления",
@@ -46,10 +64,46 @@
     "connectToDapp": "Подключиться к DAPP",
     "completeInBrowser": "Пожалуйста, завершите вход в браузере"
   },
+  "loginBanner": {
+    "notLoggedIn": "Войдите, чтобы открыть функцию обмена вычислительной мощностью",
+    "login": "Войти"
+  },
+  "computeSharingPage": {
+    "title": "Обмен мощностью",
+    "notLoggedIn": "Войдите, чтобы просмотреть майнинг и делиться моделями",
+    "login": "Войти",
+    "modelsTitle": "Список моделей",
+    "modelsHint": "Настройте API-ключи провайдеров на странице «Модели», затем выберите модель здесь.",
+    "miningTitle": "Майнинг",
+    "earnings": "Доход",
+    "running": "Запущено",
+    "stopped": "Остановлено",
+    "share": "Поделиться",
+    "shareOn": "Общий доступ",
+    "copyLink": "Копировать",
+    "copied": "Скопировано",
+    "copyFailed": "Не удалось скопировать",
+    "empty": "Нет задач майнинга",
+    "loadFailed": "Не удалось загрузить список майнинга"
+  },
   "sidebar": {
     "dashboard": "Панель управления",
     "models": "Список моделей",
-    "errorLog": "Журнал ошибок"
+    "errorLog": "Журнал ошибок",
+    "computeSharing": "Обмен мощностью",
+    "smartRouting": "Умная маршрутизация"
+  },
+  "smartRouting": {
+    "title": "Умная маршрутизация",
+    "relayEntry": "Единая точка входа",
+    "relayRunning": "Запущено",
+    "relayStopped": "Остановлено",
+    "start": "Запустить",
+    "stop": "Остановить",
+    "uptime": "Время работы",
+    "requests": "Запросы",
+    "noModels": "Нет маршрутизируемых моделей. Включите два или более бэкенда для модели.",
+    "needTwoBackends": "Нужно ≥2 включённых бэкенда"
   },
   "gateway": {
     "reconnecting": "Переподключение к шлюзу..."

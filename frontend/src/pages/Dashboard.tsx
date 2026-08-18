@@ -1,61 +1,44 @@
-import { useState, useCallback, useEffect } from "react";
-import { useTranslation } from "react-i18next";
+import LoginBanner from "@/components/LoginBanner";
+import { TrafficChart } from "@/components/TrafficChart";
+import type { TrafficStats } from "@/components/TrafficChart";
+import { StatCard } from "@/components/dashboard";
 import { useErrorLog } from "@/contexts/ErrorLogContext";
 import { useModels } from "@/contexts/ModelsContext";
 import { useNavigation } from "@/contexts/NavigationContext";
-import { StatCard } from "@/components/dashboard";
-import { TrafficChart } from "@/components/TrafficChart";
-import type { TrafficStats } from "@/components/TrafficChart";
-import {
-  AlertTriangle,
-  Download,
-  ExternalLink,
-  Loader2,
-  Cpu,
-  Globe,
-  RefreshCw,
-  Activity,
-} from "lucide-react";
-import { Browser } from "@wailsio/runtime";
-import { CheckForUpdates, GetCurrentVersion } from "../../bindings/token-wails/app";
 import { cn } from "@/lib/utils";
+import { Activity, AlertTriangle, Download, Loader2, RefreshCw } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import {
+  CheckForUpdates,
+  GetCurrentVersion,
+  GetDashboardStats,
+  GetGatewayStatus,
+} from "../../bindings/token-wails/app";
 
-// 链上激活页面地址
-const ACTIVATE_URL = "https://test.computeflux.ai/dashboard";
-
-const modalityColors: Record<string, string> = {
-  Text: "bg-blue-500/10 text-blue-400 border-blue-500/20",
-  Image: "bg-purple-500/10 text-purple-400 border-purple-500/20",
-  File: "bg-amber-500/10 text-amber-400 border-amber-500/20",
-  Audio: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20",
-  Video: "bg-rose-500/10 text-rose-400 border-rose-500/20",
-};
-
-function formatContextLength(n: number): string {
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(0)}M`;
-  if (n >= 1_000) return `${(n / 1_000).toFixed(0)}K`;
-  if (n > 0) return `${n}`;
-  return "—";
+interface DashboardStatsShape {
+  totalModels: number;
+  activeModels: number;
+  runningProxies: number;
+  availableModels: number;
+  computeSharing: {
+    enabled: boolean;
+    relayRunning: boolean;
+    miningActive: boolean;
+    earningsToday: number;
+  };
 }
 
-function formatPrice(n: number): string {
-  if (n === 0) return "—";
-  if (n < 0.01) return n.toFixed(4);
-  if (n < 1) return n.toFixed(2);
-  return n.toFixed(0);
+interface GatewayStatusShape {
+  connected: boolean;
+  address: string;
+  reconnecting: boolean;
+  modelCount: number;
 }
 
 export default function Dashboard() {
   const { t } = useTranslation();
-  const {
-    models,
-    loading,
-    error,
-    refresh,
-    runningProxies,
-    proxyAvailable,
-    selectModel,
-  } = useModels();
+  const { refresh } = useModels();
   const { setCurrentPage } = useNavigation();
   const { unreadCount } = useErrorLog();
   const [refreshing, setRefreshing] = useState(false);
@@ -65,9 +48,33 @@ export default function Dashboard() {
     latestRequests: 0,
     totalRequests: 0,
   });
+  const [stats, setStats] = useState<DashboardStatsShape | null>(null);
+  const [gatewayStatus, setGatewayStatus] = useState<GatewayStatusShape | null>(null);
 
   const handleTrafficStats = useCallback((stats: TrafficStats) => {
     setTrafficStats(stats);
+  }, []);
+
+  // 仪表盘统计 + 网关状态：15s 轮询兜底
+  useEffect(() => {
+    let mounted = true;
+    const load = async () => {
+      try {
+        const [s, gs] = await Promise.all([GetDashboardStats(), GetGatewayStatus()]);
+        if (mounted) {
+          setStats(s as unknown as DashboardStatsShape);
+          setGatewayStatus(gs as unknown as GatewayStatusShape);
+        }
+      } catch {
+        // ignore
+      }
+    };
+    load();
+    const interval = setInterval(load, 15000);
+    return () => {
+      mounted = false;
+      clearInterval(interval);
+    };
   }, []);
 
   const handleRefresh = async () => {
@@ -89,36 +96,11 @@ export default function Dashboard() {
     });
   };
 
-  const handleSelectModel = (model: (typeof models)[number]) => {
-    selectModel(model);
-    setCurrentPage("model-detail");
-  };
-
-  if (loading) {
-    return (
-      <div className="flex justify-center py-20">
-        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground/50" />
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="mx-auto px-6 py-6">
-        <div className="rounded-2xl border border-dashed border-destructive/50 px-4 py-12 text-center">
-          <p className="text-sm text-destructive">
-            {t("dashboard.loadFailed")}
-          </p>
-          <p className="text-xs text-muted-foreground mt-1 font-mono">
-            {error}
-          </p>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="px-6 py-2 pb-10 max-w-6xl mx-auto">
+      {/* 未登录软提示横幅 */}
+      <LoginBanner />
+
       {/* Refresh / Error log / Update */}
       <div className="flex justify-end mb-4 gap-2">
         {appVersion !== "dev" && (
@@ -128,10 +110,7 @@ export default function Dashboard() {
             disabled={checkingUpdate}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-full border border-border hover:bg-accent transition-colors disabled:opacity-50"
           >
-            <Download
-              size={12}
-              className={checkingUpdate ? "animate-pulse" : ""}
-            />
+            <Download size={12} className={checkingUpdate ? "animate-pulse" : ""} />
             {t("dashboard.checkUpdate")}
           </button>
         )}
@@ -146,7 +125,7 @@ export default function Dashboard() {
           />
           {t("sidebar.errorLog")}
           {unreadCount > 0 && (
-            <span className="inline-flex items-center justify-center min-w-[16px] h-4 px-1 rounded-full bg-red-500/90 text-white text-[10px] font-semibold tabular-nums">
+            <span className="inline-flex items-center justify-center min-w-4 h-4 px-1 rounded-full bg-red-500/90 text-white text-[10px] font-semibold tabular-nums">
               {unreadCount > 99 ? "99+" : unreadCount}
             </span>
           )}
@@ -162,7 +141,7 @@ export default function Dashboard() {
         </button>
       </div>
 
-      {/* Activity line chart */}
+      {/* Activity line chart（置顶） */}
       <StatCard className="p-0 flex flex-col mb-6">
         <div className="flex items-center p-4 justify-between mb-0">
           <div className="flex items-center gap-2 text-sm font-medium text-foreground">
@@ -178,126 +157,96 @@ export default function Dashboard() {
           </div>
         </div>
         <div className="flex-1 flex flex-col">
-          <TrafficChart
-            className="h-full min-w-0"
-            onStats={handleTrafficStats}
-          />
+          <TrafficChart className="h-full min-w-0" onStats={handleTrafficStats} />
         </div>
       </StatCard>
 
-      {/* Models grid */}
-      <div>
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-medium text-foreground">
-            {t("dashboard.modelList")}
-          </h2>
-          <span className="text-xs text-muted-foreground">
-            {t("dashboard.modelCount", { count: models.length })}
-          </span>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-          {models.map((model) => {
-            const isRunning = runningProxies.has(model.name);
-            const isAvailable = proxyAvailable.has(model.name);
-            return (
-              <button
-                type="button"
-                key={model.id}
-                onClick={() => handleSelectModel(model)}
+      {/* Stats row */}
+      {stats && (
+        <div className="grid grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
+          <StatCard padding="sm">
+            <div className="flex flex-col">
+              <span className="text-[11px] uppercase tracking-wider text-muted-foreground">
+                {t("dashboard.availableModels")}
+              </span>
+              <span className="text-xl font-semibold mt-1 tabular-nums">
+                {stats.availableModels}
+                <span className="text-sm text-muted-foreground font-normal">
+                  {" "}
+                  / {stats.totalModels}
+                </span>
+              </span>
+              <span className="text-xs text-muted-foreground mt-0.5">
+                {t("dashboard.activeModels", { count: stats.activeModels })}
+              </span>
+            </div>
+          </StatCard>
+          <StatCard padding="sm">
+            <div className="flex flex-col">
+              <span className="text-[11px] uppercase tracking-wider text-muted-foreground">
+                {t("dashboard.runningModels")}
+              </span>
+              <span className="text-xl font-semibold mt-1 tabular-nums">
+                {stats.runningProxies}
+              </span>
+              <span className="text-xs text-muted-foreground mt-0.5">
+                {t("dashboard.forwardingActivity")}
+              </span>
+            </div>
+          </StatCard>
+          <StatCard padding="sm">
+            <div className="flex flex-col">
+              <span className="text-[11px] uppercase tracking-wider text-muted-foreground">
+                {t("dashboard.gateway")}
+              </span>
+              <span
                 className={cn(
-                  "dashboard-card text-left p-4 transition-all duration-200 hover:border-foreground/20 group",
-                  !model.isActive && "opacity-90",
+                  "inline-flex items-center gap-1.5 text-sm font-medium mt-1",
+                  gatewayStatus?.connected ? "text-emerald-400" : "text-amber-400",
                 )}
               >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-10 h-10 rounded-xl bg-secondary flex items-center justify-center shrink-0">
-                      {model.uri ? <Globe size={18} /> : <Cpu size={18} />}
-                    </div>
-                    <div className="min-w-0">
-                      <h3 className="text-sm font-semibold text-foreground truncate">
-                        {model.providerName ? (
-                          <>
-                            <span className="text-muted-foreground font-normal">
-                              {model.providerName}
-                            </span>
-                            <span className="text-muted-foreground/40 mx-0.5">
-                              /
-                            </span>
-                          </>
-                        ) : null}
-                        {model.displayName}
-                      </h3>
-                      <div className="flex items-center gap-1 mt-1">
-                        {model.inputModalities.slice(0, 3).map((mod) => (
-                          <span
-                            key={mod}
-                            className={cn(
-                              "inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-medium border",
-                              modalityColors[mod] ||
-                                "bg-foreground/5 text-muted-foreground border-foreground/10",
-                            )}
-                          >
-                            {mod}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                  <span
-                    className={cn(
-                      "status-dot shrink-0 mt-1.5",
-                      !model.isActive
-                        ? "bg-foreground/25"
-                        : isRunning && isAvailable
-                          ? "bg-emerald-400 glow-emerald"
-                          : isRunning
-                            ? "bg-red-400 glow-red"
-                            : "bg-foreground/15",
-                    )}
-                  />
-                </div>
-                {!model.isActive ? (
-                  <div className="mt-4 pt-3 border-t border-border/50">
-                    <p className="text-xs text-muted-foreground mb-2">
-                      {t("dashboard.modelNotActive")}
-                    </p>
-                    <span
-                      role="button"
-                      tabIndex={0}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        Browser.OpenURL(ACTIVATE_URL);
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") {
-                          e.stopPropagation();
-                          Browser.OpenURL(ACTIVATE_URL);
-                        }
-                      }}
-                      className="inline-flex items-center justify-center gap-1.5 w-full px-3 py-1.5 text-xs rounded-lg bg-foreground/5 text-foreground border border-foreground/10 hover:bg-foreground/10 transition-colors"
-                    >
-                      <ExternalLink size={12} />
-                      {t("dashboard.activateModel")}
-                    </span>
-                  </div>
-                ) : (
-                  <div className="mt-4 pt-3 border-t border-border/50 flex items-center justify-between text-xs text-muted-foreground">
-                    <span>
-                      {formatContextLength(model.contextLength)} context
-                    </span>
-                    <span>
-                      {model.inPrice > 0
-                        ? `$${formatPrice(model.inPrice / 10000)} /M`
-                        : "—"}
-                    </span>
-                  </div>
+                <span
+                  className={cn(
+                    "w-1.5 h-1.5 rounded-full",
+                    gatewayStatus?.connected ? "bg-emerald-400" : "bg-amber-400",
+                  )}
+                />
+                {gatewayStatus?.connected ? t("dashboard.connected") : t("dashboard.disconnected")}
+              </span>
+              {gatewayStatus?.connected && (
+                <span className="text-xs text-muted-foreground mt-0.5">
+                  {t("dashboard.gatewayModels", {
+                    count: gatewayStatus.modelCount,
+                  })}
+                </span>
+              )}
+            </div>
+          </StatCard>
+          <StatCard padding="sm">
+            <div className="flex flex-col">
+              <span className="text-[11px] uppercase tracking-wider text-muted-foreground">
+                {t("dashboard.computeSharing")}
+              </span>
+              <span
+                className={cn(
+                  "inline-flex items-center gap-1.5 text-sm font-medium mt-1",
+                  stats.computeSharing.enabled ? "text-emerald-400" : "text-muted-foreground",
                 )}
-              </button>
-            );
-          })}
+              >
+                <span
+                  className={cn(
+                    "w-1.5 h-1.5 rounded-full",
+                    stats.computeSharing.enabled ? "bg-emerald-400" : "bg-foreground/25",
+                  )}
+                />
+                {stats.computeSharing.enabled
+                  ? t("dashboard.computeOn")
+                  : t("dashboard.computeOff")}
+              </span>
+            </div>
+          </StatCard>
         </div>
-      </div>
+      )}
     </div>
   );
 }
