@@ -47,30 +47,30 @@ func getGqlURL() string {
 	return defaultAPIBaseURL + "/gql"
 }
 
-// GetModels 获取模型列表：已登录返回网关模型 + 本地配置模型合并结果；
-// 未登录返回本地配置模型（登录非必须，本地功能无需登录）。
+// GetModels 获取模型列表：网关模型（登录时）+ 已配置厂商 key 拉取的模型 + 本地配置模型合并结果。
+// 合并顺序网关 > provider > 本地，按名称去重。
 func (a *App) GetModels() []ModelInfo {
 	a.mu.Lock()
 	token := a.accessToken
 	a.mu.Unlock()
 
-	if token == "" {
-		// 未登录：只返回本地配置模型
-		return a.localModels()
-	}
-
-	// 已登录：网关模型 + 本地配置模型（按名称去重，网关优先）
-	gatewayModels := a.fetchGatewayModels(token)
 	localModels := a.localModels()
+	// 已配置厂商 key 拉取的模型（登录与否都可用）
+	providerModels := a.fetchProviderModels()
 
-	merged := make([]ModelInfo, 0, len(gatewayModels)+len(localModels))
-	seen := make(map[string]bool, len(gatewayModels))
-	for _, m := range gatewayModels {
-		seen[m.Name] = true
-		merged = append(merged, m)
+	var gatewayModels []ModelInfo
+	if token != "" {
+		gatewayModels = a.fetchGatewayModels(token)
 	}
-	for _, m := range localModels {
-		if !seen[m.Name] {
+
+	merged := make([]ModelInfo, 0, len(gatewayModels)+len(providerModels)+len(localModels))
+	seen := make(map[string]bool, len(gatewayModels)+len(providerModels)+len(localModels))
+	for _, src := range [][]ModelInfo{gatewayModels, providerModels, localModels} {
+		for _, m := range src {
+			if seen[m.Name] {
+				continue
+			}
+			seen[m.Name] = true
 			merged = append(merged, m)
 		}
 	}
@@ -119,9 +119,7 @@ func (a *App) fetchGatewayModels(token string) []ModelInfo {
 		edge_models {
 			name
 			providerId
-			providerType
 			modelId
-			uri
 			inputModalities
 			contextLength
 			inPrice

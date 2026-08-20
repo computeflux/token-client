@@ -395,12 +395,166 @@ export class RelayStatus {
 }
 
 /**
- * RoutingModelInfo 智能路由页的模型条目
+ * RouteInfo 前端路由页展示用
  */
-export class RoutingModelInfo {
+export class RouteInfo {
     /**
-     * Creates a new RoutingModelInfo instance.
-     * @param {Partial<RoutingModelInfo>} [$$source = {}] - The source object to create the RoutingModelInfo.
+     * Creates a new RouteInfo instance.
+     * @param {Partial<RouteInfo>} [$$source = {}] - The source object to create the RouteInfo.
+     */
+    constructor($$source = {}) {
+        if (!("routeName" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["routeName"] = "";
+        }
+        if (!("policy" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["policy"] = "";
+        }
+        if (!("targets" in $$source)) {
+            /**
+             * 绑定的目标模型名（带前缀）
+             * @member
+             * @type {string[]}
+             */
+            this["targets"] = [];
+        }
+        if (!("targetExamples" in $$source)) {
+            /**
+             * model -> 语义策略下该模型的示例话语
+             * @member
+             * @type {{ [_ in string]?: string[] }}
+             */
+            this["targetExamples"] = {};
+        }
+        if (!("semantic" in $$source)) {
+            /**
+             * @member
+             * @type {RouteSemanticConfig}
+             */
+            this["semantic"] = (new RouteSemanticConfig());
+        }
+        if (!("threshold" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["threshold"] = 0;
+        }
+        if (!("keywords" in $$source)) {
+            /**
+             * @member
+             * @type {string[]}
+             */
+            this["keywords"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new RouteInfo instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {RouteInfo}
+     */
+    static createFrom($$source = {}) {
+        const $$createField2_0 = $$createType1;
+        const $$createField3_0 = $$createType2;
+        const $$createField4_0 = $$createType3;
+        const $$createField6_0 = $$createType1;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("targets" in $$parsedSource) {
+            $$parsedSource["targets"] = $$createField2_0($$parsedSource["targets"]);
+        }
+        if ("targetExamples" in $$parsedSource) {
+            $$parsedSource["targetExamples"] = $$createField3_0($$parsedSource["targetExamples"]);
+        }
+        if ("semantic" in $$parsedSource) {
+            $$parsedSource["semantic"] = $$createField4_0($$parsedSource["semantic"]);
+        }
+        if ("keywords" in $$parsedSource) {
+            $$parsedSource["keywords"] = $$createField6_0($$parsedSource["keywords"]);
+        }
+        return new RouteInfo(/** @type {Partial<RouteInfo>} */($$parsedSource));
+    }
+}
+
+/**
+ * RouteSemanticConfig 一条路由专用的语义后端（用于把该路由的示例话语匹配到入口请求）。
+ * Backend: "" / "lexical"（内置词法，默认）| "preset"（开箱即用预设）| "ollama"（程序自动启动）| "openai"（自定义端点）
+ * Preset: 仅 Backend=="preset" 时有意义："complexity" | "category:dev" | …（见 semanticrouter.CategoryPresets）
+ */
+export class RouteSemanticConfig {
+    /**
+     * Creates a new RouteSemanticConfig instance.
+     * @param {Partial<RouteSemanticConfig>} [$$source = {}] - The source object to create the RouteSemanticConfig.
+     */
+    constructor($$source = {}) {
+        if (!("backend" in $$source)) {
+            /**
+             * 空 = lexical
+             * @member
+             * @type {string}
+             */
+            this["backend"] = "";
+        }
+        if (!("preset" in $$source)) {
+            /**
+             * 开箱即用预设 ID
+             * @member
+             * @type {string}
+             */
+            this["preset"] = "";
+        }
+        if (!("baseURL" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["baseURL"] = "";
+        }
+        if (!("model" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["model"] = "";
+        }
+        if (!("apiKey" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["apiKey"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new RouteSemanticConfig instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {RouteSemanticConfig}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new RouteSemanticConfig(/** @type {Partial<RouteSemanticConfig>} */($$parsedSource));
+    }
+}
+
+/**
+ * RoutingAddableModel 可在智能路由页添加的模型
+ */
+export class RoutingAddableModel {
+    /**
+     * Creates a new RoutingAddableModel instance.
+     * @param {Partial<RoutingAddableModel>} [$$source = {}] - The source object to create the RoutingAddableModel.
      */
     constructor($$source = {}) {
         if (!("modelName" in $$source)) {
@@ -410,50 +564,32 @@ export class RoutingModelInfo {
              */
             this["modelName"] = "";
         }
-        if (!("enabledBackends" in $$source)) {
+        if (!("providerName" in $$source)) {
             /**
-             * 已启用的后端 key（按路由优先级排序）
-             * @member
-             * @type {string[]}
-             */
-            this["enabledBackends"] = [];
-        }
-        if (!("policy" in $$source)) {
-            /**
-             * 当前策略（缺省 priority）
              * @member
              * @type {string}
              */
-            this["policy"] = "";
+            this["providerName"] = "";
         }
-        if (!("priority" in $$source)) {
+        if (!("providerType" in $$source)) {
             /**
-             * 已保存的后端优先级顺序
              * @member
-             * @type {string[]}
+             * @type {number}
              */
-            this["priority"] = [];
+            this["providerType"] = 0;
         }
 
         Object.assign(this, $$source);
     }
 
     /**
-     * Creates a new RoutingModelInfo instance from a string or object.
+     * Creates a new RoutingAddableModel instance from a string or object.
      * @param {any} [$$source = {}]
-     * @returns {RoutingModelInfo}
+     * @returns {RoutingAddableModel}
      */
     static createFrom($$source = {}) {
-        const $$createField1_0 = $$createType1;
-        const $$createField3_0 = $$createType1;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        if ("enabledBackends" in $$parsedSource) {
-            $$parsedSource["enabledBackends"] = $$createField1_0($$parsedSource["enabledBackends"]);
-        }
-        if ("priority" in $$parsedSource) {
-            $$parsedSource["priority"] = $$createField3_0($$parsedSource["priority"]);
-        }
-        return new RoutingModelInfo(/** @type {Partial<RoutingModelInfo>} */($$parsedSource));
+        return new RoutingAddableModel(/** @type {Partial<RoutingAddableModel>} */($$parsedSource));
     }
 }
 
@@ -509,3 +645,5 @@ export class UserInfo {
 // Private type creation functions
 const $$createType0 = ComputeSharingStatus.createFrom;
 const $$createType1 = $Create.Array($Create.Any);
+const $$createType2 = $Create.Map($Create.Any, $$createType1);
+const $$createType3 = RouteSemanticConfig.createFrom;

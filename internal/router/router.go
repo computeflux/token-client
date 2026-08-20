@@ -83,6 +83,22 @@ func (p *RandomPolicy) Pick(candidates []Candidate, healthy []bool) int {
 	return -1
 }
 
+// SemanticPolicy 语义路由策略：在绑定的目标模型之间按查询内容语义择优。
+// 真正的语义选择在 Relay 层按请求消息执行（本策略是安全回退：无消息上下文时
+// 与 PriorityPolicy 一致，取第一个健康后端）。
+type SemanticPolicy struct{}
+
+func (p *SemanticPolicy) Name() string { return "semantic" }
+
+func (p *SemanticPolicy) Pick(candidates []Candidate, healthy []bool) int {
+	for i := range candidates {
+		if healthy[i] {
+			return i
+		}
+	}
+	return -1
+}
+
 // NewPolicy 按名称创建策略，未知名称回退到 priority
 func NewPolicy(name string) Policy {
 	switch name {
@@ -90,6 +106,8 @@ func NewPolicy(name string) Policy {
 		return &RoundRobinPolicy{}
 	case "random":
 		return &RandomPolicy{}
+	case "semantic":
+		return &SemanticPolicy{}
 	default:
 		return &PriorityPolicy{}
 	}
@@ -97,7 +115,7 @@ func NewPolicy(name string) Policy {
 
 // PolicyNames 全部可用策略名（前端下拉用）
 func PolicyNames() []string {
-	return []string{"priority", "roundrobin", "random"}
+	return []string{"priority", "roundrobin", "random", "semantic"}
 }
 
 // DefaultPolicy 缺省策略名

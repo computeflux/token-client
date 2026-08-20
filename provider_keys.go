@@ -2,10 +2,12 @@ package main
 
 import (
 	"encoding/json"
+	"log"
 	"os"
 	"path/filepath"
 	"sort"
 	"sync"
+	"time"
 
 	"token-wails/internal/proxy"
 )
@@ -127,7 +129,24 @@ func (a *App) SaveProviderKey(providerType uint16, baseURL, apiKey string) map[s
 	providerKeys[providerType] = k
 	providerKeysMu.Unlock()
 	saveProviderKeys()
+	a.InvalidateProviderModels()
+	a.InvalidateModelsCache()
 
+	return map[string]interface{}{"ok": true}
+}
+
+// RemoveProviderKey 删除某个厂家的 key 配置。
+func (a *App) RemoveProviderKey(providerType uint16) map[string]interface{} {
+	providerKeysMu.Lock()
+	if _, ok := providerKeys[providerType]; !ok {
+		providerKeysMu.Unlock()
+		return map[string]interface{}{"ok": false, "error": "provider not configured"}
+	}
+	delete(providerKeys, providerType)
+	providerKeysMu.Unlock()
+	saveProviderKeys()
+	a.InvalidateProviderModels()
+	a.InvalidateModelsCache()
 	return map[string]interface{}{"ok": true}
 }
 
@@ -156,4 +175,77 @@ func providerBaseURL(providerType uint16) string {
 		return spec.DefaultBaseURL
 	}
 	return ""
+}
+
+// 已配 key 厂商拉取到的模型缓存（3 分钟 TTL）
+var (
+	providerModelsCache   []ModelInfo
+	providerModelsCacheAt time.Time
+	providerModelsMu      sync.Mutex
+)
+
+// fetchProviderModels 遍历已配 key 的厂商，从厂商 API 拉取模型列表，合并为带厂商前缀的模型。
+func (a *App) fetchProviderModels() []ModelInfo {
+	providerModelsMu.Lock()
+	if len(providerModelsCache) > 0 && time.Since(providerModelsCacheAt) < 3*time.Minute {
+		out := providerModelsCache
+		providerModelsMu.Unlock()
+		return out
+	}
+	providerModelsMu.Unlock()
+
+	providerKeysMu.RLock()
+	keys := make([]ProviderKeyConfig, 0, len(providerKeys))
+	for _, k := range providerKeys {
+		keys = append(keys, k)
+	}
+	providerKeysMu.RUnlock()
+
+	var out []ModelInfo
+	for _, k := range keys {
+		if k.ApiKey == "" {
+			continue
+		}
+		spec, ok := proxy.GetProviderSpec(k.ProviderType)
+		if !ok || spec.Prefix == "" {
+			continue
+		}
+
+		// 用实际配置的 baseURL（未配置用默认值）构造拉取 spec
+		fetchSpec := spec
+		fetchSpec.DefaultBaseURL = providerBaseURL(k.ProviderType)
+
+		names, err := proxy.FetchProviderModelNames(fetchSpec, k.ApiKey)
+		if err != nil {
+			log.Printf("[PROVIDER] %s fetch models failed: %v", spec.Name, err)
+			continue
+		}
+		for _, n := range names {
+			out = append(out, ModelInfo{
+				ID:           int64(len(out) + 1),
+				Name:         spec.Prefix + n, // 带厂商前缀，供路由匹配与去重
+				DisplayName:  n,
+				ProviderName: spec.Name,
+				ModelID:      n,
+				IsActive:     true,
+				ProviderType: int64(spec.ID),
+				URI:          providerBaseURL(k.ProviderType),
+				Source:       "provider",
+			})
+		}
+	}
+
+	providerModelsMu.Lock()
+	providerModelsCache = out
+	providerModelsCacheAt = time.Now()
+	providerModelsMu.Unlock()
+	return out
+}
+
+// InvalidateProviderModels 清除厂商模型缓存（新增/删除 key 后调用）
+func (a *App) InvalidateProviderModels() {
+	providerModelsMu.Lock()
+	providerModelsCache = nil
+	providerModelsCacheAt = time.Time{}
+	providerModelsMu.Unlock()
 }

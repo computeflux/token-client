@@ -18,6 +18,40 @@ import * as proxy$0 from "./internal/proxy/models.js";
 import * as $models from "./models.js";
 
 /**
+ * AddRoute 新建一条智能路由（空路由，随后可在卡片内添加模型）
+ * @param {string} routeName
+ * @returns {$CancellablePromise<{ [_ in string]?: any }>}
+ */
+export function AddRoute(routeName) {
+    return $Call.ByID(409472017, routeName).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType0($result);
+    }));
+}
+
+/**
+ * AddRouteModel 为指定路由绑定一个目标模型（只能绑定已有全局 key 的厂商模型）
+ * @param {string} routeName
+ * @param {string} modelName
+ * @returns {$CancellablePromise<{ [_ in string]?: any }>}
+ */
+export function AddRouteModel(routeName, modelName) {
+    return $Call.ByID(2434555910, routeName, modelName).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType0($result);
+    }));
+}
+
+/**
+ * AddRoutingModel 把模型添加到智能路由：为其创建一个使用全局厂商 key 的 commercial 后端。
+ * @param {string} modelName
+ * @returns {$CancellablePromise<{ [_ in string]?: any }>}
+ */
+export function AddRoutingModel(modelName) {
+    return $Call.ByID(1983907103, modelName).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType0($result);
+    }));
+}
+
+/**
  * CheckAuth 前端调用：检查登录状态是否有效
  * @returns {$CancellablePromise<{ [_ in string]?: any }>}
  */
@@ -151,8 +185,8 @@ export function GetModelBackendConfig(modelName) {
 }
 
 /**
- * GetModels 获取模型列表：已登录返回网关模型 + 本地配置模型合并结果；
- * 未登录返回本地配置模型（登录非必须，本地功能无需登录）。
+ * GetModels 获取模型列表：网关模型（登录时）+ 已配置厂商 key 拉取的模型 + 本地配置模型合并结果。
+ * 合并顺序网关 > provider > 本地，按名称去重。
  * @returns {$CancellablePromise<$models.ModelInfo[]>}
  */
 export function GetModels() {
@@ -240,23 +274,24 @@ export function GetRelayStatus() {
 }
 
 /**
- * GetRoutingConfig 返回模型的当前路由配置
- * @param {string} modelName
- * @returns {$CancellablePromise<proxy$0.RoutingConfig>}
+ * GetRoutes 返回全部路由
+ * @returns {$CancellablePromise<$models.RouteInfo[]>}
  */
-export function GetRoutingConfig(modelName) {
-    return $Call.ByID(1598044837, modelName).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType15($result);
+export function GetRoutes() {
+    return $Call.ByID(2394154277).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType16($result);
     }));
 }
 
 /**
- * GetRoutingOverview 返回全部可路由模型的配置（智能路由页用）
- * @returns {$CancellablePromise<$models.RoutingModelInfo[]>}
+ * GetRoutingAddableModels 返回可在指定路由中添加的模型：
+ * 已有全局 provider key 的模型，且当前路由尚未绑定（按路由去重，不全局去重）。
+ * @param {string} routeName
+ * @returns {$CancellablePromise<$models.RoutingAddableModel[]>}
  */
-export function GetRoutingOverview() {
-    return $Call.ByID(1993283168).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType17($result);
+export function GetRoutingAddableModels(routeName) {
+    return $Call.ByID(3520060288, routeName).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType18($result);
     }));
 }
 
@@ -266,7 +301,7 @@ export function GetRoutingOverview() {
  */
 export function GetRoutingPolicies() {
     return $Call.ByID(351016117).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType18($result);
+        return $$createType19($result);
     }));
 }
 
@@ -275,7 +310,7 @@ export function GetRoutingPolicies() {
  */
 export function GetUserInfo() {
     return $Call.ByID(1598107232).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType20($result);
+        return $$createType21($result);
     }));
 }
 
@@ -285,6 +320,14 @@ export function GetUserInfo() {
  */
 export function InvalidateModelsCache() {
     return $Call.ByID(3182643200);
+}
+
+/**
+ * InvalidateProviderModels 清除厂商模型缓存（新增/删除 key 后调用）
+ * @returns {$CancellablePromise<void>}
+ */
+export function InvalidateProviderModels() {
+    return $Call.ByID(990429659);
 }
 
 /**
@@ -301,6 +344,40 @@ export function IsModelProxyRunning(modelName) {
  */
 export function Logout() {
     return $Call.ByID(1110373539);
+}
+
+/**
+ * RemoveProviderKey 删除某个厂家的 key 配置。
+ * @param {number} providerType
+ * @returns {$CancellablePromise<{ [_ in string]?: any }>}
+ */
+export function RemoveProviderKey(providerType) {
+    return $Call.ByID(2705416811, providerType).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType0($result);
+    }));
+}
+
+/**
+ * RemoveRoute 删除一条路由
+ * @param {string} routeName
+ * @returns {$CancellablePromise<{ [_ in string]?: any }>}
+ */
+export function RemoveRoute(routeName) {
+    return $Call.ByID(1787809534, routeName).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType0($result);
+    }));
+}
+
+/**
+ * RemoveRouteModel 从路由移除绑定的目标模型
+ * @param {string} routeName
+ * @param {string} modelName
+ * @returns {$CancellablePromise<{ [_ in string]?: any }>}
+ */
+export function RemoveRouteModel(routeName, modelName) {
+    return $Call.ByID(576020459, routeName, modelName).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType0($result);
+    }));
 }
 
 /**
@@ -378,14 +455,63 @@ export function SetRelayPort(port) {
 }
 
 /**
- * SetRoutingPolicy 设置模型的调度策略与后端优先级
- * @param {string} modelName
- * @param {string} policyName
- * @param {string[]} priority
+ * SetRoutePolicy 设置路由的调度策略
+ * @param {string} routeName
+ * @param {string} policy
  * @returns {$CancellablePromise<{ [_ in string]?: any }>}
  */
-export function SetRoutingPolicy(modelName, policyName, priority) {
-    return $Call.ByID(953486629, modelName, policyName, priority).then(/** @type {($result: any) => any} */(($result) => {
+export function SetRoutePolicy(routeName, policy) {
+    return $Call.ByID(3349608018, routeName, policy).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType0($result);
+    }));
+}
+
+/**
+ * SetRouteSemanticPreset 为路由配置「开箱即用」的预设语义策略：
+ * 无需手写示例话语即可用。preset: "complexity"（复杂度路由）| "category:dev" | …
+ * 
+ * 	autoFill=true 且 preset 为分类预设时，会把该预设的内置示例自动分配到尚无自定义
+ * 	示例的绑定模型（模型按添加顺序对应内置意图），用户仍可后续在 lexical 模式下微调。
+ * @param {string} routeName
+ * @param {string} preset
+ * @param {boolean} autoFill
+ * @returns {$CancellablePromise<{ [_ in string]?: any }>}
+ */
+export function SetRouteSemanticPreset(routeName, preset, autoFill) {
+    return $Call.ByID(3096884467, routeName, preset, autoFill).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType0($result);
+    }));
+}
+
+/**
+ * SetRouteSemantics 配置路由的语义后端 + 阈值 + 关键词（作用于该路由的语义策略）。
+ * backend: 空/"lexical" | "ollama" | "openai"；ollama/openai 模式附带 baseURL/model/apiKey。
+ * 示例话语按绑定模型单独配置（SetRouteTargetExamples），供语义策略择优。
+ * @param {string} routeName
+ * @param {string} backend
+ * @param {string} baseURL
+ * @param {string} model
+ * @param {string} apiKey
+ * @param {number} threshold
+ * @param {string[]} keywords
+ * @returns {$CancellablePromise<{ [_ in string]?: any }>}
+ */
+export function SetRouteSemantics(routeName, backend, baseURL, model, apiKey, threshold, keywords) {
+    return $Call.ByID(598519021, routeName, backend, baseURL, model, apiKey, threshold, keywords).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType0($result);
+    }));
+}
+
+/**
+ * SetRouteTargetExamples 为路由绑定模型的语义策略配置「示例话语」：
+ * 这些话语决定语义策略下哪些请求应交给该模型处理。
+ * @param {string} routeName
+ * @param {string} model
+ * @param {string[]} examples
+ * @returns {$CancellablePromise<{ [_ in string]?: any }>}
+ */
+export function SetRouteTargetExamples(routeName, model, examples) {
+    return $Call.ByID(1718194338, routeName, model, examples).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType0($result);
     }));
 }
@@ -434,6 +560,18 @@ export function TestAuthCallback(rawURL) {
 }
 
 /**
+ * TestSemanticRoute 用指定路由的语义索引测试一段文本会命中哪个绑定模型（前端「试一试」用）。
+ * @param {string} routeName
+ * @param {string} text
+ * @returns {$CancellablePromise<{ [_ in string]?: any }>}
+ */
+export function TestSemanticRoute(routeName, text) {
+    return $Call.ByID(1001320522, routeName, text).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType0($result);
+    }));
+}
+
+/**
  * ToggleRelay 启动/停止 Relay Server
  * @returns {$CancellablePromise<$models.RelayStatus>}
  */
@@ -459,9 +597,10 @@ const $$createType11 = proxy$0.TrafficPoint.createFrom;
 const $$createType12 = $Create.Array($$createType11);
 const $$createType13 = $Create.Map($Create.Any, $$createType12);
 const $$createType14 = $models.RelayStatus.createFrom;
-const $$createType15 = proxy$0.RoutingConfig.createFrom;
-const $$createType16 = $models.RoutingModelInfo.createFrom;
-const $$createType17 = $Create.Array($$createType16);
-const $$createType18 = $Create.Array($Create.Any);
-const $$createType19 = $models.UserInfo.createFrom;
-const $$createType20 = $Create.Nullable($$createType19);
+const $$createType15 = $models.RouteInfo.createFrom;
+const $$createType16 = $Create.Array($$createType15);
+const $$createType17 = $models.RoutingAddableModel.createFrom;
+const $$createType18 = $Create.Array($$createType17);
+const $$createType19 = $Create.Array($Create.Any);
+const $$createType20 = $models.UserInfo.createFrom;
+const $$createType21 = $Create.Nullable($$createType20);

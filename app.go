@@ -13,6 +13,7 @@ import (
 	"token-wails/internal/proxy"
 	relay "token-wails/internal/relay"
 	"token-wails/internal/router"
+	"token-wails/internal/semanticrouter"
 )
 
 type App struct {
@@ -20,6 +21,11 @@ type App struct {
 
 	// smart routing
 	router *router.Router
+
+	// semantic routing (离线语义路由，作为每条路由的调度策略之一)
+	// 值可以是 *semanticrouter.Router（示例相似度）或预设分类器（复杂度等）
+	routeSemantics map[string]semanticrouter.TargetClassifier // routeName -> 该路由的目标分类器
+	semanticMu     sync.RWMutex
 
 	// auth
 	accessToken  string

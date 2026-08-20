@@ -186,11 +186,6 @@ func (a *App) SetModelBackend(modelName string, backend BackendType, url string,
 		}
 		result["running"] = mp.IsRunning()
 		result["localURL"] = mp.LocalURL
-
-		// 多后端模型：网关注册改指向 Relay 统一入口（覆盖单后端注册）
-		if a.modelHasRouting(modelName) && a.relay.server != nil && a.relay.server.IsRunning() {
-			gatewayClient.RegisterModel(modelName, relayAddr(a.relay.Port))
-		}
 	} else {
 		proxyManager.StopProxy(modelName)
 	}

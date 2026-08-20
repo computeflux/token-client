@@ -14,7 +14,9 @@ export {
     ModelInfo,
     ProviderKeyConfig,
     RelayStatus,
-    RoutingModelInfo,
+    RouteInfo,
+    RouteSemanticConfig,
+    RoutingAddableModel,
     UserInfo
 } from "./models.js";
 
