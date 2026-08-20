@@ -114,9 +114,6 @@ export default function ComputeSharing() {
 
       {/* 模型列表：只显示网关接口返回的模型 */}
       <section>
-        <p className="text-xs text-muted-foreground mb-3">
-          {t("computeSharingPage.modelsHint")}
-        </p>
         {gatewayModels.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-border px-4 py-8 text-center">
               <p className="text-xs text-muted-foreground">{t("dashboard.modelListEmpty")}</p>

@@ -64,24 +64,26 @@ const Sidebar: React.FC = () => {
       )}
     >
       {/* macOS traffic light buttons */}
-      {isMacOS && (
+      {isMacOS ? (
         <div className="px-4 pt-3.5 pb-1.5 cursor-pointer select-none" style={{ "--wails-draggable": "drag" } as React.CSSProperties}>
           <TrafficLights />
         </div>
-      )}
+      ) : <div className="h-3"></div>}
+
+
       {/* Logo */}
       <div
-        className="flex items-center gap-1.5 pl-4 h-13 cursor-pointer select-none"
+        className="flex bg-red items-center gap-1.5 pl-4 h-13 cursor-pointer select-none"
         style={{ "--wails-draggable": "drag" } as React.CSSProperties}
       >
         <Logo className="w-7 h-7 shrink-0" />
-        <span className="text-base font-bold tracking-tight select-none">
-          TOKEN<span className="text-sidebar-foreground/50 select-none"> CLIENT</span>
+        <span className="text-sm font-bold select-none flex">
+          TOKEN<span className="text-sidebar-foreground/50 block">&nbsp;CLIENT</span>
         </span>
       </div>
 
       {/* Main nav（仪表盘 / 模型 / 智能路由 / 算力共享） */}
-      <nav className="flex-1 px-3 pt-2 space-y-1">
+      <nav className="flex-1 px-3 pt-4 space-y-1">
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           const active = currentPage === item.page;
