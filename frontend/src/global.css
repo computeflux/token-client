@@ -240,10 +240,13 @@ select {
     }
     html {
         overflow: hidden;
+        background-color: transparent;
     }
     body {
-        @apply bg-background text-foreground;
+        /*@apply bg-background text-foreground;*/
+        /*background-color: red;*/
         overflow: hidden;
+        /*backdrop-filter: blur(4px);*/
     }
     /* Prevent interactive elements from being dragged in frameless mode */
     button,
@@ -274,4 +277,9 @@ select {
     .dark ::-webkit-scrollbar-thumb:hover {
         background: oklch(0.42 0 0);
     }
+}
+
+*{
+    -webkit-user-select: none !important;
+    user-select: none !important;
 }

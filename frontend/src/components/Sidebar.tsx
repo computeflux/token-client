@@ -60,24 +60,23 @@ const Sidebar: React.FC = () => {
   return (
     <aside
       className={cn(
-        "bg-sidebar text-sidebar-foreground flex flex-col w-fit max-w-72 shrink-0",
-        isMacOS && "pt-3",
+        "bg-sidebar/97 select-none text-sidebar-foreground flex flex-col w-fit max-w-72 shrink-0"
       )}
     >
       {/* macOS traffic light buttons */}
       {isMacOS && (
-        <div className="px-4 py-1.5" style={{ "--wails-draggable": "drag" } as React.CSSProperties}>
+        <div className="px-4 pt-3.5 pb-1.5 cursor-pointer select-none" style={{ "--wails-draggable": "drag" } as React.CSSProperties}>
           <TrafficLights />
         </div>
       )}
       {/* Logo */}
       <div
-        className="flex items-center gap-2.5 px-4 h-13 cursor-pointer"
+        className="flex items-center gap-1.5 pl-4 h-13 cursor-pointer select-none"
         style={{ "--wails-draggable": "drag" } as React.CSSProperties}
       >
-        <Logo className="w-6 h-6 shrink-0 select-none" />
-        <span className="text-sm font-bold tracking-tight select-none">
-          TOKEN<span className="text-sidebar-foreground/50"> CLIENT</span>
+        <Logo className="w-7 h-7 shrink-0" />
+        <span className="text-base font-bold tracking-tight select-none">
+          TOKEN<span className="text-sidebar-foreground/50 select-none"> CLIENT</span>
         </span>
       </div>
 
@@ -93,7 +92,7 @@ const Sidebar: React.FC = () => {
               onClick={() => setCurrentPage(item.page)}
               style={{ "--wails-draggable": "no-drag" } as React.CSSProperties}
               className={cn(
-                "w-full flex items-center text-sidebar-primary/80 gap-3 px-3 py-2 rounded-xl text-xs font-medium transition-colors",
+                "w-full flex items-center text-sidebar-primary/80 gap-3 px-3 py-2 rounded-xl text-sm font-medium transition-colors",
                 active ? "bg-sidebar-primary/15 text-sidebar-primary" : "hover:bg-sidebar-accent",
               )}
             >

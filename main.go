@@ -85,6 +85,10 @@ func main() {
 		MinHeight:      400,
 		Frameless:      true,
 		BackgroundType: application.BackgroundTypeTransparent,
+		Mac: application.MacWindow{
+			Backdrop: application.MacBackdropTransparent,
+			// CornerRadius: 10,
+		},
 	})
 
 	app.startup()
