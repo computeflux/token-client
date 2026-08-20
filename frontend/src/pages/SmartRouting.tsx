@@ -1,8 +1,15 @@
 import Modal from "@/components/Modal";
 import { StatCard } from "@/components/dashboard";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { cn } from "@/lib/utils";
-import { ChevronRight, Loader2, Plus, RefreshCw, Route, Server, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronUp, Loader2, Minus, Plus, RefreshCw, Route, Server, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -19,6 +26,9 @@ import {
   SetRouteSemanticPreset,
   SetRouteSemantics,
   SetRouteTargetExamples,
+  SetRouteTargetPriority,
+  SetRouteTargetRole,
+  SetRouteTargetWeight,
   TestSemanticRoute,
   ToggleRelay,
 } from "../../bindings/token-wails/app";
@@ -40,6 +50,14 @@ interface RouteInfo {
   threshold: number;
   keywords: string[];
   targetExamples?: Record<string, string[]>; // modelName -> 该模型在语义策略下的示例话语
+  targetMeta?: Record<string, RouteTargetMeta>; // modelName -> 该模型在路由中的优先级 / 角色
+}
+
+interface RouteTargetMeta {
+  model: string;
+  priority: number; // 优先级，越小越靠前
+  weight: number; // 权重，越大承担请求越多（weighted 策略按比例分配）
+  role: string; // 语义路由中的角色（复杂度等级 / 分类意图等）
 }
 
 interface RoutingAddableModel {
@@ -47,6 +65,17 @@ interface RoutingAddableModel {
   providerName: string;
   providerType: number;
 }
+
+// 语义路由中可选的角色（value 为稳定 ID，展示文案走 i18n）
+const ROLE_OPTIONS = [
+  "dev",
+  "review",
+  "translate",
+  "summarize",
+  "qa",
+  "creative",
+  "other",
+] as const;
 
 interface RelayStatus {
   running: boolean;
@@ -209,6 +238,116 @@ export default function SmartRouting() {
       toast.error(String(err));
     } finally {
       setRemoving(null);
+    }
+  };
+
+  // 绑定模型配置：优先级（上下移排序）/ 角色（语义路由）均即时生效
+  const [busyTarget, setBusyTarget] = useState<string | null>(null); // key: `${routeName}\u0000${model}`
+
+  // 上移/下移模型：列表顺序即优先级（越靠上越优先），调整后即时保存
+  const moveTarget = async (routeName: string, modelName: string, dir: -1 | 1) => {
+    const r = routes.find((x) => x.routeName === routeName);
+    if (!r) return;
+    const idx = r.targets.indexOf(modelName);
+    const newIdx = idx + dir;
+    if (idx < 0 || newIdx < 0 || newIdx >= r.targets.length) return;
+    setBusyTarget(`${routeName}\u0000${modelName}`);
+    const targets = [...r.targets];
+    [targets[idx], targets[newIdx]] = [targets[newIdx], targets[idx]];
+    const targetMeta: Record<string, RouteTargetMeta> = {};
+    for (let i = 0; i < targets.length; i++) {
+      const m = targets[i];
+      targetMeta[m] = {
+        model: m,
+        priority: i,
+        weight: r.targetMeta?.[m]?.weight ?? 1,
+        role: r.targetMeta?.[m]?.role ?? "",
+      };
+    }
+    // 乐观更新 UI
+    setRoutes((prev) =>
+      prev.map((x) => (x.routeName === routeName ? { ...x, targets, targetMeta } : x)),
+    );
+    try {
+      for (let i = 0; i < targets.length; i++) {
+        const res = (await SetRouteTargetPriority(routeName, targets[i], i)) as unknown as Result;
+        if (!res?.ok) toast.error(String(res?.error || "priority save failed"));
+      }
+    } catch (err) {
+      toast.error(String(err));
+      load();
+    } finally {
+      setBusyTarget(null);
+    }
+  };
+
+  // 设置绑定模型在语义路由中的角色（即时保存）
+  const saveRole = async (routeName: string, model: string, role: string) => {
+    setBusyTarget(`${routeName}\u0000${model}`);
+    try {
+      const roleTrim = role.trim();
+      const res = (await SetRouteTargetRole(routeName, model, roleTrim)) as unknown as Result;
+      if (!res?.ok) {
+        toast.error(String(res?.error || "role save failed"));
+        return;
+      }
+      setRoutes((prev) =>
+        prev.map((r) =>
+          r.routeName === routeName
+            ? {
+                ...r,
+                targetMeta: {
+                  ...(r.targetMeta || {}),
+                  [model]: {
+                    model,
+                    priority: r.targetMeta?.[model]?.priority ?? 0,
+                    weight: r.targetMeta?.[model]?.weight ?? 1,
+                    role: roleTrim,
+                  },
+                },
+              }
+            : r,
+        ),
+      );
+    } catch (err) {
+      toast.error(String(err));
+    } finally {
+      setBusyTarget(null);
+    }
+  };
+
+  // 设置绑定模型在 weighted 策略下的权重（即时保存）
+  const saveWeight = async (routeName: string, model: string, weight: number) => {
+    const w = Math.max(0, Math.floor(weight || 0));
+    setBusyTarget(`${routeName}\u0000${model}`);
+    try {
+      const res = (await SetRouteTargetWeight(routeName, model, w)) as unknown as Result;
+      if (!res?.ok) {
+        toast.error(String(res?.error || "weight save failed"));
+        return;
+      }
+      setRoutes((prev) =>
+        prev.map((r) =>
+          r.routeName === routeName
+            ? {
+                ...r,
+                targetMeta: {
+                  ...(r.targetMeta || {}),
+                  [model]: {
+                    model,
+                    priority: r.targetMeta?.[model]?.priority ?? 0,
+                    weight: w,
+                    role: r.targetMeta?.[model]?.role ?? "",
+                  },
+                },
+              }
+            : r,
+        ),
+      );
+    } catch (err) {
+      toast.error(String(err));
+    } finally {
+      setBusyTarget(null);
     }
   };
 
@@ -558,51 +697,161 @@ export default function SmartRouting() {
                 >
                   {t("modelDetail.routingPolicy")}
                 </label>
-                <select
-                  id={`route-policy-${r.routeName}`}
+                <Select
                   value={r.policy || "priority"}
-                  onChange={(e) => setPolicy(r.routeName, e.target.value)}
-                  className="h-9 w-full sm:w-52 text-sm bg-secondary/50 border border-border rounded-lg px-3"
+                  onValueChange={(v) => setPolicy(r.routeName, v)}
                 >
-                  {policies.map((p) => (
-                    <option key={p} value={p}>
-                      {t(`modelDetail.policy_${p}`)}
-                    </option>
-                  ))}
-                </select>
+                  <SelectTrigger
+                    id={`route-policy-${r.routeName}`}
+                    className="h-9 w-full sm:w-52 bg-secondary/50 border-border"
+                  >
+                    <SelectValue placeholder={t("modelDetail.routingPolicy")} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {policies.map((p) => (
+                      <SelectItem key={p} value={p}>
+                        {t(`modelDetail.policy_${p}`)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
 
-              {/* 绑定的目标模型 */}
+              {/* 绑定的目标模型：排列顺序即优先级（越靠上越优先，可用 ↑↓ 调整） */}
               <div className="space-y-1.5">
                 {r.targets.length === 0 ? (
                   <div className="rounded-xl border border-dashed border-border px-4 py-5 text-center text-xs text-muted-foreground">
                     {t("smartRouting.routeNoModels")}
                   </div>
                 ) : (
-                  r.targets.map((modelName) => (
-                    <div
-                      key={modelName}
-                      className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-border bg-secondary/20"
-                    >
-                      <span className="min-w-0 text-xs font-medium text-foreground truncate flex items-center gap-2">
-                        <ChevronRight size={12} className="text-muted-foreground/40 shrink-0" />
-                        {modelName}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => removeModelFromRoute(r.routeName, modelName)}
-                        disabled={removing === modelName}
-                        className="shrink-0 inline-flex items-center gap-1 px-2 py-1 text-[10px] rounded-lg border border-border text-muted-foreground hover:text-destructive hover:border-destructive/40 transition-colors disabled:opacity-40"
-                      >
-                        {removing === modelName ? (
-                          <Loader2 size={10} className="animate-spin" />
-                        ) : (
-                          <Trash2 size={10} />
-                        )}
-                        {t("smartRouting.remove")}
-                      </button>
-                    </div>
-                  ))
+                  <>
+                    <p className="text-[10px] text-muted-foreground">
+                      {r.policy === "weighted"
+                        ? t("smartRouting.weightHint")
+                        : t("smartRouting.priorityHint")}
+                    </p>
+                    {r.targets.map((modelName, i) => {
+                      const meta = r.targetMeta?.[modelName];
+                      const role = meta?.role ?? "";
+                      const busy = busyTarget === `${r.routeName}\u0000${modelName}`;
+                      const isFirst = i === 0;
+                      const isLast = i === r.targets.length - 1;
+                      return (
+                        <div
+                          key={modelName}
+                          className="rounded-lg border border-border bg-secondary/20 px-2 py-1.5"
+                        >
+                          <div className="flex items-center gap-1.5">
+                            {/* ↑↓ 排序 = 优先级 */}
+                            <div className="flex flex-col shrink-0 -my-1">
+                              <button
+                                type="button"
+                                onClick={() => moveTarget(r.routeName, modelName, -1)}
+                                disabled={busy || isFirst}
+                                aria-label={t("smartRouting.priorityUp")}
+                                className="text-muted-foreground/60 hover:text-foreground disabled:opacity-20 p-0.5 rounded transition-colors"
+                              >
+                                <ChevronUp size={12} />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => moveTarget(r.routeName, modelName, 1)}
+                                disabled={busy || isLast}
+                                aria-label={t("smartRouting.priorityDown")}
+                                className="text-muted-foreground/60 hover:text-foreground disabled:opacity-20 p-0.5 rounded transition-colors"
+                              >
+                                <ChevronDown size={12} />
+                              </button>
+                            </div>
+                            <span className="w-4 shrink-0 text-right text-[10px] text-muted-foreground/60 tabular-nums">
+                              {busy ? <Loader2 size={10} className="animate-spin inline" /> : i + 1}
+                            </span>
+                            <span className="min-w-0 flex-1 text-xs font-medium text-foreground truncate">
+                              {modelName}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => removeModelFromRoute(r.routeName, modelName)}
+                              disabled={removing === modelName || busy}
+                              aria-label={t("smartRouting.remove")}
+                              className="shrink-0 p-1 rounded-md text-muted-foreground/60 hover:text-destructive hover:bg-destructive/10 transition-colors disabled:opacity-40"
+                            >
+                              <Trash2 size={12} />
+                            </button>
+                          </div>
+
+                          {/* 角色：语义路由下该模型负责的任务 */}
+                          {r.policy === "semantic" && (
+                            <div className="mt-1.5 flex items-center gap-1.5">
+                              <span className="shrink-0 text-[10px] text-muted-foreground uppercase tracking-wider">
+                                {t("smartRouting.role")}
+                              </span>
+                              <Select
+                                value={role}
+                                onValueChange={(v) => saveRole(r.routeName, modelName, v)}
+                                disabled={busy}
+                              >
+                                <SelectTrigger className="h-7 flex-1 bg-secondary/50 border-border text-xs">
+                                  <SelectValue placeholder={t("smartRouting.rolePlaceholder")} />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {ROLE_OPTIONS.map((rv) => (
+                                    <SelectItem key={rv} value={rv}>
+                                      {t(`smartRouting.role_${rv}`)}
+                                    </SelectItem>
+                                  ))}
+                                  {role &&
+                                    !(ROLE_OPTIONS as readonly string[]).includes(role) && (
+                                      <SelectItem value={role}>{role}</SelectItem>
+                                    )}
+                                </SelectContent>
+                              </Select>
+                            </div>
+                          )}
+
+                          {/* 权重：weighted 策略下该模型承担请求的比例 */}
+                          {r.policy === "weighted" && (
+                            <div className="mt-1.5 flex items-center gap-1.5">
+                              <span className="shrink-0 text-[10px] text-muted-foreground uppercase tracking-wider">
+                                {t("smartRouting.weight")}
+                              </span>
+                              <div className="flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    saveWeight(r.routeName, modelName, (meta?.weight ?? 1) - 10)
+                                  }
+                                  disabled={busy || (meta?.weight ?? 1) <= 0}
+                                  aria-label={t("smartRouting.weightDecrease")}
+                                  className="h-7 w-7 grid place-items-center rounded-md border border-border text-muted-foreground hover:text-foreground disabled:opacity-20 transition-colors"
+                                >
+                                  <Minus size={12} />
+                                </button>
+                                <span className="w-12 text-center text-xs font-mono font-semibold text-foreground tabular-nums">
+                                  {busy ? (
+                                    <Loader2 size={12} className="animate-spin inline" />
+                                  ) : (
+                                    meta?.weight ?? 1
+                                  )}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    saveWeight(r.routeName, modelName, (meta?.weight ?? 1) + 10)
+                                  }
+                                  disabled={busy || (meta?.weight ?? 1) >= 100}
+                                  aria-label={t("smartRouting.weightIncrease")}
+                                  className="h-7 w-7 grid place-items-center rounded-md border border-border text-muted-foreground hover:text-foreground disabled:opacity-20 transition-colors"
+                                >
+                                  <Plus size={12} />
+                                </button>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </>
                 )}
               </div>
 
@@ -631,19 +880,25 @@ export default function SmartRouting() {
                       >
                         {t("smartRouting.semBackend")}
                       </label>
-                      <select
-                        id={`route-sem-backend-${r.routeName}`}
+                      <Select
                         value={semanticDraft[r.routeName]?.backend ?? "preset"}
-                        onChange={(e) =>
-                          updateSemanticDraft(r.routeName, { backend: e.target.value })
+                        onValueChange={(v) =>
+                          updateSemanticDraft(r.routeName, { backend: v })
                         }
-                        className="h-9 w-full text-sm bg-secondary/50 border border-border rounded-lg px-3"
                       >
-                        <option value="preset">{t("smartRouting.backend_preset")}</option>
-                        <option value="lexical">{t("smartRouting.backend_lexical")}</option>
-                        <option value="ollama">{t("smartRouting.backend_ollama")}</option>
-                        <option value="openai">{t("smartRouting.backend_openai")}</option>
-                      </select>
+                        <SelectTrigger
+                          id={`route-sem-backend-${r.routeName}`}
+                          className="h-9 w-full bg-secondary/50 border-border"
+                        >
+                          <SelectValue placeholder={t("smartRouting.semBackend")} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="preset">{t("smartRouting.backend_preset")}</SelectItem>
+                          <SelectItem value="lexical">{t("smartRouting.backend_lexical")}</SelectItem>
+                          <SelectItem value="ollama">{t("smartRouting.backend_ollama")}</SelectItem>
+                          <SelectItem value="openai">{t("smartRouting.backend_openai")}</SelectItem>
+                        </SelectContent>
+                      </Select>
                       <p className="text-[10px] text-muted-foreground mt-1">
                         {(semanticDraft[r.routeName]?.backend ?? "preset") === "preset"
                           ? t("smartRouting.backend_presetDesc")
@@ -664,19 +919,25 @@ export default function SmartRouting() {
                         >
                           {t("smartRouting.presetLabel")}
                         </label>
-                        <select
-                          id={`route-sem-preset-${r.routeName}`}
+                        <Select
                           value={semanticDraft[r.routeName]?.preset ?? "complexity"}
-                          onChange={(e) =>
-                            updateSemanticDraft(r.routeName, { preset: e.target.value })
+                          onValueChange={(v) =>
+                            updateSemanticDraft(r.routeName, { preset: v })
                           }
-                          className="h-9 w-full text-sm bg-secondary/50 border border-border rounded-lg px-3"
                         >
-                          <option value="complexity">{t("smartRouting.preset_complexity")}</option>
-                          <option value="category:dev">{t("smartRouting.preset_category_dev")}</option>
-                          <option value="category:general">{t("smartRouting.preset_category_general")}</option>
-                          <option value="category:writing">{t("smartRouting.preset_category_writing")}</option>
-                        </select>
+                          <SelectTrigger
+                            id={`route-sem-preset-${r.routeName}`}
+                            className="h-9 w-full bg-secondary/50 border-border"
+                          >
+                            <SelectValue placeholder={t("smartRouting.presetLabel")} />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="complexity">{t("smartRouting.preset_complexity")}</SelectItem>
+                            <SelectItem value="category:dev">{t("smartRouting.preset_category_dev")}</SelectItem>
+                            <SelectItem value="category:general">{t("smartRouting.preset_category_general")}</SelectItem>
+                            <SelectItem value="category:writing">{t("smartRouting.preset_category_writing")}</SelectItem>
+                          </SelectContent>
+                        </Select>
                         <p className="text-[10px] text-muted-foreground mt-1 whitespace-pre-line">
                           {(semanticDraft[r.routeName]?.preset ?? "complexity") === "complexity"
                             ? t("smartRouting.preset_complexityDesc")

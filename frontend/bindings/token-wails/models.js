@@ -433,6 +433,14 @@ export class RouteInfo {
              */
             this["targetExamples"] = {};
         }
+        if (!("targetMeta" in $$source)) {
+            /**
+             * model -> 优先级 / 角色
+             * @member
+             * @type {{ [_ in string]?: RouteTargetMeta }}
+             */
+            this["targetMeta"] = {};
+        }
         if (!("semantic" in $$source)) {
             /**
              * @member
@@ -466,8 +474,9 @@ export class RouteInfo {
     static createFrom($$source = {}) {
         const $$createField2_0 = $$createType1;
         const $$createField3_0 = $$createType2;
-        const $$createField4_0 = $$createType3;
-        const $$createField6_0 = $$createType1;
+        const $$createField4_0 = $$createType4;
+        const $$createField5_0 = $$createType5;
+        const $$createField7_0 = $$createType1;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("targets" in $$parsedSource) {
             $$parsedSource["targets"] = $$createField2_0($$parsedSource["targets"]);
@@ -475,11 +484,14 @@ export class RouteInfo {
         if ("targetExamples" in $$parsedSource) {
             $$parsedSource["targetExamples"] = $$createField3_0($$parsedSource["targetExamples"]);
         }
+        if ("targetMeta" in $$parsedSource) {
+            $$parsedSource["targetMeta"] = $$createField4_0($$parsedSource["targetMeta"]);
+        }
         if ("semantic" in $$parsedSource) {
-            $$parsedSource["semantic"] = $$createField4_0($$parsedSource["semantic"]);
+            $$parsedSource["semantic"] = $$createField5_0($$parsedSource["semantic"]);
         }
         if ("keywords" in $$parsedSource) {
-            $$parsedSource["keywords"] = $$createField6_0($$parsedSource["keywords"]);
+            $$parsedSource["keywords"] = $$createField7_0($$parsedSource["keywords"]);
         }
         return new RouteInfo(/** @type {Partial<RouteInfo>} */($$parsedSource));
     }
@@ -545,6 +557,58 @@ export class RouteSemanticConfig {
     static createFrom($$source = {}) {
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         return new RouteSemanticConfig(/** @type {Partial<RouteSemanticConfig>} */($$parsedSource));
+    }
+}
+
+/**
+ * RouteTargetMeta 前端路由卡片展示/编辑单个绑定模型的配置（优先级、权重、角色）
+ */
+export class RouteTargetMeta {
+    /**
+     * Creates a new RouteTargetMeta instance.
+     * @param {Partial<RouteTargetMeta>} [$$source = {}] - The source object to create the RouteTargetMeta.
+     */
+    constructor($$source = {}) {
+        if (!("model" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["model"] = "";
+        }
+        if (!("priority" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["priority"] = 0;
+        }
+        if (!("weight" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["weight"] = 0;
+        }
+        if (!("role" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["role"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new RouteTargetMeta instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {RouteTargetMeta}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new RouteTargetMeta(/** @type {Partial<RouteTargetMeta>} */($$parsedSource));
     }
 }
 
@@ -646,4 +710,6 @@ export class UserInfo {
 const $$createType0 = ComputeSharingStatus.createFrom;
 const $$createType1 = $Create.Array($Create.Any);
 const $$createType2 = $Create.Map($Create.Any, $$createType1);
-const $$createType3 = RouteSemanticConfig.createFrom;
+const $$createType3 = RouteTargetMeta.createFrom;
+const $$createType4 = $Create.Map($Create.Any, $$createType3);
+const $$createType5 = RouteSemanticConfig.createFrom;

@@ -45,7 +45,8 @@
     "policy_priority": "優先度",
     "policy_roundrobin": "ラウンドロビン",
     "policy_random": "ランダム",
-    "policy_semantic": "スマートルーティング"
+    "policy_semantic": "スマートルーティング",
+    "policy_weighted": "重み付け"
   },
   "titleBar": {
     "dashboard": "ダッシュボード",
@@ -85,7 +86,11 @@
     "copied": "コピー済み",
     "copyFailed": "コピー失敗",
     "empty": "マイニングタスクはありません",
-    "loadFailed": "マイニングリストの読み込みに失敗しました"
+    "loadFailed": "マイニングリストの読み込みに失敗しました",
+    "modelDetailTitle": "モデル詳細",
+    "context": "コンテキスト",
+    "price": "価格",
+    "enterDetail": "詳細設定へ"
   },
   "sidebar": {
     "dashboard": "ダッシュボード",
@@ -104,7 +109,23 @@
     "uptime": "稼働時間",
     "requests": "リクエスト数",
     "noModels": "ルーティング可能なモデルがありません。先にモデルで2つ以上のバックエンドを有効にしてください。",
-    "needTwoBackends": "2つ以上の有効なバックエンドが必要"
+    "needTwoBackends": "2つ以上の有効なバックエンドが必要",
+    "priorityHint": "↑↓で並び替え — 上ほど優先度が高い（先に使われる）",
+    "priorityUp": "上へ",
+    "priorityDown": "下へ",
+    "role": "役割",
+    "rolePlaceholder": "役割を選択…",
+    "role_dev": "開発 / コード作成",
+    "role_review": "レビュー / バグ修正",
+    "role_translate": "翻訳",
+    "role_summarize": "要約",
+    "role_qa": "Q&A / 雑談",
+    "role_creative": "創作文章",
+    "role_other": "汎用 / その他",
+    "weightHint": "各モデルの重み(0〜100)を設定。大きいほど多く処理され、比例配分される",
+    "weight": "重み",
+    "weightDecrease": "重みを減らす",
+    "weightIncrease": "重みを増やす"
   },
   "gateway": {
     "reconnecting": "ゲートウェイに再接続中..."

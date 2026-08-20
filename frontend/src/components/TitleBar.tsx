@@ -107,7 +107,6 @@ const TitleBar: React.FC = () => {
 
         {!isMacOS && (
           <>
-            <span className="w-px h-5 bg-border mx-1" />
             <button
               type="button"
               onClick={() => Window.Minimise()}

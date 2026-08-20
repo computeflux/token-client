@@ -16,6 +16,7 @@ export {
     RelayStatus,
     RouteInfo,
     RouteSemanticConfig,
+    RouteTargetMeta,
     RoutingAddableModel,
     UserInfo
 } from "./models.js";

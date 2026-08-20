@@ -45,7 +45,8 @@
     "policy_priority": "Приоритет",
     "policy_roundrobin": "Round Robin",
     "policy_random": "Случайно",
-    "policy_semantic": "Умная маршрутизация"
+    "policy_semantic": "Умная маршрутизация",
+    "policy_weighted": "Взвешенный"
   },
   "titleBar": {
     "dashboard": "Панель управления",
@@ -85,7 +86,11 @@
     "copied": "Скопировано",
     "copyFailed": "Не удалось скопировать",
     "empty": "Нет задач майнинга",
-    "loadFailed": "Не удалось загрузить список майнинга"
+    "loadFailed": "Не удалось загрузить список майнинга",
+    "modelDetailTitle": "Детали модели",
+    "context": "Контекст",
+    "price": "Цена",
+    "enterDetail": "К настройке"
   },
   "sidebar": {
     "dashboard": "Панель управления",
@@ -104,7 +109,23 @@
     "uptime": "Время работы",
     "requests": "Запросы",
     "noModels": "Нет маршрутизируемых моделей. Включите два или более бэкенда для модели.",
-    "needTwoBackends": "Нужно ≥2 включённых бэкенда"
+    "needTwoBackends": "Нужно ≥2 включённых бэкенда",
+    "priorityHint": "Меняйте порядок ↑↓ — выше = выше приоритет (используется первым)",
+    "priorityUp": "Вверх",
+    "priorityDown": "Вниз",
+    "role": "Роль",
+    "rolePlaceholder": "Выберите роль…",
+    "role_dev": "Разработка / Код",
+    "role_review": "Ревью / баги",
+    "role_translate": "Перевод",
+    "role_summarize": "Резюме / изложение",
+    "role_qa": "Q&A / чат",
+    "role_creative": "Творческое письмо",
+    "role_other": "Общее / другое",
+    "weightHint": "Задайте вес каждой модели (0–100): выше = больше запросов, распределение пропорционально",
+    "weight": "Вес",
+    "weightDecrease": "Уменьшить вес",
+    "weightIncrease": "Увеличить вес"
   },
   "gateway": {
     "reconnecting": "Переподключение к шлюзу..."

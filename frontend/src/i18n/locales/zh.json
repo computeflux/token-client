@@ -46,7 +46,8 @@
     "policy_priority": "优先级",
     "policy_roundrobin": "轮询",
     "policy_random": "随机",
-    "policy_semantic": "智能路由"
+    "policy_semantic": "智能路由",
+    "policy_weighted": "加权分配"
   },
   "titleBar": {
     "dashboard": "仪表盘",
@@ -90,7 +91,11 @@
     "copied": "已复制",
     "copyFailed": "复制失败",
     "empty": "暂无挖矿任务",
-    "loadFailed": "加载挖矿列表失败"
+    "loadFailed": "加载挖矿列表失败",
+    "modelDetailTitle": "模型详情",
+    "context": "上下文",
+    "price": "价格",
+    "enterDetail": "进入详情配置"
   },
   "sidebar": {
     "dashboard": "仪表盘",
@@ -128,6 +133,22 @@
     "requests": "请求数",
     "noModels": "暂无可路由模型。请先为一个模型启用至少两个后端。",
     "needTwoBackends": "需要 ≥2 个启用后端",
+    "priorityHint": "点击 ↑↓ 调整顺序，越靠上优先级越高（优先使用）",
+    "priorityUp": "上移",
+    "priorityDown": "下移",
+    "role": "角色",
+    "rolePlaceholder": "选择角色…",
+    "role_dev": "开发 / 写代码",
+    "role_review": "审查 / 修 bug",
+    "role_translate": "翻译",
+    "role_summarize": "摘要",
+    "role_qa": "问答 / 闲聊",
+    "role_creative": "创意写作",
+    "weightHint": "设置每个模型的权重（0~100），数值越高承担请求越多，实际按比例分配",
+    "weight": "权重",
+    "weightDecrease": "减小权重",
+    "weightIncrease": "增大权重",
+    "role_other": "通用 / 其他",
     "addModel": "添加模型",
     "addTitle": "添加模型到路由",
     "addHint": "已配置厂商 API Key 的模型。",

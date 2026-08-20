@@ -517,6 +517,45 @@ export function SetRouteTargetExamples(routeName, model, examples) {
 }
 
 /**
+ * SetRouteTargetPriority 设置路由绑定模型的优先级（越小越靠前，priority 策略下优先选择）。
+ * @param {string} routeName
+ * @param {string} modelName
+ * @param {number} priority
+ * @returns {$CancellablePromise<{ [_ in string]?: any }>}
+ */
+export function SetRouteTargetPriority(routeName, modelName, priority) {
+    return $Call.ByID(2475310005, routeName, modelName, priority).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType0($result);
+    }));
+}
+
+/**
+ * SetRouteTargetRole 设置路由绑定模型在语义路由中的角色（复杂度等级 / 分类意图等）。
+ * @param {string} routeName
+ * @param {string} modelName
+ * @param {string} role
+ * @returns {$CancellablePromise<{ [_ in string]?: any }>}
+ */
+export function SetRouteTargetRole(routeName, modelName, role) {
+    return $Call.ByID(2904477885, routeName, modelName, role).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType0($result);
+    }));
+}
+
+/**
+ * SetRouteTargetWeight 设置路由绑定模型的权重（weighted 策略下按比例分配请求，权重越大承担越多）。
+ * @param {string} routeName
+ * @param {string} modelName
+ * @param {number} weight
+ * @returns {$CancellablePromise<{ [_ in string]?: any }>}
+ */
+export function SetRouteTargetWeight(routeName, modelName, weight) {
+    return $Call.ByID(1934400901, routeName, modelName, weight).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType0($result);
+    }));
+}
+
+/**
  * @param {string} providedURL
  * @returns {$CancellablePromise<{ [_ in string]?: any }>}
  */

@@ -1,5 +1,12 @@
 import { StatCard } from "@/components/dashboard";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useModels } from "@/contexts/ModelsContext";
 import { useNavigation } from "@/contexts/NavigationContext";
 import { cn } from "@/lib/utils";
@@ -501,23 +508,29 @@ export default function ModelDetail() {
               <label className="text-[11px] font-medium text-muted-foreground mb-1.5 block uppercase tracking-wider">
                 {t("modelDetail.provider")}
               </label>
-              <select
-                value={current.providerType}
-                onChange={(e) =>
+              <Select
+                value={String(current.providerType)}
+                onValueChange={(v) =>
                   updateBackend(activeTab, {
-                    providerType: Number(e.target.value),
+                    providerType: Number(v),
                   })
                 }
                 disabled={isRunning}
-                aria-label={t("modelDetail.provider")}
-                className="h-10 w-full text-sm bg-secondary/50 border border-border rounded-lg px-3 disabled:opacity-40 disabled:cursor-not-allowed"
               >
-                {PROVIDER_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
+                <SelectTrigger
+                  aria-label={t("modelDetail.provider")}
+                  className="h-10 w-full bg-secondary/50 border-border"
+                >
+                  <SelectValue placeholder={t("modelDetail.provider")} />
+                </SelectTrigger>
+                <SelectContent>
+                  {PROVIDER_OPTIONS.map((opt) => (
+                    <SelectItem key={opt.value} value={String(opt.value)}>
+                      {opt.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
             <div>
               <label className="text-[11px] font-medium text-muted-foreground mb-1.5 block uppercase tracking-wider">

@@ -45,7 +45,8 @@
     "policy_priority": "Priorität",
     "policy_roundrobin": "Round Robin",
     "policy_random": "Zufällig",
-    "policy_semantic": "Intelligentes Routing"
+    "policy_semantic": "Intelligentes Routing",
+    "policy_weighted": "Gewichtet"
   },
   "titleBar": {
     "dashboard": "Dashboard",
@@ -85,7 +86,11 @@
     "copied": "Kopiert",
     "copyFailed": "Kopieren fehlgeschlagen",
     "empty": "Keine Mining-Aufgaben",
-    "loadFailed": "Mining-Liste konnte nicht geladen werden"
+    "loadFailed": "Mining-Liste konnte nicht geladen werden",
+    "modelDetailTitle": "Modelldetails",
+    "context": "Kontext",
+    "price": "Preis",
+    "enterDetail": "Konfiguration öffnen"
   },
   "sidebar": {
     "dashboard": "Dashboard",
@@ -104,7 +109,23 @@
     "uptime": "Betriebszeit",
     "requests": "Anfragen",
     "noModels": "Keine routbaren Modelle. Aktivieren Sie zuerst zwei oder mehr Backends für ein Modell.",
-    "needTwoBackends": "≥2 aktive Backends nötig"
+    "needTwoBackends": "≥2 aktive Backends nötig",
+    "priorityHint": "Mit ↑↓ sortieren — oben = höchste Priorität (zuerst verwendet)",
+    "priorityUp": "Nach oben",
+    "priorityDown": "Nach unten",
+    "role": "Rolle",
+    "rolePlaceholder": "Rolle wählen…",
+    "role_dev": "Entwicklung / Code",
+    "role_review": "Review / Bug-Fixes",
+    "role_translate": "Übersetzen",
+    "role_summarize": "Zusammenfassen",
+    "role_qa": "Q&A / Chat",
+    "role_creative": "Kreatives Schreiben",
+    "role_other": "Allgemein / Sonstiges",
+    "weightHint": "Gewicht je Modell (0–100) setzen; höher = mehr Requests, proportional verteilt",
+    "weight": "Gewicht",
+    "weightDecrease": "Gewicht verringern",
+    "weightIncrease": "Gewicht erhöhen"
   },
   "gateway": {
     "reconnecting": "Verbindung zum Gateway wird wiederhergestellt..."

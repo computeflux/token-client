@@ -46,7 +46,8 @@
     "policy_priority": "Priority",
     "policy_roundrobin": "Round Robin",
     "policy_random": "Random",
-    "policy_semantic": "Intelligent Routing"
+    "policy_semantic": "Intelligent Routing",
+    "policy_weighted": "Weighted"
   },
   "titleBar": {
     "dashboard": "Dashboard",
@@ -90,7 +91,11 @@
     "copied": "Copied",
     "copyFailed": "Copy failed",
     "empty": "No mining tasks",
-    "loadFailed": "Failed to load mining tasks"
+    "loadFailed": "Failed to load mining tasks",
+    "modelDetailTitle": "Model Detail",
+    "context": "Context",
+    "price": "Price",
+    "enterDetail": "Open Configuration"
   },
   "sidebar": {
     "dashboard": "Dashboard",
@@ -128,6 +133,22 @@
     "requests": "Requests",
     "noModels": "No routable models. Enable two or more backends for a model first.",
     "needTwoBackends": "Needs ≥2 enabled backends",
+    "priorityHint": "Use ↑↓ to reorder — top = highest priority (used first)",
+    "priorityUp": "Move up",
+    "priorityDown": "Move down",
+    "role": "Role",
+    "rolePlaceholder": "Select a role…",
+    "role_dev": "Development / Coding",
+    "role_review": "Review / fix bugs",
+    "role_translate": "Translate",
+    "role_summarize": "Summarize",
+    "role_qa": "Q&A / Chat",
+    "role_creative": "Creative writing",
+    "weightHint": "Set each model's weight (0–100); higher = more requests, distributed proportionally",
+    "weight": "Weight",
+    "weightDecrease": "Decrease weight",
+    "weightIncrease": "Increase weight",
+    "role_other": "General / Other",
     "addModel": "Add Model",
     "addTitle": "Add Model to Routing",
     "addHint": "Models from providers that already have an API key configured.",

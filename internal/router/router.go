@@ -15,6 +15,7 @@ type Candidate struct {
 	ProviderType uint16
 	APIKey       string
 	Priority     int    // 配置中的优先级，越小越靠前
+	Weight       int    // weighted 策略下的权重，越大承担请求越多
 	Family       string // 协议族名：openai / anthropic / gemini（商业模型用）
 }
 
@@ -83,6 +84,42 @@ func (p *RandomPolicy) Pick(candidates []Candidate, healthy []bool) int {
 	return -1
 }
 
+// WeightedPolicy 按权重比例在健康后端间随机选择（加权随机）。
+// 权重缺失/非正时按 1 处理；权重只是相对比例，各候选按 weight/Σweight 概率被选中。
+type WeightedPolicy struct{}
+
+func (p *WeightedPolicy) Name() string { return "weighted" }
+
+func (p *WeightedPolicy) Pick(candidates []Candidate, healthy []bool) int {
+	total := 0
+	weights := make([]int, len(candidates))
+	for i := range candidates {
+		if !healthy[i] {
+			continue
+		}
+		w := candidates[i].Weight
+		if w <= 0 {
+			w = 1
+		}
+		weights[i] = w
+		total += w
+	}
+	if total <= 0 {
+		return -1
+	}
+	r := rand.Intn(total)
+	for i := range candidates {
+		if weights[i] <= 0 {
+			continue
+		}
+		if r < weights[i] {
+			return i
+		}
+		r -= weights[i]
+	}
+	return -1
+}
+
 // SemanticPolicy 语义路由策略：在绑定的目标模型之间按查询内容语义择优。
 // 真正的语义选择在 Relay 层按请求消息执行（本策略是安全回退：无消息上下文时
 // 与 PriorityPolicy 一致，取第一个健康后端）。
@@ -106,6 +143,8 @@ func NewPolicy(name string) Policy {
 		return &RoundRobinPolicy{}
 	case "random":
 		return &RandomPolicy{}
+	case "weighted":
+		return &WeightedPolicy{}
 	case "semantic":
 		return &SemanticPolicy{}
 	default:
@@ -115,7 +154,7 @@ func NewPolicy(name string) Policy {
 
 // PolicyNames 全部可用策略名（前端下拉用）
 func PolicyNames() []string {
-	return []string{"priority", "roundrobin", "random", "semantic"}
+	return []string{"priority", "roundrobin", "random", "weighted", "semantic"}
 }
 
 // DefaultPolicy 缺省策略名

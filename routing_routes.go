@@ -23,6 +23,9 @@ type RouteTarget struct {
 	Model        string   `json:"model"` // 带厂商前缀的模型名，如 "deepseek:deepseek-chat"
 	ProviderType uint16   `json:"providerType"`
 	Examples     []string `json:"examples,omitempty"` // 语义策略下该模型对应的示例话语
+	Priority     int      `json:"priority"`           // 优先级，越小越靠前（priority 策略下优先选择）
+	Weight       int      `json:"weight,omitempty"`   // 权重，越大承担请求越多（weighted 策略下按比例分配）
+	Role         string   `json:"role,omitempty"`     // 语义路由中的角色（复杂度等级 / 分类意图等）
 }
 
 // RouteSemanticConfig 一条路由专用的语义后端（用于把该路由的示例话语匹配到入口请求）。
@@ -97,15 +100,24 @@ func init() {
 	loadRoutes()
 }
 
+// RouteTargetMeta 前端路由卡片展示/编辑单个绑定模型的配置（优先级、权重、角色）
+type RouteTargetMeta struct {
+	Model    string `json:"model"`
+	Priority int    `json:"priority"`
+	Weight   int    `json:"weight"`
+	Role     string `json:"role"`
+}
+
 // RouteInfo 前端路由页展示用
 type RouteInfo struct {
-	RouteName      string              `json:"routeName"`
-	Policy         string              `json:"policy"`
-	Targets        []string            `json:"targets"`        // 绑定的目标模型名（带前缀）
-	TargetExamples map[string][]string `json:"targetExamples"` // model -> 语义策略下该模型的示例话语
-	Semantic       RouteSemanticConfig `json:"semantic"`
-	Threshold      float64             `json:"threshold"`
-	Keywords       []string            `json:"keywords"`
+	RouteName      string                     `json:"routeName"`
+	Policy         string                     `json:"policy"`
+	Targets        []string                   `json:"targets"`        // 绑定的目标模型名（带前缀）
+	TargetExamples map[string][]string        `json:"targetExamples"` // model -> 语义策略下该模型的示例话语
+	TargetMeta     map[string]RouteTargetMeta `json:"targetMeta"`     // model -> 优先级 / 角色
+	Semantic       RouteSemanticConfig        `json:"semantic"`
+	Threshold      float64                    `json:"threshold"`
+	Keywords       []string                   `json:"keywords"`
 }
 
 // GetRoutes 返回全部路由
@@ -127,6 +139,7 @@ func (a *App) GetRoutes() []RouteInfo {
 			Policy:         rc.Policy,
 			Targets:        make([]string, 0, len(rc.Targets)),
 			TargetExamples: make(map[string][]string, len(rc.Targets)),
+			TargetMeta:     make(map[string]RouteTargetMeta, len(rc.Targets)),
 		}
 		if info.Policy == "" {
 			info.Policy = router.DefaultPolicy
@@ -138,6 +151,12 @@ func (a *App) GetRoutes() []RouteInfo {
 			info.Targets = append(info.Targets, t.Model)
 			if len(t.Examples) > 0 {
 				info.TargetExamples[t.Model] = append([]string(nil), t.Examples...)
+			}
+			info.TargetMeta[t.Model] = RouteTargetMeta{
+				Model:    t.Model,
+				Priority: t.Priority,
+				Weight:   t.Weight,
+				Role:     t.Role,
 			}
 		}
 		out = append(out, info)
@@ -203,7 +222,7 @@ func (a *App) AddRouteModel(routeName, modelName string) map[string]interface{} 
 			return map[string]interface{}{"ok": true}
 		}
 	}
-	rc.Targets = append(rc.Targets, RouteTarget{Model: modelName, ProviderType: spec.ID})
+	rc.Targets = append(rc.Targets, RouteTarget{Model: modelName, ProviderType: spec.ID, Priority: len(rc.Targets), Weight: 1})
 	// 若该路由是分类预设且新模型尚无自定义示例，自动填入对应内置意图示例
 	if rc.Semantic.Backend == "preset" {
 		if cat, ok := semanticrouter.FindCategoryPreset(rc.Semantic.Preset); ok && len(cat.Intents) > 0 {
@@ -272,7 +291,7 @@ func (a *App) routeTargetCandidates(routeName string) []router.Candidate {
 	}
 
 	out := make([]router.Candidate, 0, len(rc.Targets))
-	for i, t := range rc.Targets {
+	for _, t := range rc.Targets {
 		spec, ok2 := proxy.ProviderByModelName(t.Model)
 		if !ok2 {
 			continue
@@ -283,10 +302,15 @@ func (a *App) routeTargetCandidates(routeName string) []router.Candidate {
 			URL:          providerBaseURL(spec.ID),
 			ProviderType: spec.ID,
 			APIKey:       providerApiKey(spec.ID),
-			Priority:     i,
+			Priority:     t.Priority,
+			Weight:       t.Weight,
 			Family:       proxy.ProviderFamilyName(spec.ID),
 		})
 	}
+	// 按配置的优先级排序（PriorityPolicy 真正按优先级择优）
+	sort.SliceStable(out, func(a, b int) bool {
+		return out[a].Priority < out[b].Priority
+	})
 	return out
 }
 
@@ -408,6 +432,92 @@ func (a *App) SetRouteTargetExamples(routeName, model string, examples []string)
 	routesMu.Unlock()
 	saveRoutes()
 	a.rebuildSemanticRouter()
+	return map[string]interface{}{"ok": true}
+}
+
+// SetRouteTargetPriority 设置路由绑定模型的优先级（越小越靠前，priority 策略下优先选择）。
+func (a *App) SetRouteTargetPriority(routeName, modelName string, priority int) map[string]interface{} {
+	routesMu.Lock()
+	rc, exists := routes[routeName]
+	if !exists {
+		routesMu.Unlock()
+		return map[string]interface{}{"ok": false, "error": "route not found"}
+	}
+	found := false
+	for i := range rc.Targets {
+		if rc.Targets[i].Model == modelName {
+			rc.Targets[i].Priority = priority
+			found = true
+			break
+		}
+	}
+	routesMu.Unlock()
+	if !found {
+		return map[string]interface{}{"ok": false, "error": "model not bound to route"}
+	}
+	routesMu.Lock()
+	routes[routeName] = rc
+	routesMu.Unlock()
+	saveRoutes()
+	return map[string]interface{}{"ok": true}
+}
+
+// SetRouteTargetRole 设置路由绑定模型在语义路由中的角色（复杂度等级 / 分类意图等）。
+func (a *App) SetRouteTargetRole(routeName, modelName, role string) map[string]interface{} {
+	role = trimSpace(role)
+	routesMu.Lock()
+	rc, exists := routes[routeName]
+	if !exists {
+		routesMu.Unlock()
+		return map[string]interface{}{"ok": false, "error": "route not found"}
+	}
+	found := false
+	for i := range rc.Targets {
+		if rc.Targets[i].Model == modelName {
+			rc.Targets[i].Role = role
+			found = true
+			break
+		}
+	}
+	routesMu.Unlock()
+	if !found {
+		return map[string]interface{}{"ok": false, "error": "model not bound to route"}
+	}
+	routesMu.Lock()
+	routes[routeName] = rc
+	routesMu.Unlock()
+	saveRoutes()
+	a.rebuildSemanticRouter()
+	return map[string]interface{}{"ok": true}
+}
+
+// SetRouteTargetWeight 设置路由绑定模型的权重（weighted 策略下按比例分配请求，权重越大承担越多）。
+func (a *App) SetRouteTargetWeight(routeName, modelName string, weight int) map[string]interface{} {
+	if weight < 0 {
+		weight = 0
+	}
+	routesMu.Lock()
+	rc, exists := routes[routeName]
+	if !exists {
+		routesMu.Unlock()
+		return map[string]interface{}{"ok": false, "error": "route not found"}
+	}
+	found := false
+	for i := range rc.Targets {
+		if rc.Targets[i].Model == modelName {
+			rc.Targets[i].Weight = weight
+			found = true
+			break
+		}
+	}
+	routesMu.Unlock()
+	if !found {
+		return map[string]interface{}{"ok": false, "error": "model not bound to route"}
+	}
+	routesMu.Lock()
+	routes[routeName] = rc
+	routesMu.Unlock()
+	saveRoutes()
 	return map[string]interface{}{"ok": true}
 }
 

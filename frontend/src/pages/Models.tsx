@@ -1,5 +1,12 @@
 import Modal from "@/components/Modal";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { Check, KeyRound, Loader2, Plus, Save, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
@@ -216,19 +223,25 @@ export default function Models() {
             >
               {t("providers.selectProvider")}
             </label>
-            <select
-              id="add-provider-type"
-              value={draftType}
-              onChange={(e) => handleTypeChange(Number(e.target.value))}
-              className="h-10 w-full text-sm bg-secondary/50 border border-border rounded-lg px-3"
+            <Select
+              value={draftType === "" ? undefined : String(draftType)}
+              onValueChange={(v) => handleTypeChange(Number(v))}
+              disabled={availableForAdd.length === 0}
             >
-              <option value="">{t("providers.chooseType")}</option>
-              {availableForAdd.map((p) => (
-                <option key={p.providerType} value={p.providerType}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger
+                id="add-provider-type"
+                className="h-10 w-full bg-secondary/50 border-border"
+              >
+                <SelectValue placeholder={t("providers.chooseType")} />
+              </SelectTrigger>
+              <SelectContent>
+                {availableForAdd.map((p) => (
+                  <SelectItem key={p.providerType} value={String(p.providerType)}>
+                    {p.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             {availableForAdd.length === 0 && (
               <p className="text-[10px] text-muted-foreground mt-1">
                 {t("providers.allConfigured")}
