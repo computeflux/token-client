@@ -132,8 +132,8 @@ export default function Models() {
   };
 
   return (
-    <div className="px-6 py-2 pb-10 max-w-3xl mx-auto">
-      <div className="flex items-center justify-between mb-2">
+    <div className="px-4 py-2 pb-10 max-w-3xl mx-auto">
+      <div className="flex items-center justify-between mb-4">
         <h2 className="text-lg font-medium text-foreground flex items-center gap-2">
           <KeyRound size={16} className="text-muted-foreground" />
           {t("providers.title")}
@@ -147,7 +147,6 @@ export default function Models() {
           {t("providers.addButton")}
         </button>
       </div>
-      <p className="text-xs text-muted-foreground mb-5">{t("providers.description")}</p>
 
       {loading ? (
         <div className="flex justify-center py-20">
@@ -170,12 +169,12 @@ export default function Models() {
           {configured.map((p) => (
             <div
               key={p.providerType}
-              className="rounded-2xl border border-border bg-secondary/20 p-4 transition-colors"
+              className="rounded-2xl bg-card px-3 py-3 transition-colors"
             >
-              <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 min-w-0">
                   <span className="text-sm font-semibold text-foreground truncate">{p.name}</span>
-                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-medium border bg-emerald-500/10 text-emerald-400 border-emerald-500/20">
+                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-medium  bg-emerald-500/10 text-emerald-400 ">
                     <span className="w-1 h-1 rounded-full bg-emerald-400" />
                     {t("providers.keyConfigured")}
                   </span>

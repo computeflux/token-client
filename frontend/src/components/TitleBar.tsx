@@ -55,10 +55,10 @@ const TitleBar: React.FC = () => {
 
   return (
     <div
-      className="h-13 flex items-center justify-between px-2 select-none"
+      className="h-13 flex items-center justify-between px-2 select-none cursor-pointer"
       style={{ "--wails-draggable": "drag" } as React.CSSProperties}
     >
-      <span className="text-sm text-muted-foreground pl-4.5">{title}</span>
+      <span className="text-lg text-muted-foreground pl-2.5">{title}</span>
       <div
         className="flex items-center h-full gap-1"
         style={{ "--wails-draggable": "no-drag" } as React.CSSProperties}

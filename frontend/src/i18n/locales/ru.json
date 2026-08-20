@@ -44,7 +44,8 @@
     "routingHint": "Запросы направляются первому доступному бэкенду в порядке приоритета (заглушка)",
     "policy_priority": "Приоритет",
     "policy_roundrobin": "Round Robin",
-    "policy_random": "Случайно"
+    "policy_random": "Случайно",
+    "policy_semantic": "Умная маршрутизация"
   },
   "titleBar": {
     "dashboard": "Панель управления",
@@ -88,7 +89,7 @@
   },
   "sidebar": {
     "dashboard": "Панель управления",
-    "models": "Список моделей",
+    "models": "Настройка моделей",
     "errorLog": "Журнал ошибок",
     "computeSharing": "Обмен мощностью",
     "smartRouting": "Умная маршрутизация"

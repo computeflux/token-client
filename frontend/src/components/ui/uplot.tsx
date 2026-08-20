@@ -43,7 +43,7 @@ export function UPlotChart({ data, className }: UPlotChartProps) {
         { label: "Time", value: () => "" },
         {
           label: "Requests",
-          stroke: "#d7d7d7",
+          stroke: "#d7e3e5",
           fill: (self) => {
             const gradient = self.ctx.createLinearGradient(
               0,
@@ -51,8 +51,8 @@ export function UPlotChart({ data, className }: UPlotChartProps) {
               0,
               self.height,
             );
-            gradient.addColorStop(0, "rgba(215, 215, 215, 0.65)");
-            gradient.addColorStop(1, "rgba(215, 215, 215, 0.05)");
+            gradient.addColorStop(0, "rgba(233, 252, 253, 0.7)");
+            gradient.addColorStop(1, "rgba(233, 252, 253, 0.08)");
             return gradient;
           },
           width: 2,

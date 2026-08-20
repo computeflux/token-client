@@ -44,7 +44,8 @@
     "routingHint": "リクエストは優先度順に最初の健全なバックエンドへ転送されます（プレースホルダー）",
     "policy_priority": "優先度",
     "policy_roundrobin": "ラウンドロビン",
-    "policy_random": "ランダム"
+    "policy_random": "ランダム",
+    "policy_semantic": "スマートルーティング"
   },
   "titleBar": {
     "dashboard": "ダッシュボード",
@@ -88,7 +89,7 @@
   },
   "sidebar": {
     "dashboard": "ダッシュボード",
-    "models": "モデル一覧",
+    "models": "モデル設定",
     "errorLog": "エラーログ",
     "computeSharing": "コンピューティング共有",
     "smartRouting": "スマートルーティング"

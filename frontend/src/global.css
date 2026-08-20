@@ -20,12 +20,10 @@
 
     /* Dashboard card: solid dark surface with subtle border */
     .dashboard-card {
-        @apply relative rounded-2xl border border-border bg-card;
-        box-shadow: 0 1px 0 0 oklch(1 0 0 / 0.05) inset;
+        @apply relative rounded-2xl bg-card;
     }
 
     .dark .dashboard-card {
-        box-shadow: 0 1px 0 0 oklch(1 0 0 / 0.06) inset;
     }
 
     /* Soft glow used behind status dots */
@@ -133,7 +131,7 @@
     --chart-3: oklch(0.398 0.07 227.392);
     --chart-4: oklch(0.828 0.189 84.429);
     --chart-5: oklch(0.769 0.188 70.08);
-    --radius: 0.75rem;
+    --radius: 10px;
     --sidebar: oklch(0.97 0 0);
     --sidebar-foreground: oklch(0.145 0 0);
     --sidebar-primary: oklch(0.205 0 0);
@@ -152,12 +150,12 @@
     --card-foreground: #d7d7d7;
     --popover: #1f1f1f;
     --popover-foreground: #d7d7d7;
-    --primary: #bbc9cc;
+    --primary: #d7e3e5;
     --primary-foreground: #0a0a0a;
     --secondary: #2a2a2a;
     --secondary-foreground: #d4d4d4;
     --muted: #262626;
-    --muted-foreground: #888888;
+    --muted-foreground: #fff;
     --accent: #2f2f2f;
     --accent-foreground: #d7d7d7;
     --destructive: #ef4444;
@@ -172,11 +170,11 @@
     --chart-4: #fbbf24;
     --chart-5: #f97316;
     --sidebar: #1f2020;
-    --sidebar-foreground: #a0a0a0;
+    --sidebar-foreground: #f3fdfd;
     --sidebar-primary: #ffffff;
     --sidebar-primary-foreground: #0a0a0a;
     --sidebar-accent: #242424;
-    --sidebar-accent-foreground: #d7d7d7;
+    --sidebar-accent-foreground: #f3fdfd;
     --sidebar-border: #252525;
     --sidebar-ring: #555555;
 }

@@ -2,7 +2,7 @@ import { StatCard } from "@/components/dashboard";
 import { useModels } from "@/contexts/ModelsContext";
 import { useNavigation } from "@/contexts/NavigationContext";
 import { cn } from "@/lib/utils";
-import { ChevronDown, ChevronRight, Cpu, Globe, RefreshCw, Server } from "lucide-react";
+import { ChevronRight, Cpu, Globe, RefreshCw, Server } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { GetGatewayStatus } from "../../bindings/token-wails/app";
@@ -20,8 +20,6 @@ export default function ComputeSharing() {
   const { models, refresh, runningProxies, proxyAvailable, selectModel } = useModels();
   const [refreshing, setRefreshing] = useState(false);
   const [gatewayStatus, setGatewayStatus] = useState<GatewayStatusShape | null>(null);
-  // 模型列表默认折叠
-  const [modelsExpanded, setModelsExpanded] = useState(false);
 
   // 页面内轮询网关/分享状态（仅在算力共享页显示，不再全局 toast）
   useEffect(() => {
@@ -56,8 +54,11 @@ export default function ComputeSharing() {
   const sharing = gatewayStatus?.modelCount ?? 0;
   const connected = !!gatewayStatus?.connected;
 
+  // 算力共享只显示网关接口返回的模型（过滤掉本地 / 厂商 key 拉取的模型）
+  const gatewayModels = models.filter((m) => m.source === "gateway");
+
   return (
-    <div className="px-6 py-2 pb-10 max-w-4xl mx-auto">
+    <div className="px-4 py-2 pb-10 max-w-4xl mx-auto">
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-lg font-medium text-foreground">{t("computeSharingPage.title")}</h2>
         <button
@@ -72,7 +73,7 @@ export default function ComputeSharing() {
       </div>
 
       {/* 网关 / 分享状态条（仅在算力共享页显示） */}
-      <StatCard padding="md" className="mb-6">
+      <StatCard padding="sm" className="mb-6">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 rounded-xl bg-secondary flex items-center justify-center">
@@ -89,12 +90,6 @@ export default function ComputeSharing() {
                     sharing > 0 ? "text-emerald-400" : "",
                   )}
                 >
-                  <span
-                    className={cn(
-                      "w-1.5 h-1.5 rounded-full",
-                      sharing > 0 ? "bg-emerald-400" : "bg-foreground/25",
-                    )}
-                  />
                   {t("computeSharingPage.sharedModels", { count: sharing })}
                 </span>
                 <span
@@ -114,46 +109,21 @@ export default function ComputeSharing() {
               </div>
             </div>
           </div>
-          {sharing === 0 && (
-            <span className="text-[10px] text-muted-foreground text-right shrink-0 max-w-[180px]">
-              {t("computeSharingPage.noShareHint")}
-            </span>
-          )}
         </div>
       </StatCard>
 
-      {/* 模型列表：配置好厂商 key 后在此选中模型使用（默认折叠） */}
+      {/* 模型列表：只显示网关接口返回的模型 */}
       <section>
-        <button
-          type="button"
-          onClick={() => setModelsExpanded((v) => !v)}
-          className="w-full flex items-center justify-between mb-1 group"
-        >
-          <span className="flex items-center gap-2 text-sm font-medium text-foreground">
-            <span className="transition-transform">
-              {modelsExpanded ? (
-                <ChevronDown size={15} className="text-muted-foreground" />
-              ) : (
-                <ChevronRight size={15} className="text-muted-foreground" />
-              )}
-            </span>
-            {t("computeSharingPage.modelsTitle")}
-          </span>
-          <span className="text-xs text-muted-foreground">
-            {t("dashboard.modelCount", { count: models.length })}
-          </span>
-        </button>
-        <p className="text-xs text-muted-foreground mb-3 pl-6">
+        <p className="text-xs text-muted-foreground mb-3">
           {t("computeSharingPage.modelsHint")}
         </p>
-        {modelsExpanded &&
-          (models.length === 0 ? (
+        {gatewayModels.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-border px-4 py-8 text-center">
               <p className="text-xs text-muted-foreground">{t("dashboard.modelListEmpty")}</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-              {models.map((model) => {
+              {gatewayModels.map((model) => {
                 const isRunning = runningProxies.has(model.name);
                 const isAvailable = proxyAvailable.has(model.name);
                 return (
@@ -202,7 +172,7 @@ export default function ComputeSharing() {
                 );
               })}
             </div>
-          ))}
+          )}
       </section>
     </div>
   );

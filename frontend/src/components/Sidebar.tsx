@@ -60,7 +60,7 @@ const Sidebar: React.FC = () => {
   return (
     <aside
       className={cn(
-        "bg-sidebar text-sidebar-foreground flex flex-col w-48 shrink-0",
+        "bg-sidebar text-sidebar-foreground flex flex-col w-fit max-w-72 shrink-0",
         isMacOS && "pt-3",
       )}
     >
@@ -72,11 +72,11 @@ const Sidebar: React.FC = () => {
       )}
       {/* Logo */}
       <div
-        className="flex items-center gap-2.5 px-4 h-13"
+        className="flex items-center gap-2.5 px-4 h-13 cursor-pointer"
         style={{ "--wails-draggable": "drag" } as React.CSSProperties}
       >
-        <Logo className="w-6 h-6 shrink-0" />
-        <span className="text-sm font-bold tracking-tight">
+        <Logo className="w-6 h-6 shrink-0 select-none" />
+        <span className="text-sm font-bold tracking-tight select-none">
           TOKEN<span className="text-sidebar-foreground/50"> CLIENT</span>
         </span>
       </div>
@@ -93,12 +93,12 @@ const Sidebar: React.FC = () => {
               onClick={() => setCurrentPage(item.page)}
               style={{ "--wails-draggable": "no-drag" } as React.CSSProperties}
               className={cn(
-                "w-full flex items-center text-sidebar-primary/80 gap-3 px-3 py-2 rounded-xl text-sm font-medium transition-colors",
+                "w-full flex items-center text-sidebar-primary/80 gap-3 px-3 py-2 rounded-xl text-xs font-medium transition-colors",
                 active ? "bg-sidebar-primary/15 text-sidebar-primary" : "hover:bg-sidebar-accent",
               )}
             >
-              <Icon size={15} className="text-sidebar-foreground/40 shrink-0" />
-              <span>{t(item.labelKey)}</span>
+              <Icon size={15} className="text-sidebar-foreground shrink-0" />
+              <span className="whitespace-nowrap">{t(item.labelKey)}</span>
             </button>
           );
         })}

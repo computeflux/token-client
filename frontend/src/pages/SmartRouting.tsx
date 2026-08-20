@@ -226,7 +226,7 @@ export default function SmartRouting() {
   };
 
   // ── 语义配置（后端 / 示例话语 / 阈值 / 关键词）──
-  const [expandedSemantic, setExpandedSemantic] = useState<string | null>(null); // 展开语义配置的路由
+  const [semanticModalRoute, setSemanticModalRoute] = useState<string | null>(null); // 当前打开语义配置 modal 的路由
   const [semanticDraft, setSemanticDraft] = useState<
     Record<string, { backend: string; preset: string; baseURL: string; model: string; apiKey: string; threshold: string; keywords: string }>
   >({});
@@ -244,7 +244,7 @@ export default function SmartRouting() {
   const [testResult, setTestResult] = useState<{ route: string; score: number; threshold: number; margin?: number; reason: string } | null>(null);
   const [testing, setTesting] = useState(false);
 
-  const expandSemantic = (routeName: string) => {
+  const openSemanticModal = (routeName: string) => {
     const r = routes.find((x) => x.routeName === routeName);
     const sem = r?.semantic || { backend: "", preset: "", baseURL: "", model: "", apiKey: "" };
     setSemanticDraft((prev) => ({
@@ -267,7 +267,7 @@ export default function SmartRouting() {
     }
     setModelExamplesDraft((prev) => ({ ...prev, ...nextDraft }));
     setTestRoute(routeName);
-    setExpandedSemantic((prev) => (prev === routeName ? null : routeName));
+    setSemanticModalRoute(routeName);
     setTestResult(null);
   };
 
@@ -416,7 +416,7 @@ export default function SmartRouting() {
   }));
 
   return (
-    <div className="px-6 py-2 pb-10 max-w-4xl mx-auto">
+    <div className="px-4 py-2 pb-10 max-w-4xl mx-auto">
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-lg font-medium text-foreground flex items-center gap-2">
           <Route size={16} className="text-muted-foreground" />
@@ -444,23 +444,18 @@ export default function SmartRouting() {
       </div>
 
       {/* Relay 状态卡 */}
-      <StatCard padding="md" className="mb-6">
+      <StatCard padding="sm" className="mb-4">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-secondary flex items-center justify-center">
-              <Server size={18} className="text-muted-foreground" />
+            <div className="rounded-xl bg-secondary flex items-center justify-center">
+              <Server size={30} className="text-muted-foreground" />
             </div>
             <div className="min-w-0">
-              <div className="text-sm font-medium text-foreground">
+              <div className="text-sm leading-none font-medium text-foreground">
                 {t("smartRouting.relayEntry")}
               </div>
               <div className="flex items-center gap-3 mt-0.5 text-xs text-muted-foreground">
                 <span className="font-mono">127.0.0.1:{relay?.port ?? 18080}</span>
-                {relay?.running && (
-                  <span>
-                    {t("smartRouting.uptime")}: {formatDuration(relay.uptimeSec)}
-                  </span>
-                )}
                 <span>
                   {t("smartRouting.requests")}: {relay?.requestCount ?? 0}
                 </span>
@@ -511,7 +506,7 @@ export default function SmartRouting() {
           <Loader2 className="h-6 w-6 animate-spin text-muted-foreground/50" />
         </div>
       ) : routes.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-border px-4 py-12 text-center">
+        <div className="rounded-2xl border border-dashed border-border px-3 py-12 text-center">
           <p className="text-sm text-muted-foreground mb-4">{t("smartRouting.noModels")}</p>
           <button
             type="button"
@@ -526,22 +521,33 @@ export default function SmartRouting() {
         <div className="space-y-4">
           {routes.map((r) => (
             <StatCard key={r.routeName} padding="md">
-              {/* 路由头：入口名 + 删除 */}
-              <div className="flex items-center justify-between mb-3">
+              {/* 路由头：入口名 + 智能路由设置 / 删除 */}
+              <div className="flex items-center justify-between gap-2 mb-3">
                 <div className="flex items-center gap-2 min-w-0">
                   <h3 className="text-sm font-semibold text-foreground truncate">{r.routeName}</h3>
                   <span className="text-[10px] text-muted-foreground shrink-0">
                     {r.targets.length} {t("smartRouting.modelCount")}
                   </span>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => deleteRoute(r.routeName)}
-                  className="shrink-0 inline-flex items-center gap-1 px-2 py-1 text-[10px] rounded-lg border border-border text-muted-foreground hover:text-destructive hover:border-destructive/40 transition-colors"
-                >
-                  <Trash2 size={11} />
-                  {t("smartRouting.removeRouteShort")}
-                </button>
+                <div className="flex items-center gap-2 shrink-0">
+                  {r.policy === "semantic" && (
+                    <button
+                      type="button"
+                      onClick={() => openSemanticModal(r.routeName)}
+                      className="inline-flex items-center gap-1 px-2 py-1 text-[10px] rounded-lg border border-border text-muted-foreground hover:text-foreground hover:border-foreground/30 transition-colors"
+                    >
+                      {t("smartRouting.semanticConfig")}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => deleteRoute(r.routeName)}
+                    className="inline-flex items-center gap-1 px-2 py-1 text-[10px] rounded-lg border border-border text-muted-foreground hover:text-destructive hover:border-destructive/40 transition-colors"
+                  >
+                    <Trash2 size={11} />
+                    {t("smartRouting.removeRouteShort")}
+                  </button>
+                </div>
               </div>
 
               {/* 策略 */}
@@ -610,26 +616,13 @@ export default function SmartRouting() {
                 {t("smartRouting.addModel")}
               </button>
 
-              {/* 卡内：语义配置（示例话语 / 阈值 / 关键词）—— 默认折叠 */}
-              <div className="mt-4 border-t border-border/60 pt-3">
-                <button
-                  type="button"
-                  onClick={() => expandSemantic(r.routeName)}
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
-                >
-                  <BookOpenText size={13} />
-                  {t("smartRouting.semanticConfig")}
-                  <span
-                    className={
-                      expandedSemantic === r.routeName ? "transition-transform rotate-90" : ""
-                    }
-                  >
-                    <ChevronRight size={12} className="shrink-0" />
-                  </span>
-                </button>
-
-                {expandedSemantic === r.routeName && (
-                  <div className="mt-3 space-y-3">
+              <Modal
+                open={semanticModalRoute === r.routeName}
+                title={`${t("smartRouting.semanticConfig")} — ${r.routeName}`}
+                onClose={() => setSemanticModalRoute(null)}
+                width="max-w-2xl"
+              >
+                <div className="space-y-3">
                     {/* 语义后端选择：每条路由可独立指定用什么后端匹配示例 */}
                     <div>
                       <label
@@ -920,9 +913,8 @@ export default function SmartRouting() {
                         </div>
                       )}
                     </div>
-                  </div>
-                )}
-              </div>
+                </div>
+              </Modal>
             </StatCard>
           ))}
         </div>

@@ -44,7 +44,8 @@
     "routingHint": "Anfragen werden in Prioritätsreihenfolge an das erste verfügbare Backend weitergeleitet (Platzhalter)",
     "policy_priority": "Priorität",
     "policy_roundrobin": "Round Robin",
-    "policy_random": "Zufällig"
+    "policy_random": "Zufällig",
+    "policy_semantic": "Intelligentes Routing"
   },
   "titleBar": {
     "dashboard": "Dashboard",
@@ -88,7 +89,7 @@
   },
   "sidebar": {
     "dashboard": "Dashboard",
-    "models": "Modelle",
+    "models": "Modellkonfiguration",
     "errorLog": "Fehlerprotokoll",
     "computeSharing": "Compute-Sharing",
     "smartRouting": "Smart Routing"

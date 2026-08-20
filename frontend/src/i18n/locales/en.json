@@ -45,7 +45,8 @@
     "routingHint": "Requests are routed to the first healthy backend in priority order (placeholder)",
     "policy_priority": "Priority",
     "policy_roundrobin": "Round Robin",
-    "policy_random": "Random"
+    "policy_random": "Random",
+    "policy_semantic": "Intelligent Routing"
   },
   "titleBar": {
     "dashboard": "Dashboard",
@@ -93,7 +94,7 @@
   },
   "sidebar": {
     "dashboard": "Dashboard",
-    "models": "Models",
+    "models": "Model Configuration",
     "errorLog": "Error Log",
     "computeSharing": "Compute Sharing",
     "smartRouting": "Smart Routing"
@@ -148,7 +149,7 @@
     "remove": "Remove",
     "semanticEntryTitle": "Semantic entry (auto-routing)",
     "semanticEntryDesc": "Send a message to this model and it will automatically pick the best route by content. Configure example phrases below to teach it.",
-    "semanticConfig": "Semantic routing (examples)",
+    "semanticConfig": "Intelligent Routing Settings",
     "modelExamples": "Examples per bound model",
     "semBackend": "Routing backend",
     "backend_lexical": "Built-in lexical (offline, zero deps)",

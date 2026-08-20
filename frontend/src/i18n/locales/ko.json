@@ -44,7 +44,8 @@
     "routingHint": "요청은 우선순위 순서대로 첫 번째 정상 백엔드로 전달됩니다(플레이스홀더)",
     "policy_priority": "우선순위",
     "policy_roundrobin": "라운드 로빈",
-    "policy_random": "무작위"
+    "policy_random": "무작위",
+    "policy_semantic": "스마트 라우팅"
   },
   "titleBar": {
     "dashboard": "대시보드",
@@ -88,7 +89,7 @@
   },
   "sidebar": {
     "dashboard": "대시보드",
-    "models": "모델 목록",
+    "models": "모델 설정",
     "errorLog": "오류 로그",
     "computeSharing": "컴퓨팅 공유",
     "smartRouting": "스마트 라우팅"

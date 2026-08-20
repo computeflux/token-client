@@ -97,7 +97,7 @@ export default function Dashboard() {
   };
 
   return (
-    <div className="px-6 py-2 pb-10 max-w-6xl mx-auto">
+    <div className="px-4 py-2 pb-4 max-w-6xl mx-auto">
       {/* 未登录软提示横幅 */}
       <LoginBanner />
 
@@ -142,7 +142,7 @@ export default function Dashboard() {
       </div>
 
       {/* Activity line chart（置顶） */}
-      <StatCard className="p-0 flex flex-col mb-6">
+      <StatCard className="p-0 flex flex-col mb-4">
         <div className="flex items-center p-4 justify-between mb-0">
           <div className="flex items-center gap-2 text-sm font-medium text-foreground">
             <Activity size={16} className="text-muted-foreground" />
@@ -163,7 +163,7 @@ export default function Dashboard() {
 
       {/* Stats row */}
       {stats && (
-        <div className="grid grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
+        <div className="grid grid-cols-2 xl:grid-cols-4 gap-4 mb-4">
           <StatCard padding="sm">
             <div className="flex flex-col">
               <span className="text-[11px] uppercase tracking-wider text-muted-foreground">

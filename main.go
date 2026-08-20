@@ -78,12 +78,13 @@ func main() {
 	startTray(wailsApp)
 
 	windowRef = wailsApp.Window.NewWithOptions(application.WebviewWindowOptions{
-		Title:     "Token Client",
-		Width:     800,
-		Height:    540,
-		MinWidth:  600,
-		MinHeight: 400,
-		Frameless: true,
+		Title:          "Token Client",
+		Width:          800,
+		Height:         540,
+		MinWidth:       600,
+		MinHeight:      400,
+		Frameless:      true,
+		BackgroundType: application.BackgroundTypeTransparent,
 	})
 
 	app.startup()
