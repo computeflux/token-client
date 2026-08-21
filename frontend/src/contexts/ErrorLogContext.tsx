@@ -8,7 +8,7 @@ import React, {
 } from "react";
 import { Events } from "@wailsio/runtime";
 import { useNavigation } from "@/contexts/NavigationContext";
-import { GetErrorLogs, ClearErrorLogs } from "../../bindings/token-wails/app";
+import { GetErrorLogs, ClearErrorLogs } from "../../bindings/token-wails/app/app.js";
 
 export interface ErrorLogEntry {
   id: number;

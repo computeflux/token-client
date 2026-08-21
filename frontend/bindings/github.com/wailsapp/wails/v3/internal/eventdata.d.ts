@@ -7,7 +7,7 @@ import type { Events } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import type * as errlog$0 from "../../../../../token-wails/internal/errlog/models.js";
+import type * as errlog$0 from "../../../../../token-wails/app/pkg/errlog/models.js";
 
 declare module "@wailsio/runtime" {
     namespace Events {

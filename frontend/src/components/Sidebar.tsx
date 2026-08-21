@@ -13,7 +13,7 @@ import {
   GetPlatform,
   GetPreventSleep,
   SetPreventSleep,
-} from "../../bindings/token-wails/app";
+} from "../../bindings/token-wails/app/app.js";
 
 interface NavItem {
   key: string;

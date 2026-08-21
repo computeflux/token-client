@@ -19,7 +19,7 @@ import {
   CheckModelBackend,
   GetModelBackendConfig,
   SetModelBackend,
-} from "../../bindings/token-wails/app";
+} from "../../bindings/token-wails/app/app.js";
 
 // 链上激活页面地址
 const ACTIVATE_URL = "https://test.computeflux.ai/dashboard";

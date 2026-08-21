@@ -9,7 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { GetModels, GetProxyStatus } from "../../bindings/token-wails/app";
+import { GetModels, GetProxyStatus } from "../../bindings/token-wails/app/app.js";
 
 export interface ModelItem {
   id: number;

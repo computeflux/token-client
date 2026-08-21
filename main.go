@@ -2,9 +2,9 @@ package main
 
 import (
 	"embed"
-	"net/url"
 	"os"
 	"strings"
+	"token-wails/app"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
@@ -20,15 +20,6 @@ var (
 //go:embed build/appicon.png
 var appIcon []byte
 
-// isLaunchURL 判断是否为恢复窗口的 launch/lanch 协议 URL
-func isLaunchURL(rawURL string) bool {
-	parsed, err := url.Parse(rawURL)
-	if err != nil {
-		return false
-	}
-	return parsed.Scheme == "compute-flux-token-client" && (parsed.Host == "launch" || parsed.Host == "lanch")
-}
-
 func main() {
 	// Disable WebKitGTK sandbox in development to avoid bubblewrap permission issues.
 	// See: https://wiki.gnome.org/Projects/WebKitGTK/Sandboxing
@@ -36,14 +27,14 @@ func main() {
 		os.Setenv("WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS", "1")
 	}
 
-	app := NewApp()
+	ins := app.NewApp()
 
 	wailsApp = application.New(application.Options{
 		Name:        "Token Client",
 		Description: "AI Model Forwarding Proxy",
 		Icon:        appIcon,
 		Services: []application.Service{
-			application.NewService(app),
+			application.NewService(ins),
 		},
 		Assets: application.AssetOptions{
 			Handler: application.AssetFileServerFS(assets),
@@ -57,7 +48,7 @@ func main() {
 			UniqueID: "compute-flux-token-client",
 			OnSecondInstanceLaunch: func(data application.SecondInstanceData) {
 				for _, arg := range data.Args {
-					if isLaunchURL(arg) {
+					if app.IsLaunchURL(arg) {
 						// 应用已运行时再次启动，恢复窗口
 						if windowRef != nil {
 							windowRef.Show()
@@ -65,17 +56,13 @@ func main() {
 						return
 					}
 					if strings.HasPrefix(arg, "compute-flux-token-client://") {
-						app.handleAuthCallback(arg)
+						ins.HandleAuthCallback(arg)
 						return
 					}
 				}
 			},
 		},
 	})
-
-	initUpdater()
-
-	startTray(wailsApp)
 
 	windowRef = wailsApp.Window.NewWithOptions(application.WebviewWindowOptions{
 		Title:          "Token Client",
@@ -89,9 +76,14 @@ func main() {
 			Backdrop: application.MacBackdropTransparent,
 			// CornerRadius: 10,
 		},
+		// Linux: application.LinuxWindow{
+		// 	WindowIsTranslucent: true,
+		// },
 	})
 
-	app.startup()
+	app.InitUpdater(wailsApp, windowRef)
+	app.StartTray(wailsApp, windowRef)
+	ins.Startup(wailsApp, windowRef)
 
 	err := wailsApp.Run()
 	if err != nil {

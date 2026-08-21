@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { UPlotChart } from "@/components/ui/uplot";
-import { GetProxyTraffic } from "../../bindings/token-wails/app";
+import { GetProxyTraffic } from "../../bindings/token-wails/app/app.js";
 
 interface TrafficPoint {
   timestamp: number;

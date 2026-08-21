@@ -16,7 +16,7 @@ import {
   GetProviderKeys,
   RemoveProviderKey,
   SaveProviderKey,
-} from "../../bindings/token-wails/app";
+} from "../../bindings/token-wails/app/app.js";
 
 interface ProviderKeyItem {
   providerType: number;

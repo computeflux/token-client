@@ -7,7 +7,7 @@ import { Browser } from "@wailsio/runtime";
 import { ChevronRight, Cpu, ExternalLink, Globe, RefreshCw, Server } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { GetGatewayStatus } from "../../bindings/token-wails/app";
+import { GetGatewayStatus } from "../../bindings/token-wails/app/app.js";
 
 // 链上激活页面地址
 const ACTIVATE_URL = "https://test.computeflux.ai/dashboard";

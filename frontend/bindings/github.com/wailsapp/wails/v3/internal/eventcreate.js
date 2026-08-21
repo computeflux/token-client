@@ -8,7 +8,7 @@ import { Create as $Create } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import * as errlog$0 from "../../../../../token-wails/internal/errlog/models.js";
+import * as errlog$0 from "../../../../../token-wails/app/pkg/errlog/models.js";
 
 function configure() {
     Object.freeze(Object.assign($Create.Events, {

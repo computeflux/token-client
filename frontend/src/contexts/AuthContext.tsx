@@ -11,7 +11,7 @@ import {
   GetAuthStatus,
   StartLogin,
   Logout,
-} from "../../bindings/token-wails/app";
+} from "../../bindings/token-wails/app/app.js";
 
 // ── Types ───────────────────────────────────────────────────
 

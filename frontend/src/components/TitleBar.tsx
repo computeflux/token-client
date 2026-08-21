@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Window } from "@wailsio/runtime";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigation } from "@/contexts/NavigationContext";
-import { GetPlatform } from "../../bindings/token-wails/app";
+import { GetPlatform } from "../../bindings/token-wails/app/app.js";
 import { toast } from "sonner";
 
 const pageKeys: Record<string, string> = {

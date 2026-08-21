@@ -11,7 +11,7 @@ import (
 	"strings"
 	"syscall"
 
-	"token-wails/internal/proxy"
+	"token-wails/app/pkg/proxy"
 )
 
 const defaultGatewayAddr = "test-api.computeflux.ai:19000"

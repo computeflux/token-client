@@ -31,7 +31,7 @@ import {
   SetRouteTargetWeight,
   TestSemanticRoute,
   ToggleRelay,
-} from "../../bindings/token-wails/app";
+} from "../../bindings/token-wails/app/app.js";
 import { BookOpenText, Check, FlaskConical, Save } from "lucide-react";
 
 interface RouteSemanticConfig {

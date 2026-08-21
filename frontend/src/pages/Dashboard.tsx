@@ -14,7 +14,7 @@ import {
   GetCurrentVersion,
   GetDashboardStats,
   GetGatewayStatus,
-} from "../../bindings/token-wails/app";
+} from "../../bindings/token-wails/app/app.js";
 
 interface DashboardStatsShape {
   totalModels: number;
