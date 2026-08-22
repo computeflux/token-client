@@ -74,11 +74,10 @@ func main() {
 		BackgroundType: application.BackgroundTypeTransparent,
 		Mac: application.MacWindow{
 			Backdrop: application.MacBackdropTransparent,
-			// CornerRadius: 10,
 		},
-		// Linux: application.LinuxWindow{
-		// 	WindowIsTranslucent: true,
-		// },
+		Linux: application.LinuxWindow{
+			WindowIsTranslucent: true,
+		},
 	})
 
 	app.InitUpdater(wailsApp, windowRef)
