@@ -43,7 +43,7 @@ case "$OS" in
 
         # Linux 单独编译 CLI 二进制
         echo "==> Building CLI binary: $CLI_ARTIFACT"
-        CGO_ENABLED=0 go build -ldflags="-w -s" -o "$CLI_ARTIFACT" ./app/cmd
+        CGO_ENABLED=0 go build -ldflags="-w -s" -o "$CLI_ARTIFACT" ./cmd
         ;;
     Darwin)
         ARTIFACT="build/token-client-${VERSION}.dmg"
