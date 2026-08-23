@@ -13,12 +13,7 @@ interface RadioGroupProps {
   disabled?: boolean;
 }
 
-export const RadioGroup: React.FC<RadioGroupProps> = ({
-  options,
-  value,
-  onChange,
-  disabled,
-}) => {
+export const RadioGroup: React.FC<RadioGroupProps> = ({ options, value, onChange, disabled }) => {
   return (
     <div className="flex flex-col gap-2">
       {options.map((option) => {
@@ -40,14 +35,10 @@ export const RadioGroup: React.FC<RadioGroupProps> = ({
             <span
               className={cn(
                 "w-4 h-4 rounded-full border-2 shrink-0 flex items-center justify-center",
-                active
-                  ? "border-foreground"
-                  : "border-muted-foreground/40",
+                active ? "border-foreground" : "border-muted-foreground/40",
               )}
             >
-              {active && (
-                <span className="w-2 h-2 rounded-full bg-foreground" />
-              )}
+              {active && <span className="w-2 h-2 rounded-full bg-foreground" />}
             </span>
             <span>{option.label}</span>
           </button>

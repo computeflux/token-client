@@ -1,12 +1,12 @@
-import { LogOut, Loader2, Minus, X, User, ChevronDown } from "lucide-react";
-import type React from "react";
-import { useState, useRef, useEffect } from "react";
-import { useTranslation } from "react-i18next";
-import { Window } from "@wailsio/runtime";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigation } from "@/contexts/NavigationContext";
-import { GetPlatform } from "../../bindings/token-wails/app/app.js";
+import { Window } from "@wailsio/runtime";
+import { ChevronDown, Loader2, LogOut, Minus, User, X } from "lucide-react";
+import type React from "react";
+import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { GetPlatform } from "../../bindings/token-wails/app/app.js";
 
 const pageKeys: Record<string, string> = {
   dashboard: "titleBar.dashboard",
@@ -82,9 +82,7 @@ const TitleBar: React.FC = () => {
                     {user.username || t("titleBar.userFallback")}
                   </p>
                   {user.address && (
-                    <p className="text-xs text-muted-foreground truncate">
-                      {user.address}
-                    </p>
+                    <p className="text-xs text-muted-foreground truncate">{user.address}</p>
                   )}
                 </div>
                 <button
@@ -93,11 +91,7 @@ const TitleBar: React.FC = () => {
                   disabled={loading}
                   className="w-full flex items-center gap-1.5 px-3 py-2 text-xs text-destructive hover:bg-destructive/10 transition-colors disabled:opacity-50"
                 >
-                  {loading ? (
-                    <Loader2 size={12} className="animate-spin" />
-                  ) : (
-                    <LogOut size={12} />
-                  )}
+                  {loading ? <Loader2 size={12} className="animate-spin" /> : <LogOut size={12} />}
                   {t("titleBar.logout")}
                 </button>
               </div>

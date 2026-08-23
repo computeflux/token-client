@@ -7,7 +7,7 @@ require (
 	github.com/libp2p/go-yamux/v5 v5.1.0
 	github.com/maximhq/bifrost/core v1.5.22
 	github.com/stretchr/testify v1.11.1
-	github.com/wailsapp/wails/v3 v3.0.0-beta.8
+	github.com/wailsapp/wails/v3 v3.0.0-beta.12
 	golang.org/x/image v0.41.0
 )
 

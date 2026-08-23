@@ -155,61 +155,61 @@ export default function ComputeSharing() {
       {/* 模型列表：只显示网关接口返回的模型 */}
       <section>
         {gatewayModels.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-border px-4 py-8 text-center">
-              <p className="text-xs text-muted-foreground">{t("dashboard.modelListEmpty")}</p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-              {gatewayModels.map((model) => {
-                const isRunning = runningProxies.has(model.name);
-                const isAvailable = proxyAvailable.has(model.name);
-                return (
-                  <button
-                    type="button"
-                    key={model.id}
-                    onClick={() => handleSelectModel(model)}
-                    className="text-left rounded-xl border border-border bg-secondary/20 p-3 transition-colors hover:border-foreground/20"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <div className="w-8 h-8 rounded-lg bg-secondary flex items-center justify-center shrink-0">
-                          {model.uri ? <Globe size={14} /> : <Cpu size={14} />}
-                        </div>
-                        <div className="min-w-0">
-                          <h4 className="text-xs font-semibold text-foreground truncate">
-                            {model.providerName ? (
-                              <span className="text-muted-foreground font-normal">
-                                {model.providerName}/{" "}
-                              </span>
-                            ) : null}
-                            {model.displayName}
-                          </h4>
-                          <span className="text-[10px] text-muted-foreground">
-                            {model.isActive ? model.source : "inactive"}
-                          </span>
-                        </div>
+          <div className="rounded-2xl border border-dashed border-border px-4 py-8 text-center">
+            <p className="text-xs text-muted-foreground">{t("dashboard.modelListEmpty")}</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+            {gatewayModels.map((model) => {
+              const isRunning = runningProxies.has(model.name);
+              const isAvailable = proxyAvailable.has(model.name);
+              return (
+                <button
+                  type="button"
+                  key={model.id}
+                  onClick={() => handleSelectModel(model)}
+                  className="text-left rounded-xl border border-border bg-secondary/20 p-3 transition-colors hover:border-foreground/20"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <div className="w-8 h-8 rounded-lg bg-secondary flex items-center justify-center shrink-0">
+                        {model.uri ? <Globe size={14} /> : <Cpu size={14} />}
                       </div>
-                      <span className="flex items-center gap-1.5 shrink-0">
-                        <span
-                          className={cn(
-                            "status-dot",
-                            !model.isActive
-                              ? "bg-foreground/25"
-                              : isRunning && isAvailable
-                                ? "bg-emerald-400 glow-emerald"
-                                : isRunning
-                                  ? "bg-red-400 glow-red"
-                                  : "bg-foreground/15",
-                          )}
-                        />
-                        <ChevronRight size={13} className="text-muted-foreground/40" />
-                      </span>
+                      <div className="min-w-0">
+                        <h4 className="text-xs font-semibold text-foreground truncate">
+                          {model.providerName ? (
+                            <span className="text-muted-foreground font-normal">
+                              {model.providerName}/{" "}
+                            </span>
+                          ) : null}
+                          {model.displayName}
+                        </h4>
+                        <span className="text-[10px] text-muted-foreground">
+                          {model.isActive ? model.source : "inactive"}
+                        </span>
+                      </div>
                     </div>
-                  </button>
-                );
-              })}
-            </div>
-          )}
+                    <span className="flex items-center gap-1.5 shrink-0">
+                      <span
+                        className={cn(
+                          "status-dot",
+                          !model.isActive
+                            ? "bg-foreground/25"
+                            : isRunning && isAvailable
+                              ? "bg-emerald-400 glow-emerald"
+                              : isRunning
+                                ? "bg-red-400 glow-red"
+                                : "bg-foreground/15",
+                        )}
+                      />
+                      <ChevronRight size={13} className="text-muted-foreground/40" />
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
       </section>
 
       {/* 模型详情弹窗：点击模型卡片弹出 */}

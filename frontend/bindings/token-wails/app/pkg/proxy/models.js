@@ -7,6 +7,70 @@
 import { Create as $Create } from "@wailsio/runtime";
 
 /**
+ * APIFamily 协议族
+ * @readonly
+ * @enum {number}
+ */
+export const APIFamily = {
+    /**
+     * The Go zero value for the underlying type of the enum.
+     */
+    $zero: 0,
+
+    /**
+     * OpenAI 兼容（含 deepseek/mistral/moonshot 等）
+     */
+    FamilyOpenAI: 0,
+
+    /**
+     * Anthropic Messages API
+     */
+    FamilyAnthropic: 1,
+
+    /**
+     * Gemini generateContent（?key= 鉴权）
+     */
+    FamilyGemini: 2,
+
+    /**
+     * Azure OpenAI（api-key + api-version）
+     */
+    FamilyAzure: 3,
+};
+
+/**
+ * AuthScheme 鉴权方式
+ * @readonly
+ * @enum {string}
+ */
+export const AuthScheme = {
+    /**
+     * The Go zero value for the underlying type of the enum.
+     */
+    $zero: "",
+
+    /**
+     * Authorization: Bearer <key>
+     */
+    AuthBearer: "bearer",
+
+    /**
+     * x-api-key: <key>
+     */
+    AuthXAPIKey: "x-api-key",
+
+    /**
+     * ?key=<key>
+     */
+    AuthQuery: "query",
+
+    /**
+     * api-key header + api-version query
+     */
+    AuthAzure: "azure",
+};
+
+/**
  * BackendConfig 单个后端配置
  */
 export class BackendConfig {
@@ -172,6 +236,81 @@ export class ModelBackendConfig {
             $$parsedSource["routing"] = $$createField1_0($$parsedSource["routing"]);
         }
         return new ModelBackendConfig(/** @type {Partial<ModelBackendConfig>} */($$parsedSource));
+    }
+}
+
+/**
+ * ProviderSpec 厂家描述
+ */
+export class ProviderSpec {
+    /**
+     * Creates a new ProviderSpec instance.
+     * @param {Partial<ProviderSpec>} [$$source = {}] - The source object to create the ProviderSpec.
+     */
+    constructor($$source = {}) {
+        if (!("ID" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["ID"] = 0;
+        }
+        if (!("Name" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["Name"] = "";
+        }
+        if (!("Prefix" in $$source)) {
+            /**
+             * 模型名前缀（如 "openai:"），用于 modelName → provider 匹配
+             * @member
+             * @type {string}
+             */
+            this["Prefix"] = "";
+        }
+        if (!("APIFamily" in $$source)) {
+            /**
+             * @member
+             * @type {APIFamily}
+             */
+            this["APIFamily"] = APIFamily.$zero;
+        }
+        if (!("AuthScheme" in $$source)) {
+            /**
+             * @member
+             * @type {AuthScheme}
+             */
+            this["AuthScheme"] = AuthScheme.$zero;
+        }
+        if (!("DefaultBaseURL" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["DefaultBaseURL"] = "";
+        }
+        if (!("ModelsEndpoint" in $$source)) {
+            /**
+             * 用于 key 校验的模型列表端点，空表示不校验
+             * @member
+             * @type {string}
+             */
+            this["ModelsEndpoint"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new ProviderSpec instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {ProviderSpec}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new ProviderSpec(/** @type {Partial<ProviderSpec>} */($$parsedSource));
     }
 }
 

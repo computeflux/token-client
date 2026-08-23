@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef } from "react";
 import { Window } from "@wailsio/runtime";
+import { useCallback, useEffect, useRef } from "react";
 
 type Edge = "n" | "s" | "e" | "w" | "ne" | "nw" | "se" | "sw";
 
@@ -47,25 +47,22 @@ const ResizeHandles = () => {
     return style;
   };
 
-  const handleMouseDown = useCallback(
-    async (edge: Edge, e: React.MouseEvent) => {
-      e.preventDefault();
-      e.stopPropagation();
-      resizing.current = edge;
-      startPos.current = { x: e.screenX, y: e.screenY };
+  const handleMouseDown = useCallback(async (edge: Edge, e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    resizing.current = edge;
+    startPos.current = { x: e.screenX, y: e.screenY };
 
-      try {
-        const size = await Window.Size();
-        startSize.current = { w: size.width, h: size.height };
-        const pos = await Window.Position();
-        startWinPos.current = { x: pos.x, y: pos.y };
-      } catch {
-        startSize.current = { w: 800, h: 560 };
-        startWinPos.current = { x: 0, y: 0 };
-      }
-    },
-    [],
-  );
+    try {
+      const size = await Window.Size();
+      startSize.current = { w: size.width, h: size.height };
+      const pos = await Window.Position();
+      startWinPos.current = { x: pos.x, y: pos.y };
+    } catch {
+      startSize.current = { w: 800, h: 560 };
+      startWinPos.current = { x: 0, y: 0 };
+    }
+  }, []);
 
   useEffect(() => {
     const handleMouseMove = (e: MouseEvent) => {

@@ -1,19 +1,33 @@
 import ResizeHandles from "@/components/ResizeHandles";
 import Sidebar from "@/components/Sidebar";
 import TitleBar from "@/components/TitleBar";
+import { cn } from "@/lib/utils";
+import { useEffect, useState } from "react";
 import type React from "react";
+import { GetPlatform } from "../../bindings/token-wails/app/app.js";
 
 interface LayoutProps {
   children: React.ReactNode;
 }
 
 const Layout: React.FC<LayoutProps> = ({ children }) => {
+  const [isLinux, setIsLinux] = useState(false);
+
+  useEffect(() => {
+    GetPlatform()
+      .then((p) => setIsLinux(p === "linux"))
+      .catch(() => {
+        const ua = navigator.userAgent.toLowerCase();
+        setIsLinux(ua.includes("linux"));
+      });
+  }, []);
+
   return (
-    <div className="h-screen overflow-hidden">
+    <div className={cn("h-screen overflow-hidden", isLinux && "border border-border shadow-2xl")}>
       <ResizeHandles />
-      <div className="flex">
+      <div className="flex h-full">
         <Sidebar />
-        <div className="flex-1 flex bg-background/97 flex-col h-screen min-w-0">
+        <div className="flex-1 flex bg-background/97 flex-col h-full min-w-0">
           <TitleBar />
           <main className="flex-1 overflow-y-auto min-w-0">{children}</main>
         </div>

@@ -189,7 +189,10 @@ func NewHealthCache(ttl time.Duration, check CheckFunc) *HealthCache {
 }
 
 func (h *HealthCache) key(c Candidate) string {
-	return c.ModelName + "|" + c.Backend
+	if c.APIKey != "" {
+		return c.ModelName + "|" + c.Backend + "|" + c.URL + "|" + c.APIKey
+	}
+	return c.ModelName + "|" + c.Backend + "|" + c.URL
 }
 
 // Healthy 返回候选是否健康（带 TTL 缓存）

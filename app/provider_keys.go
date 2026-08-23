@@ -2,6 +2,7 @@ package app
 
 import (
 	"encoding/json"
+	"fmt"
 	"log"
 	"os"
 	"path/filepath"
@@ -12,16 +13,19 @@ import (
 	"token-wails/app/pkg/proxy"
 )
 
-// ProviderKeyConfig 厂商 key 配置（方案 A：全局配置一次，各模型复用）
+// ProviderKeyConfig 厂商 key 配置（支持同一厂商配置多个不同账号/套餐 Key）
 type ProviderKeyConfig struct {
+	ID           string `json:"id"`
 	ProviderType uint16 `json:"providerType"`
 	Name         string `json:"name"`
+	Label        string `json:"label,omitempty"`
 	BaseURL      string `json:"baseURL"`
 	ApiKey       string `json:"apiKey"`
+	CreatedAt    int64  `json:"createdAt,omitempty"`
 }
 
 var (
-	providerKeys   = map[uint16]ProviderKeyConfig{}
+	providerKeys   = map[string]ProviderKeyConfig{}
 	providerKeysMu sync.RWMutex
 )
 
@@ -47,10 +51,24 @@ func loadProviderKeys() {
 		return
 	}
 	providerKeysMu.Lock()
-	for _, k := range list {
-		providerKeys[k.ProviderType] = k
+	defer providerKeysMu.Unlock()
+	providerKeys = make(map[string]ProviderKeyConfig)
+	for i, k := range list {
+		if k.ID == "" {
+			k.ID = fmt.Sprintf("pk_%d_%d_%d", k.ProviderType, time.Now().UnixNano(), i)
+		}
+		if k.BaseURL == "" {
+			if spec, ok := proxy.GetProviderSpec(k.ProviderType); ok {
+				k.BaseURL = spec.DefaultBaseURL
+			}
+		}
+		if k.Name == "" {
+			if spec, ok := proxy.GetProviderSpec(k.ProviderType); ok {
+				k.Name = spec.Name
+			}
+		}
+		providerKeys[k.ID] = k
 	}
-	providerKeysMu.Unlock()
 }
 
 func saveProviderKeys() {
@@ -60,7 +78,12 @@ func saveProviderKeys() {
 		list = append(list, k)
 	}
 	providerKeysMu.RUnlock()
-	sort.Slice(list, func(i, j int) bool { return list[i].ProviderType < list[j].ProviderType })
+	sort.Slice(list, func(i, j int) bool {
+		if list[i].ProviderType != list[j].ProviderType {
+			return list[i].ProviderType < list[j].ProviderType
+		}
+		return list[i].CreatedAt < list[j].CreatedAt
+	})
 
 	f, err := os.Create(providerKeysPath())
 	if err != nil {
@@ -74,102 +97,134 @@ func init() {
 	loadProviderKeys()
 }
 
-// GetProviderKey 获取指定厂家的 key 配置（未配置则返回带默认 baseURL 的空配置）
-func (a *App) GetProviderKey(providerType uint16) ProviderKeyConfig {
-	providerKeysMu.RLock()
-	defer providerKeysMu.RUnlock()
-	if k, ok := providerKeys[providerType]; ok {
-		return k
-	}
-	spec, _ := proxy.GetProviderSpec(providerType)
-	return ProviderKeyConfig{ProviderType: providerType, Name: spec.Name, BaseURL: spec.DefaultBaseURL}
-}
-
-// GetProviderKeys 返回全部厂家的 key 配置（含未配置的，供前端展示）
-func (a *App) GetProviderKeys() []ProviderKeyConfig {
-	providers := proxy.ProviderList()
-	providerKeysMu.RLock()
-	defer providerKeysMu.RUnlock()
-
-	out := make([]ProviderKeyConfig, 0, len(providers))
-	for _, p := range providers {
-		if k, ok := providerKeys[p.ID]; ok {
-			if k.Name == "" {
-				k.Name = p.Name
-			}
-			out = append(out, k)
-		} else {
-			out = append(out, ProviderKeyConfig{
-				ProviderType: p.ID,
-				Name:         p.Name,
-				BaseURL:      p.DefaultBaseURL,
-			})
+// GetAvailableProviders 返回所有支持配置 API Key 的厂商列表
+func (a *App) GetAvailableProviders() []proxy.ProviderSpec {
+	list := proxy.ProviderList()
+	out := make([]proxy.ProviderSpec, 0, len(list))
+	for _, p := range list {
+		if p.ID != 0 {
+			out = append(out, p)
 		}
 	}
 	return out
 }
 
-// SaveProviderKey 保存某个厂家的 baseURL + apiKey
-func (a *App) SaveProviderKey(providerType uint16, baseURL, apiKey string) map[string]interface{} {
+// GetProviderKeys 返回所有已配置的厂商 key 列表
+func (a *App) GetProviderKeys() []ProviderKeyConfig {
+	providerKeysMu.RLock()
+	defer providerKeysMu.RUnlock()
+
+	out := make([]ProviderKeyConfig, 0, len(providerKeys))
+	for _, k := range providerKeys {
+		if k.ApiKey != "" {
+			out = append(out, k)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].ProviderType != out[j].ProviderType {
+			return out[i].ProviderType < out[j].ProviderType
+		}
+		return out[i].CreatedAt < out[j].CreatedAt
+	})
+	return out
+}
+
+// SaveProviderKey 保存或更新某个厂商的 key 配置（支持同厂商多 key）
+func (a *App) SaveProviderKey(id string, providerType uint16, label, baseURL, apiKey string) map[string]interface{} {
 	spec, ok := proxy.GetProviderSpec(providerType)
 	if !ok {
 		return map[string]interface{}{"ok": false, "error": "unknown provider type"}
 	}
 
 	providerKeysMu.Lock()
-	k := providerKeys[providerType]
+	if id == "" {
+		id = fmt.Sprintf("pk_%d_%d", providerType, time.Now().UnixNano())
+	}
+	k, exists := providerKeys[id]
+	if !exists {
+		k = ProviderKeyConfig{
+			ID:        id,
+			CreatedAt: time.Now().Unix(),
+		}
+	}
 	k.ProviderType = providerType
 	k.Name = spec.Name
+	k.Label = label
 	if baseURL != "" {
 		k.BaseURL = baseURL
+	} else if k.BaseURL == "" {
+		k.BaseURL = spec.DefaultBaseURL
 	}
 	if apiKey != "" {
 		k.ApiKey = apiKey
 	}
-	providerKeys[providerType] = k
+	providerKeys[id] = k
 	providerKeysMu.Unlock()
 	saveProviderKeys()
 	a.InvalidateProviderModels()
 	a.InvalidateModelsCache()
 
-	return map[string]interface{}{"ok": true}
+	return map[string]interface{}{"ok": true, "id": id}
 }
 
-// RemoveProviderKey 删除某个厂家的 key 配置。
-func (a *App) RemoveProviderKey(providerType uint16) map[string]interface{} {
+// RemoveProviderKey 删除指定 ID 的 key 配置。
+func (a *App) RemoveProviderKey(id string) map[string]interface{} {
 	providerKeysMu.Lock()
-	if _, ok := providerKeys[providerType]; !ok {
-		providerKeysMu.Unlock()
-		return map[string]interface{}{"ok": false, "error": "provider not configured"}
+	found := false
+	if _, ok := providerKeys[id]; ok {
+		delete(providerKeys, id)
+		found = true
+	} else {
+		// 兼容按数字 providerType 传入的情况
+		for kID, k := range providerKeys {
+			if fmt.Sprintf("%d", k.ProviderType) == id {
+				delete(providerKeys, kID)
+				found = true
+			}
+		}
 	}
-	delete(providerKeys, providerType)
 	providerKeysMu.Unlock()
+
+	if !found {
+		return map[string]interface{}{"ok": false, "error": "provider key not found"}
+	}
+
 	saveProviderKeys()
 	a.InvalidateProviderModels()
 	a.InvalidateModelsCache()
 	return map[string]interface{}{"ok": true}
 }
 
-// providerApiKey 返回指定厂家已配置的全局 key（未配置返回空串）
-func providerApiKey(providerType uint16) string {
+// allProviderKeysForType 返回指定厂商的所有已配置 key
+func allProviderKeysForType(providerType uint16) []ProviderKeyConfig {
 	providerKeysMu.RLock()
 	defer providerKeysMu.RUnlock()
-	if k, ok := providerKeys[providerType]; ok {
-		return k.ApiKey
+	var out []ProviderKeyConfig
+	for _, k := range providerKeys {
+		if k.ProviderType == providerType && k.ApiKey != "" {
+			out = append(out, k)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool {
+		return out[i].CreatedAt < out[j].CreatedAt
+	})
+	return out
+}
+
+// providerApiKey 返回指定厂家配置的首个全局 key（未配置返回空串）
+func providerApiKey(providerType uint16) string {
+	keys := allProviderKeysForType(providerType)
+	if len(keys) > 0 {
+		return keys[0].ApiKey
 	}
 	return ""
 }
 
-// providerBaseURL 返回指定厂家已配置的全局 baseURL（未配置返回注册表默认值）
+// providerBaseURL 返回指定厂家配置的首个全局 baseURL（未配置返回注册表默认值）
 func providerBaseURL(providerType uint16) string {
-	base := ""
-	providerKeysMu.RLock()
-	if k, ok := providerKeys[providerType]; ok {
-		base = k.BaseURL
-	}
-	providerKeysMu.RUnlock()
-	if base != "" {
-		return base
+	keys := allProviderKeysForType(providerType)
+	if len(keys) > 0 && keys[0].BaseURL != "" {
+		return keys[0].BaseURL
 	}
 	if spec, ok := proxy.GetProviderSpec(providerType); ok {
 		return spec.DefaultBaseURL
@@ -202,6 +257,8 @@ func (a *App) fetchProviderModels() []ModelInfo {
 	providerKeysMu.RUnlock()
 
 	var out []ModelInfo
+	seenModels := make(map[string]bool)
+
 	for _, k := range keys {
 		if k.ApiKey == "" {
 			continue
@@ -211,25 +268,33 @@ func (a *App) fetchProviderModels() []ModelInfo {
 			continue
 		}
 
-		// 用实际配置的 baseURL（未配置用默认值）构造拉取 spec
 		fetchSpec := spec
-		fetchSpec.DefaultBaseURL = providerBaseURL(k.ProviderType)
+		if k.BaseURL != "" {
+			fetchSpec.DefaultBaseURL = k.BaseURL
+		} else {
+			fetchSpec.DefaultBaseURL = spec.DefaultBaseURL
+		}
 
 		names, err := proxy.FetchProviderModelNames(fetchSpec, k.ApiKey)
 		if err != nil {
-			log.Printf("[PROVIDER] %s fetch models failed: %v", spec.Name, err)
+			log.Printf("[PROVIDER] %s (%s) fetch models failed: %v", spec.Name, k.Label, err)
 			continue
 		}
 		for _, n := range names {
+			fullName := spec.Prefix + n
+			if seenModels[fullName] {
+				continue
+			}
+			seenModels[fullName] = true
 			out = append(out, ModelInfo{
 				ID:           int64(len(out) + 1),
-				Name:         spec.Prefix + n, // 带厂商前缀，供路由匹配与去重
+				Name:         fullName, // 带厂商前缀，供路由匹配与去重
 				DisplayName:  n,
 				ProviderName: spec.Name,
 				ModelID:      n,
 				IsActive:     true,
 				ProviderType: int64(spec.ID),
-				URI:          providerBaseURL(k.ProviderType),
+				URI:          fetchSpec.DefaultBaseURL,
 				Source:       "provider",
 			})
 		}

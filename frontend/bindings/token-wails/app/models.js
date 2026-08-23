@@ -294,7 +294,7 @@ export class ModelInfo {
 }
 
 /**
- * ProviderKeyConfig 厂商 key 配置（方案 A：全局配置一次，各模型复用）
+ * ProviderKeyConfig 厂商 key 配置（支持同一厂商配置多个不同账号/套餐 Key）
  */
 export class ProviderKeyConfig {
     /**
@@ -302,6 +302,13 @@ export class ProviderKeyConfig {
      * @param {Partial<ProviderKeyConfig>} [$$source = {}] - The source object to create the ProviderKeyConfig.
      */
     constructor($$source = {}) {
+        if (!("id" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["id"] = "";
+        }
         if (!("providerType" in $$source)) {
             /**
              * @member
@@ -316,6 +323,13 @@ export class ProviderKeyConfig {
              */
             this["name"] = "";
         }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["label"] = undefined;
+        }
         if (!("baseURL" in $$source)) {
             /**
              * @member
@@ -329,6 +343,13 @@ export class ProviderKeyConfig {
              * @type {string}
              */
             this["apiKey"] = "";
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {number | undefined}
+             */
+            this["createdAt"] = undefined;
         }
 
         Object.assign(this, $$source);

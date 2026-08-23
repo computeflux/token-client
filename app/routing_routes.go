@@ -296,16 +296,46 @@ func (a *App) routeTargetCandidates(routeName string) []router.Candidate {
 		if !ok2 {
 			continue
 		}
-		out = append(out, router.Candidate{
-			ModelName:    t.Model,
-			Backend:      t.Model,
-			URL:          providerBaseURL(spec.ID),
-			ProviderType: spec.ID,
-			APIKey:       providerApiKey(spec.ID),
-			Priority:     t.Priority,
-			Weight:       t.Weight,
-			Family:       proxy.ProviderFamilyName(spec.ID),
-		})
+		keys := allProviderKeysForType(spec.ID)
+		if len(keys) == 0 {
+			out = append(out, router.Candidate{
+				ModelName:    t.Model,
+				Backend:      t.Model,
+				URL:          providerBaseURL(spec.ID),
+				ProviderType: spec.ID,
+				APIKey:       providerApiKey(spec.ID),
+				Priority:     t.Priority,
+				Weight:       t.Weight,
+				Family:       proxy.ProviderFamilyName(spec.ID),
+			})
+		} else {
+			for _, k := range keys {
+				backendName := t.Model
+				if k.Label != "" {
+					backendName = fmt.Sprintf("%s (%s)", t.Model, k.Label)
+				} else if len(keys) > 1 {
+					masked := k.ApiKey
+					if len(masked) > 8 {
+						masked = masked[:4] + "..." + masked[len(masked)-4:]
+					}
+					backendName = fmt.Sprintf("%s (%s)", t.Model, masked)
+				}
+				targetURL := k.BaseURL
+				if targetURL == "" {
+					targetURL = spec.DefaultBaseURL
+				}
+				out = append(out, router.Candidate{
+					ModelName:    t.Model,
+					Backend:      backendName,
+					URL:          targetURL,
+					ProviderType: spec.ID,
+					APIKey:       k.ApiKey,
+					Priority:     t.Priority,
+					Weight:       t.Weight,
+					Family:       proxy.ProviderFamilyName(spec.ID),
+				})
+			}
+		}
 	}
 	// 按配置的优先级排序（PriorityPolicy 真正按优先级择优）
 	sort.SliceStable(out, func(a, b int) bool {

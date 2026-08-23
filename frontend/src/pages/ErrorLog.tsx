@@ -1,7 +1,7 @@
-import { useTranslation } from "react-i18next";
-import { useErrorLog, type ErrorLogEntry } from "@/contexts/ErrorLogContext";
-import { AlertTriangle, Inbox, Loader2, RefreshCw, Trash2 } from "lucide-react";
+import { type ErrorLogEntry, useErrorLog } from "@/contexts/ErrorLogContext";
 import { cn } from "@/lib/utils";
+import { AlertTriangle, Inbox, Loader2, RefreshCw, Trash2 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 const stageStyles: Record<string, string> = {
   start: "bg-amber-500/10 text-amber-400 border-amber-500/20",
@@ -22,8 +22,7 @@ export default function ErrorLog() {
   const { t } = useTranslation();
   const { entries, loading, refresh, clear } = useErrorLog();
 
-  const stageLabel = (stage: string) =>
-    t(`errorLog.stages.${stage}`, { defaultValue: stage });
+  const stageLabel = (stage: string) => t(`errorLog.stages.${stage}`, { defaultValue: stage });
 
   return (
     <div className="px-6 py-2 pb-10 max-w-6xl mx-auto">
@@ -31,9 +30,7 @@ export default function ErrorLog() {
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
           <AlertTriangle size={18} className="text-red-400" />
-          <h1 className="text-lg font-medium text-foreground">
-            {t("errorLog.title")}
-          </h1>
+          <h1 className="text-lg font-medium text-foreground">{t("errorLog.title")}</h1>
           {entries.length > 0 && (
             <span className="text-xs text-muted-foreground">
               {t("errorLog.count", { count: entries.length })}
@@ -65,10 +62,7 @@ export default function ErrorLog() {
       {/* List */}
       {entries.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-border px-4 py-16 text-center">
-          <Inbox
-            size={32}
-            className="mx-auto text-muted-foreground/40 mb-3"
-          />
+          <Inbox size={32} className="mx-auto text-muted-foreground/40 mb-3" />
           <p className="text-sm text-muted-foreground">{t("errorLog.empty")}</p>
         </div>
       ) : (
@@ -92,9 +86,7 @@ function ErrorRow({
   return (
     <div className="rounded-xl border border-border/70 bg-card p-3.5">
       <div className="flex items-center gap-2 flex-wrap">
-        <span className="text-xs text-muted-foreground tabular-nums">
-          {formatTime(entry.time)}
-        </span>
+        <span className="text-xs text-muted-foreground tabular-nums">{formatTime(entry.time)}</span>
         <span
           className={cn(
             "inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-medium border",

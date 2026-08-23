@@ -45,21 +45,14 @@ export function UPlotChart({ data, className }: UPlotChartProps) {
           label: "Requests",
           stroke: "#d7e3e5",
           fill: (self) => {
-            const gradient = self.ctx.createLinearGradient(
-              0,
-              0,
-              0,
-              self.height,
-            );
+            const gradient = self.ctx.createLinearGradient(0, 0, 0, self.height);
             gradient.addColorStop(0, "rgba(233, 252, 253, 0.7)");
             gradient.addColorStop(1, "rgba(233, 252, 253, 0.08)");
             return gradient;
           },
           width: 2,
           points: { show: false },
-          paths: (
-            UPlot.paths.spline as NonNullable<typeof UPlot.paths.spline>
-          )(),
+          paths: (UPlot.paths.spline as NonNullable<typeof UPlot.paths.spline>)(),
         },
       ],
       padding: [0, 0, 0, 0],
@@ -106,9 +99,6 @@ export function UPlotChart({ data, className }: UPlotChartProps) {
   }, [data]);
 
   return (
-    <div
-      ref={containerRef}
-      className={cn("w-full h-full min-w-0 overflow-hidden", className)}
-    />
+    <div ref={containerRef} className={cn("w-full h-full min-w-0 overflow-hidden", className)} />
   );
 }

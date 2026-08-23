@@ -26,10 +26,8 @@ const ReloadIcon = () => {
         cursor: "pointer",
       }}
     >
-      <RefreshCcw 
-        className={
-          spinning ? "animate-spin-smooth text-primary" : "text-primary"
-        }
+      <RefreshCcw
+        className={spinning ? "animate-spin-smooth text-primary" : "text-primary"}
         size={24}
         style={{ transition: "color 0.2s" }}
       />

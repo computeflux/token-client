@@ -27,14 +27,8 @@ export const SwitchRow: React.FC<SwitchRowProps> = ({
           </div>
         )}
         <div className="min-w-0">
-          <div className="text-sm font-medium text-foreground truncate">
-            {title}
-          </div>
-          {subtitle && (
-            <div className="text-xs text-muted-foreground truncate">
-              {subtitle}
-            </div>
-          )}
+          <div className="text-sm font-medium text-foreground truncate">{title}</div>
+          {subtitle && <div className="text-xs text-muted-foreground truncate">{subtitle}</div>}
         </div>
       </div>
       <button

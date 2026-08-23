@@ -60,16 +60,20 @@ const Sidebar: React.FC = () => {
   return (
     <aside
       className={cn(
-        "bg-sidebar/97 select-none text-sidebar-foreground flex flex-col w-fit max-w-72 shrink-0"
+        "bg-sidebar/97 select-none text-sidebar-foreground flex flex-col w-fit max-w-72 shrink-0",
       )}
     >
       {/* macOS traffic light buttons */}
       {isMacOS ? (
-        <div className="px-4 pt-3.5 pb-1.5 cursor-pointer select-none" style={{ "--wails-draggable": "drag" } as React.CSSProperties}>
+        <div
+          className="px-4 pt-3.5 pb-1.5 cursor-pointer select-none"
+          style={{ "--wails-draggable": "drag" } as React.CSSProperties}
+        >
           <TrafficLights />
         </div>
-      ) : <div className="h-3"></div>}
-
+      ) : (
+        <div className="h-3"></div>
+      )}
 
       {/* Logo */}
       <div

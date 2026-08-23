@@ -1,7 +1,7 @@
-import type React from "react";
-import { useState, useEffect, useCallback } from "react";
-import { Window } from "@wailsio/runtime";
 import { cn } from "@/lib/utils";
+import { Window } from "@wailsio/runtime";
+import type React from "react";
+import { useCallback, useEffect, useState } from "react";
 
 const TrafficLights: React.FC = () => {
   const [isFullscreen, setIsFullscreen] = useState(false);

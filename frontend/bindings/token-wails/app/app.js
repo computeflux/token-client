@@ -119,6 +119,16 @@ export function GetAuthStatus() {
 }
 
 /**
+ * GetAvailableProviders 返回所有支持配置 API Key 的厂商列表
+ * @returns {$CancellablePromise<proxy$0.ProviderSpec[]>}
+ */
+export function GetAvailableProviders() {
+    return $Call.ByID(2795374841).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType2($result);
+    }));
+}
+
+/**
  * GetCurrentVersion 返回当前构建版本，供前端展示。
  * @returns {$CancellablePromise<string>}
  */
@@ -132,7 +142,7 @@ export function GetCurrentVersion() {
  */
 export function GetDashboardStats() {
     return $Call.ByID(3456324473).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType1($result);
+        return $$createType3($result);
     }));
 }
 
@@ -142,7 +152,7 @@ export function GetDashboardStats() {
  */
 export function GetErrorLogs() {
     return $Call.ByID(1106432183).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType3($result);
+        return $$createType5($result);
     }));
 }
 
@@ -152,7 +162,7 @@ export function GetErrorLogs() {
  */
 export function GetGatewayStatus() {
     return $Call.ByID(3420813918).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType4($result);
+        return $$createType6($result);
     }));
 }
 
@@ -183,7 +193,7 @@ export function GetMiningTasks() {
  */
 export function GetModelBackendConfig(modelName) {
     return $Call.ByID(1412029223, modelName).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType5($result);
+        return $$createType7($result);
     }));
 }
 
@@ -194,7 +204,7 @@ export function GetModelBackendConfig(modelName) {
  */
 export function GetModels() {
     return $Call.ByID(3416310284).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType7($result);
+        return $$createType9($result);
     }));
 }
 
@@ -204,7 +214,7 @@ export function GetModels() {
  */
 export function GetModelsCached() {
     return $Call.ByID(679539430).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType7($result);
+        return $$createType9($result);
     }));
 }
 
@@ -226,23 +236,12 @@ export function GetPreventSleep() {
 }
 
 /**
- * GetProviderKey 获取指定厂家的 key 配置（未配置则返回带默认 baseURL 的空配置）
- * @param {number} providerType
- * @returns {$CancellablePromise<$models.ProviderKeyConfig>}
- */
-export function GetProviderKey(providerType) {
-    return $Call.ByID(1160970350, providerType).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType8($result);
-    }));
-}
-
-/**
- * GetProviderKeys 返回全部厂家的 key 配置（含未配置的，供前端展示）
+ * GetProviderKeys 返回所有已配置的厂商 key 列表
  * @returns {$CancellablePromise<$models.ProviderKeyConfig[]>}
  */
 export function GetProviderKeys() {
     return $Call.ByID(206122407).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType9($result);
+        return $$createType11($result);
     }));
 }
 
@@ -252,7 +251,7 @@ export function GetProviderKeys() {
  */
 export function GetProxyStatus() {
     return $Call.ByID(1539339352).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType10($result);
+        return $$createType12($result);
     }));
 }
 
@@ -262,7 +261,7 @@ export function GetProxyStatus() {
  */
 export function GetProxyTraffic() {
     return $Call.ByID(2361454851).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType13($result);
+        return $$createType15($result);
     }));
 }
 
@@ -272,7 +271,7 @@ export function GetProxyTraffic() {
  */
 export function GetRelayStatus() {
     return $Call.ByID(719736541).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType14($result);
+        return $$createType16($result);
     }));
 }
 
@@ -282,7 +281,7 @@ export function GetRelayStatus() {
  */
 export function GetRoutes() {
     return $Call.ByID(330320024).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType16($result);
+        return $$createType18($result);
     }));
 }
 
@@ -294,7 +293,7 @@ export function GetRoutes() {
  */
 export function GetRoutingAddableModels(routeName) {
     return $Call.ByID(2480579177, routeName).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType18($result);
+        return $$createType20($result);
     }));
 }
 
@@ -304,7 +303,7 @@ export function GetRoutingAddableModels(routeName) {
  */
 export function GetRoutingPolicies() {
     return $Call.ByID(1677229118).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType19($result);
+        return $$createType21($result);
     }));
 }
 
@@ -313,7 +312,7 @@ export function GetRoutingPolicies() {
  */
 export function GetUserInfo() {
     return $Call.ByID(1298404013).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType21($result);
+        return $$createType23($result);
     }));
 }
 
@@ -358,12 +357,12 @@ export function Logout() {
 }
 
 /**
- * RemoveProviderKey 删除某个厂家的 key 配置。
- * @param {number} providerType
+ * RemoveProviderKey 删除指定 ID 的 key 配置。
+ * @param {string} id
  * @returns {$CancellablePromise<{ [_ in string]?: any }>}
  */
-export function RemoveProviderKey(providerType) {
-    return $Call.ByID(4096979998, providerType).then(/** @type {($result: any) => any} */(($result) => {
+export function RemoveProviderKey(id) {
+    return $Call.ByID(4096979998, id).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType0($result);
     }));
 }
@@ -405,14 +404,16 @@ export function RevokeShareLink(modelName) {
 }
 
 /**
- * SaveProviderKey 保存某个厂家的 baseURL + apiKey
+ * SaveProviderKey 保存或更新某个厂商的 key 配置（支持同厂商多 key）
+ * @param {string} id
  * @param {number} providerType
+ * @param {string} label
  * @param {string} baseURL
  * @param {string} apiKey
  * @returns {$CancellablePromise<{ [_ in string]?: any }>}
  */
-export function SaveProviderKey(providerType, baseURL, apiKey) {
-    return $Call.ByID(860488337, providerType, baseURL, apiKey).then(/** @type {($result: any) => any} */(($result) => {
+export function SaveProviderKey(id, providerType, label, baseURL, apiKey) {
+    return $Call.ByID(860488337, id, providerType, label, baseURL, apiKey).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType0($result);
     }));
 }
@@ -461,7 +462,7 @@ export function SetPreventSleep(enable) {
  */
 export function SetRelayPort(port) {
     return $Call.ByID(3505816184, port).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType14($result);
+        return $$createType16($result);
     }));
 }
 
@@ -636,30 +637,32 @@ export function TestSemanticRoute(routeName, text) {
  */
 export function ToggleRelay() {
     return $Call.ByID(1476058831).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType14($result);
+        return $$createType16($result);
     }));
 }
 
 // Private type creation functions
 const $$createType0 = $Create.Map($Create.Any, $Create.Any);
-const $$createType1 = $models.DashboardStats.createFrom;
-const $$createType2 = errlog$0.Entry.createFrom;
-const $$createType3 = $Create.Array($$createType2);
-const $$createType4 = proxy$0.GatewayStatus.createFrom;
-const $$createType5 = proxy$0.ModelBackendConfig.createFrom;
-const $$createType6 = $models.ModelInfo.createFrom;
-const $$createType7 = $Create.Array($$createType6);
-const $$createType8 = $models.ProviderKeyConfig.createFrom;
+const $$createType1 = proxy$0.ProviderSpec.createFrom;
+const $$createType2 = $Create.Array($$createType1);
+const $$createType3 = $models.DashboardStats.createFrom;
+const $$createType4 = errlog$0.Entry.createFrom;
+const $$createType5 = $Create.Array($$createType4);
+const $$createType6 = proxy$0.GatewayStatus.createFrom;
+const $$createType7 = proxy$0.ModelBackendConfig.createFrom;
+const $$createType8 = $models.ModelInfo.createFrom;
 const $$createType9 = $Create.Array($$createType8);
-const $$createType10 = $Create.Array($$createType0);
-const $$createType11 = proxy$0.TrafficPoint.createFrom;
-const $$createType12 = $Create.Array($$createType11);
-const $$createType13 = $Create.Map($Create.Any, $$createType12);
-const $$createType14 = $models.RelayStatus.createFrom;
-const $$createType15 = $models.RouteInfo.createFrom;
-const $$createType16 = $Create.Array($$createType15);
-const $$createType17 = $models.RoutingAddableModel.createFrom;
+const $$createType10 = $models.ProviderKeyConfig.createFrom;
+const $$createType11 = $Create.Array($$createType10);
+const $$createType12 = $Create.Array($$createType0);
+const $$createType13 = proxy$0.TrafficPoint.createFrom;
+const $$createType14 = $Create.Array($$createType13);
+const $$createType15 = $Create.Map($Create.Any, $$createType14);
+const $$createType16 = $models.RelayStatus.createFrom;
+const $$createType17 = $models.RouteInfo.createFrom;
 const $$createType18 = $Create.Array($$createType17);
-const $$createType19 = $Create.Array($Create.Any);
-const $$createType20 = $models.UserInfo.createFrom;
-const $$createType21 = $Create.Nullable($$createType20);
+const $$createType19 = $models.RoutingAddableModel.createFrom;
+const $$createType20 = $Create.Array($$createType19);
+const $$createType21 = $Create.Array($Create.Any);
+const $$createType22 = $models.UserInfo.createFrom;
+const $$createType23 = $Create.Nullable($$createType22);

@@ -1,17 +1,7 @@
-import React, {
-  createContext,
-  useContext,
-  useState,
-  useEffect,
-  useCallback,
-  type ReactNode,
-} from "react";
 import { Events } from "@wailsio/runtime";
-import {
-  GetAuthStatus,
-  StartLogin,
-  Logout,
-} from "../../bindings/token-wails/app/app.js";
+import type React from "react";
+import { type ReactNode, createContext, useCallback, useContext, useEffect, useState } from "react";
+import { GetAuthStatus, Logout, StartLogin } from "../../bindings/token-wails/app/app.js";
 
 // ── Types ───────────────────────────────────────────────────
 
@@ -180,9 +170,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   }, []);
 
   return (
-    <AuthContext.Provider
-      value={{ ...state, startLogin, logout, getAuthStatus }}
-    >
+    <AuthContext.Provider value={{ ...state, startLogin, logout, getAuthStatus }}>
       {children}
     </AuthContext.Provider>
   );

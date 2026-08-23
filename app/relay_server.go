@@ -174,7 +174,7 @@ func (a *App) GetRoutingAddableModels(routeName string) []RoutingAddableModel {
 		if !ok {
 			continue
 		}
-		if providerApiKey(spec.ID) == "" {
+		if len(allProviderKeysForType(spec.ID)) == 0 && providerApiKey(spec.ID) == "" {
 			continue
 		}
 		out = append(out, RoutingAddableModel{
@@ -192,7 +192,7 @@ func (a *App) AddRoutingModel(modelName string) map[string]interface{} {
 	if !ok {
 		return map[string]interface{}{"ok": false, "error": "no matching provider for model"}
 	}
-	if apiKey := providerApiKey(spec.ID); apiKey == "" {
+	if len(allProviderKeysForType(spec.ID)) == 0 && providerApiKey(spec.ID) == "" {
 		return map[string]interface{}{"ok": false, "error": "provider key not configured"}
 	}
 

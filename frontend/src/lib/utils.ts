@@ -1,7 +1,7 @@
 import { type ClassValue, clsx } from "clsx";
 import dayjs from "dayjs";
-import { twMerge } from "tailwind-merge";
 import relativeTime from "dayjs/plugin/relativeTime";
+import { twMerge } from "tailwind-merge";
 
 dayjs.extend(relativeTime);
 
@@ -25,7 +25,6 @@ export const getMethodColor = (method: string) => {
       return "bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200";
   }
 };
-
 
 export const formattedTime = (time: string) => {
   return dayjs(time).fromNow();

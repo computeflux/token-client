@@ -1,14 +1,8 @@
-import React, {
-  createContext,
-  useContext,
-  useState,
-  useEffect,
-  useCallback,
-  type ReactNode,
-} from "react";
-import { Events } from "@wailsio/runtime";
 import { useNavigation } from "@/contexts/NavigationContext";
-import { GetErrorLogs, ClearErrorLogs } from "../../bindings/token-wails/app/app.js";
+import { Events } from "@wailsio/runtime";
+import type React from "react";
+import { type ReactNode, createContext, useCallback, useContext, useEffect, useState } from "react";
+import { ClearErrorLogs, GetErrorLogs } from "../../bindings/token-wails/app/app.js";
 
 export interface ErrorLogEntry {
   id: number;
@@ -28,9 +22,7 @@ interface ErrorLogContextType {
   clear: () => Promise<void>;
 }
 
-const ErrorLogContext = createContext<ErrorLogContextType | undefined>(
-  undefined,
-);
+const ErrorLogContext = createContext<ErrorLogContextType | undefined>(undefined);
 
 export const useErrorLog = () => {
   const ctx = useContext(ErrorLogContext);
@@ -40,9 +32,7 @@ export const useErrorLog = () => {
 
 const MAX_ENTRIES = 500;
 
-export const ErrorLogProvider: React.FC<{ children: ReactNode }> = ({
-  children,
-}) => {
+export const ErrorLogProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const { currentPage } = useNavigation();
   const [entries, setEntries] = useState<ErrorLogEntry[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -89,9 +79,7 @@ export const ErrorLogProvider: React.FC<{ children: ReactNode }> = ({
   }, [currentPage]);
 
   return (
-    <ErrorLogContext.Provider
-      value={{ entries, unreadCount, loading, refresh, clear }}
-    >
+    <ErrorLogContext.Provider value={{ entries, unreadCount, loading, refresh, clear }}>
       {children}
     </ErrorLogContext.Provider>
   );

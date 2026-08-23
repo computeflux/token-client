@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
 import { UPlotChart } from "@/components/ui/uplot";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { GetProxyTraffic } from "../../bindings/token-wails/app/app.js";
 
 interface TrafficPoint {
@@ -13,9 +13,7 @@ export interface TrafficStats {
   totalRequests: number;
 }
 
-function aggregateTraffic(
-  data: Record<string, TrafficPoint[]>,
-): [number[], number[]] {
+function aggregateTraffic(data: Record<string, TrafficPoint[]>): [number[], number[]] {
   const buckets = new Map<number, number>();
   for (const points of Object.values(data || {})) {
     for (const p of points) {
@@ -49,10 +47,7 @@ export function TrafficChart({ className, onStats }: TrafficChartProps) {
 
     async function fetchTraffic() {
       try {
-        const result = (await GetProxyTraffic()) as Record<
-          string,
-          TrafficPoint[]
-        >;
+        const result = (await GetProxyTraffic()) as Record<string, TrafficPoint[]>;
         if (!cancelled) {
           setRaw(result);
         }

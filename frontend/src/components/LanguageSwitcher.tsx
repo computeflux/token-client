@@ -1,6 +1,6 @@
-import { useTranslation } from "react-i18next";
-import { languages, type Language } from "@/i18n";
+import { type Language, languages } from "@/i18n";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "react-i18next";
 
 const shortLabels: Record<Language, string> = {
   en: "EN",

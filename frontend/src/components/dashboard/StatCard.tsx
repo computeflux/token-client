@@ -7,11 +7,7 @@ interface StatCardProps {
   padding?: "sm" | "md" | "lg";
 }
 
-export const StatCard: React.FC<StatCardProps> = ({
-  children,
-  className,
-  padding = "md",
-}) => {
+export const StatCard: React.FC<StatCardProps> = ({ children, className, padding = "md" }) => {
   const paddingClass = {
     sm: "p-3",
     md: "p-4",
@@ -20,11 +16,7 @@ export const StatCard: React.FC<StatCardProps> = ({
 
   return (
     <div
-      className={cn(
-        "dashboard-card overflow-hidden transition-colors",
-        paddingClass,
-        className,
-      )}
+      className={cn("dashboard-card overflow-hidden transition-colors", paddingClass, className)}
     >
       {children}
     </div>

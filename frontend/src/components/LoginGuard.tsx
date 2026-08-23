@@ -1,11 +1,11 @@
 import { useAuth } from "@/contexts/AuthContext";
-import { Loader2, Link2, ExternalLink, X } from "lucide-react";
-import { useState, useEffect } from "react";
+import { useModels } from "@/contexts/ModelsContext";
+import { Application } from "@wailsio/runtime";
+import { ExternalLink, Link2, Loader2, X } from "lucide-react";
+import { useEffect, useState } from "react";
 import type React from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { Application } from "@wailsio/runtime";
-import { useModels } from "@/contexts/ModelsContext";
 
 export default function LoginGuard({
   children,
@@ -16,9 +16,9 @@ export default function LoginGuard({
   const { loggedIn, loading, startLogin } = useAuth();
   const { refresh } = useModels();
   const [browserOpened, setBrowserOpened] = useState(false);
-  const [callbackStatus, setCallbackStatus] = useState<
-    null | "waiting" | "success" | "error"
-  >(null);
+  const [callbackStatus, setCallbackStatus] = useState<null | "waiting" | "success" | "error">(
+    null,
+  );
   const [elapsed, setElapsed] = useState(0);
 
   useEffect(() => {
@@ -74,12 +74,8 @@ export default function LoginGuard({
         </button>
 
         <div className="p-8 w-80 text-center">
-          <h2 className="text-base font-semibold text-foreground mb-1">
-            Token Client
-          </h2>
-          <p className="text-xs text-muted-foreground mb-5">
-            {t("loginGuard.connectDescription")}
-          </p>
+          <h2 className="text-base font-semibold text-foreground mb-1">Token Client</h2>
+          <p className="text-xs text-muted-foreground mb-5">{t("loginGuard.connectDescription")}</p>
           <button
             type="button"
             onClick={handleConnect}
@@ -96,9 +92,7 @@ export default function LoginGuard({
           </div>
         )}
         {callbackStatus === "success" && (
-          <div className="text-xs text-emerald-400">
-            ✓ Callback received, logging in...
-          </div>
+          <div className="text-xs text-emerald-400">✓ Callback received, logging in...</div>
         )}
         {callbackStatus === "error" && (
           <div className="text-xs text-red-400">✗ Callback failed</div>
