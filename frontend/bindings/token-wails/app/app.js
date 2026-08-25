@@ -119,7 +119,8 @@ export function GetAuthStatus() {
 }
 
 /**
- * GetAvailableProviders 返回所有支持配置 API Key 的厂商列表
+ * GetAvailableProviders 返回所有支持配置 API Key 的厂商列表。
+ * ComputeFlux（ID 65535）固定排最前，方便新增厂家被直接看到；其余按 ID 升序。
  * @returns {$CancellablePromise<proxy$0.ProviderSpec[]>}
  */
 export function GetAvailableProviders() {
@@ -479,38 +480,18 @@ export function SetRoutePolicy(routeName, policy) {
 }
 
 /**
- * SetRouteSemanticPreset 为路由配置「开箱即用」的预设语义策略：
- * 无需手写示例话语即可用。preset: "complexity"（复杂度路由）| "category:dev" | …
- * 
- * 	autoFill=true 且 preset 为分类预设时，会把该预设的内置示例自动分配到尚无自定义
- * 	示例的绑定模型（模型按添加顺序对应内置意图），用户仍可后续在 lexical 模式下微调。
- * @param {string} routeName
- * @param {string} preset
- * @param {boolean} autoFill
- * @returns {$CancellablePromise<{ [_ in string]?: any }>}
- */
-export function SetRouteSemanticPreset(routeName, preset, autoFill) {
-    return $Call.ByID(3255966840, routeName, preset, autoFill).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType0($result);
-    }));
-}
-
-/**
- * SetRouteSemantics 配置路由的语义后端 + 阈值 + 关键词（作用于该路由的语义策略）。
- * backend: "onnx"（内嵌，默认）| "lexical" | "ollama" | "openai"；
- * ollama/openai 模式附带 baseURL/model/apiKey。
- * 示例话语按绑定模型单独配置（SetRouteTargetExamples），供语义策略择优。
+ * SetRouteSemantics 配置路由的判定引擎（嵌入模型）。
+ * backend: "" / "onnx"（内嵌 ONNX，默认）| "openai"（OpenAI 兼容嵌入端点）；
+ * openai 模式附带 baseURL/model/apiKey。示例与画像按绑定模型单独配置。
  * @param {string} routeName
  * @param {string} backend
  * @param {string} baseURL
  * @param {string} model
  * @param {string} apiKey
- * @param {number} threshold
- * @param {string[]} keywords
  * @returns {$CancellablePromise<{ [_ in string]?: any }>}
  */
-export function SetRouteSemantics(routeName, backend, baseURL, model, apiKey, threshold, keywords) {
-    return $Call.ByID(1744206164, routeName, backend, baseURL, model, apiKey, threshold, keywords).then(/** @type {($result: any) => any} */(($result) => {
+export function SetRouteSemantics(routeName, backend, baseURL, model, apiKey) {
+    return $Call.ByID(1744206164, routeName, backend, baseURL, model, apiKey).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType0($result);
     }));
 }
@@ -543,14 +524,16 @@ export function SetRouteTargetPriority(routeName, modelName, priority) {
 }
 
 /**
- * SetRouteTargetRole 设置路由绑定模型在语义路由中的角色（复杂度等级 / 分类意图等）。
+ * SetRouteTargetProfile 设置路由绑定模型的路由画像：专长标签（多选）+ 承接难度（多选）。
+ * 画像决定语义路由下该模型接什么活：难度不在承接范围的请求不会选它，再按专长相似度择优。
  * @param {string} routeName
  * @param {string} modelName
- * @param {string} role
+ * @param {string[]} capabilities
+ * @param {string[]} complexity
  * @returns {$CancellablePromise<{ [_ in string]?: any }>}
  */
-export function SetRouteTargetRole(routeName, modelName, role) {
-    return $Call.ByID(382754418, routeName, modelName, role).then(/** @type {($result: any) => any} */(($result) => {
+export function SetRouteTargetProfile(routeName, modelName, capabilities, complexity) {
+    return $Call.ByID(2917473295, routeName, modelName, capabilities, complexity).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType0($result);
     }));
 }

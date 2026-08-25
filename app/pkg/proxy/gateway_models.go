@@ -35,8 +35,6 @@ func FetchGatewayModels(apiBaseURL, apiKey string) (map[string]bool, error) {
 	query := `query {
 		edge_models {
 			name
-			modelId
-			providerType
 			isActive
 		}
 	}`

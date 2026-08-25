@@ -42,27 +42,6 @@ interface SaveResult {
 }
 
 const FALLBACK_SPECS: ProviderSpec[] = [
-  { ID: 1, Name: "OpenAI", DefaultBaseURL: "https://api.openai.com" },
-  { ID: 2, Name: "Anthropic", DefaultBaseURL: "https://api.anthropic.com" },
-  { ID: 3, Name: "Google", DefaultBaseURL: "https://generativelanguage.googleapis.com" },
-  { ID: 4, Name: "DeepSeek", DefaultBaseURL: "https://api.deepseek.com" },
-  { ID: 5, Name: "Mistral", DefaultBaseURL: "https://api.mistral.ai" },
-  { ID: 6, Name: "Cohere", DefaultBaseURL: "https://api.cohere.com" },
-  { ID: 7, Name: "Meta", DefaultBaseURL: "" },
-  { ID: 8, Name: "xAI", DefaultBaseURL: "https://api.x.ai" },
-  { ID: 9, Name: "Groq", DefaultBaseURL: "https://api.groq.com/openai" },
-  { ID: 10, Name: "Together", DefaultBaseURL: "https://api.together.xyz" },
-  { ID: 11, Name: "Fireworks", DefaultBaseURL: "https://api.fireworks.ai/inference" },
-  { ID: 12, Name: "Azure", DefaultBaseURL: "" },
-  { ID: 13, Name: "Perplexity", DefaultBaseURL: "https://api.perplexity.ai" },
-  { ID: 14, Name: "Baidu", DefaultBaseURL: "https://qianfan.baidubce.com" },
-  { ID: 15, Name: "Zhipu", DefaultBaseURL: "https://open.bigmodel.cn/api/paas" },
-  { ID: 16, Name: "Doubao", DefaultBaseURL: "https://ark.cn-beijing.volces.com/api" },
-  { ID: 17, Name: "Moonshot", DefaultBaseURL: "https://api.moonshot.cn" },
-  { ID: 18, Name: "Yi", DefaultBaseURL: "https://api.lingyiwanwu.com" },
-  { ID: 19, Name: "Baichuan", DefaultBaseURL: "https://api.baichuan-ai.com" },
-  { ID: 20, Name: "SenseTime", DefaultBaseURL: "" },
-  { ID: 21, Name: "MiniMax", DefaultBaseURL: "https://api.minimaxi.com" },
 ];
 
 function maskApiKey(key: string): string {
@@ -303,6 +282,7 @@ export default function Models() {
       <Modal
         open={showModal}
         title={isEditing ? t("providers.editTitle") : t("providers.addTitle")}
+        width="max-w-[90vw]"
         onClose={() => setShowModal(false)}
       >
         <div className="space-y-4">

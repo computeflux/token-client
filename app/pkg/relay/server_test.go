@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -128,6 +129,43 @@ func TestSemanticTargetPicksModel(t *testing.T) {
 	rec2 := httptest.NewRecorder()
 	srv.handle(rec2, req2)
 	_ = rec2
+}
+
+// 同厂商多 key：语义命中的目标模型有多个 key 候选时，
+// 第一个 key 不健康应故障转移到第二个 key（而不是永远用第一个）。
+func TestSemanticTargetFailsOverAcrossKeys(t *testing.T) {
+	var key2Hits atomic.Int32
+	backend2 := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		key2Hits.Add(1)
+		w.WriteHeader(http.StatusOK)
+		w.Write([]byte(`{"id":"x","object":"chat.completion"}`))
+	}))
+	defer backend2.Close()
+
+	// 只有 key2 的 URL 健康；key1 是不可达地址
+	health := router.NewHealthCache(time.Millisecond, func(c router.Candidate) bool {
+		return strings.Contains(c.URL, "127.0.0.1:1") == false
+	})
+	srv := NewServer("127.0.0.1:0", router.NewRouter(health),
+		func(modelName string) []router.Candidate {
+			return []router.Candidate{
+				{ModelName: "openai:gpt-4o", Backend: "openai:gpt-4o (key1)", URL: "http://127.0.0.1:1", ProviderType: 1, APIKey: "k1", Priority: 0, Family: "openai"},
+				{ModelName: "openai:gpt-4o", Backend: "openai:gpt-4o (key2)", URL: backend2.URL, ProviderType: 1, APIKey: "k2", Priority: 0, Family: "openai"},
+			}
+		},
+		nil,
+	)
+	srv.SetSemanticTarget(func(routeName, message string) (string, bool) {
+		return "openai:gpt-4o", true
+	})
+
+	req := httptest.NewRequest(http.MethodPost, "/v1/chat/completions",
+		strings.NewReader(`{"model":"code","messages":[{"role":"user","content":"hello"}]}`))
+	rec := httptest.NewRecorder()
+	srv.handle(rec, req)
+	if key2Hits.Load() == 0 {
+		t.Fatalf("request should fail over to healthy key2 backend, got HTTP %d", rec.Code)
+	}
 }
 
 // 语义未命中 → 回退常规策略（健康缓存恒健康 → 选出第一个候选），而非 404。

@@ -11,7 +11,7 @@ import (
 // 词法验证算法管线与「能区分的情形」的正确性，并验证 CJK 查询不会误判到错误极端。
 
 func TestComplexityClassifierDiscriminates(t *testing.T) {
-	cl := NewComplexityClassifier(DefaultComplexityRules(), nil)
+	cl := NewDifficultyClassifier(DefaultDifficultyRules(), nil)
 	if cl == nil {
 		t.Fatal("nil classifier")
 	}
@@ -56,50 +56,5 @@ func TestComplexityClassifierDiscriminates(t *testing.T) {
 			continue
 		}
 		t.Logf("query=%q difficulty=%s margin=%.3f", q, res[0].Difficulty, res[0].Margin)
-	}
-}
-
-// 验证复杂度目标映射：easy→第一个（便宜），hard→最后一个（昂贵），medium→中间。
-// 用词法能区分的中英查询。
-func TestComplexityTargetModelMapping(t *testing.T) {
-	models := []string{"fast-cheap", "mid", "strong-expensive"}
-	target := NewComplexityTarget(models, DefaultComplexityRules(), nil)
-	if target == nil {
-		t.Fatal("nil target")
-	}
-
-	if d := target.Classify("What is the capital of France?"); d.Route != "fast-cheap" {
-		t.Errorf("easy query routed to %q, want fast-cheap", d.Route)
-	}
-	if d := target.Classify("Prove the correctness and time complexity of this algorithm"); d.Route != "strong-expensive" {
-		t.Errorf("hard query routed to %q, want strong-expensive", d.Route)
-	}
-	if d := target.Classify(""); d.Route != "" {
-		t.Errorf("empty query should not match, got %q", d.Route)
-	}
-}
-
-// 分类预设注册表完整性。
-func TestCategoryPresetsValid(t *testing.T) {
-	presets := CategoryPresets()
-	if len(presets) == 0 {
-		t.Fatal("no category presets")
-	}
-	for _, p := range presets {
-		found, ok := FindCategoryPreset(p.ID)
-		if !ok || found.ID != p.ID {
-			t.Errorf("preset %q not findable", p.ID)
-		}
-		if len(p.Intents) < 2 {
-			t.Errorf("preset %q should have >=2 intents", p.ID)
-		}
-		for _, in := range p.Intents {
-			if len(in.Examples) == 0 {
-				t.Errorf("preset %q intent %q has no examples", p.ID, in.Name)
-			}
-		}
-	}
-	if _, ok := FindCategoryPreset("category:nonexistent"); ok {
-		t.Error("nonexistent preset should not be found")
 	}
 }

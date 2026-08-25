@@ -448,7 +448,7 @@ export class RouteInfo {
         }
         if (!("targetExamples" in $$source)) {
             /**
-             * model -> 语义策略下该模型的示例话语
+             * model -> 该模型的示例话语
              * @member
              * @type {{ [_ in string]?: string[] }}
              */
@@ -456,7 +456,7 @@ export class RouteInfo {
         }
         if (!("targetMeta" in $$source)) {
             /**
-             * model -> 优先级 / 角色
+             * model -> 优先级 / 权重 / 画像
              * @member
              * @type {{ [_ in string]?: RouteTargetMeta }}
              */
@@ -468,20 +468,6 @@ export class RouteInfo {
              * @type {RouteSemanticConfig}
              */
             this["semantic"] = (new RouteSemanticConfig());
-        }
-        if (!("threshold" in $$source)) {
-            /**
-             * @member
-             * @type {number}
-             */
-            this["threshold"] = 0;
-        }
-        if (!("keywords" in $$source)) {
-            /**
-             * @member
-             * @type {string[]}
-             */
-            this["keywords"] = [];
         }
 
         Object.assign(this, $$source);
@@ -497,7 +483,6 @@ export class RouteInfo {
         const $$createField3_0 = $$createType2;
         const $$createField4_0 = $$createType4;
         const $$createField5_0 = $$createType5;
-        const $$createField7_0 = $$createType1;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("targets" in $$parsedSource) {
             $$parsedSource["targets"] = $$createField2_0($$parsedSource["targets"]);
@@ -511,17 +496,13 @@ export class RouteInfo {
         if ("semantic" in $$parsedSource) {
             $$parsedSource["semantic"] = $$createField5_0($$parsedSource["semantic"]);
         }
-        if ("keywords" in $$parsedSource) {
-            $$parsedSource["keywords"] = $$createField7_0($$parsedSource["keywords"]);
-        }
         return new RouteInfo(/** @type {Partial<RouteInfo>} */($$parsedSource));
     }
 }
 
 /**
- * RouteSemanticConfig 一条路由专用的语义后端（用于把该路由的示例话语匹配到入口请求）。
- * Backend: "" / "lexical"（内置词法，默认）| "preset"（开箱即用预设）| "ollama"（程序自动启动）| "openai"（自定义端点）
- * Preset: 仅 Backend=="preset" 时有意义："complexity" | "category:dev" | …（见 semanticrouter.CategoryPresets）
+ * RouteSemanticConfig 一条路由的判定引擎（画像路由的嵌入编码器）。
+ * Backend: "" / "onnx"（内嵌 ONNX，默认）| "openai"（OpenAI 兼容嵌入端点）。
  */
 export class RouteSemanticConfig {
     /**
@@ -531,19 +512,10 @@ export class RouteSemanticConfig {
     constructor($$source = {}) {
         if (!("backend" in $$source)) {
             /**
-             * 空 = lexical
              * @member
              * @type {string}
              */
             this["backend"] = "";
-        }
-        if (!("preset" in $$source)) {
-            /**
-             * 开箱即用预设 ID
-             * @member
-             * @type {string}
-             */
-            this["preset"] = "";
         }
         if (!("baseURL" in $$source)) {
             /**
@@ -582,7 +554,7 @@ export class RouteSemanticConfig {
 }
 
 /**
- * RouteTargetMeta 前端路由卡片展示/编辑单个绑定模型的配置（优先级、权重、角色）
+ * RouteTargetMeta 前端路由卡片展示/编辑单个绑定模型的配置（优先级、权重、难度、专长）
  */
 export class RouteTargetMeta {
     /**
@@ -611,12 +583,21 @@ export class RouteTargetMeta {
              */
             this["weight"] = 0;
         }
-        if (!("role" in $$source)) {
+        if (/** @type {any} */(false)) {
             /**
+             * 承接难度档位
              * @member
-             * @type {string}
+             * @type {string[] | undefined}
              */
-            this["role"] = "";
+            this["complexity"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * 专长标签
+             * @member
+             * @type {string[] | undefined}
+             */
+            this["capabilities"] = undefined;
         }
 
         Object.assign(this, $$source);
@@ -628,7 +609,15 @@ export class RouteTargetMeta {
      * @returns {RouteTargetMeta}
      */
     static createFrom($$source = {}) {
+        const $$createField3_0 = $$createType1;
+        const $$createField4_0 = $$createType1;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("complexity" in $$parsedSource) {
+            $$parsedSource["complexity"] = $$createField3_0($$parsedSource["complexity"]);
+        }
+        if ("capabilities" in $$parsedSource) {
+            $$parsedSource["capabilities"] = $$createField4_0($$parsedSource["capabilities"]);
+        }
         return new RouteTargetMeta(/** @type {Partial<RouteTargetMeta>} */($$parsedSource));
     }
 }

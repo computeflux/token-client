@@ -96,34 +96,6 @@ func TestOpenAICompatibleProviderErrors(t *testing.T) {
 	}
 }
 
-func TestPerRouteProvider(t *testing.T) {
-	// 两个路由用不同的 Provider（各有一组正交的“语义”向量），
-	// 验证每条路由用自己的后端独立打分，互不串扰。
-	fakeA := newFakeProvider("fakeA")
-	fakeB := newFakeProvider("fakeB")
-
-	r := NewWithProvider([]RouteDoc{
-		{Name: "a", Examples: []string{"alpha token"}, Provider: fakeA},
-		{Name: "b", Examples: []string{"beta token"}, Provider: fakeB},
-	}, nil)
-
-	// 查询含 alpha -> 命中 a（只有 a 的后端含 alpha 向量）
-	d := r.Classify("I love alpha")
-	if d.Route != "a" {
-		t.Fatalf("alpha -> expected a, got %+v", d)
-	}
-	// 查询含 beta -> 命中 b
-	d2 := r.Classify("I love beta")
-	if d2.Route != "b" {
-		t.Fatalf("beta -> expected b, got %+v", d2)
-	}
-	// 与两个后端都无关 -> 未命中
-	d3 := r.Classify("completely unrelated gamma delta")
-	if d3.Route != "" {
-		t.Fatalf("unrelated -> expected no match, got %+v", d3)
-	}
-}
-
 type fakeProvider struct {
 	backend string
 	dim     int

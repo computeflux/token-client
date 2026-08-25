@@ -11,7 +11,7 @@ interface ModalProps {
 }
 
 // 轻量通用弹窗（无额外依赖；背景遮罩 + 居中面板）
-export default function Modal({ open, title, onClose, children, width = "max-w-md" }: ModalProps) {
+export default function Modal({ open, title, onClose, children, width = "max-w-lg" }: ModalProps) {
   // Esc 关闭
   useEffect(() => {
     if (!open) return;

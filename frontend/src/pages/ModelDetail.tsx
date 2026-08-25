@@ -17,6 +17,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import {
   CheckModelBackend,
+  GetAvailableProviders,
   GetModelBackendConfig,
   SetModelBackend,
 } from "../../bindings/token-wails/app/app.js";
@@ -40,7 +41,9 @@ const BACKENDS = [
   { key: "commercial", label: "Forwarding", defaultPort: "" },
 ] as const;
 
-const PROVIDER_OPTIONS = [
+// 厂家选项：先静态兜底（老配置），运行时用 GetAvailableProviders 动态刷新
+// （后端 ProviderRegistry 新增厂家会自动出现在这里，无需改前端代码）
+const PROVIDER_OPTIONS: { value: number; label: string }[] = [
   { value: 1, label: "OpenAI" },
   { value: 2, label: "Claude" },
   { value: 3, label: "Gemini" },
@@ -113,6 +116,8 @@ export default function ModelDetail() {
   const [backends, setBackends] = useState<Record<string, BackendState>>({});
   const [savedUrls, setSavedUrls] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
+  const [providerOptions, setProviderOptions] =
+    useState<{ value: number; label: string }[]>(PROVIDER_OPTIONS);
 
   // Drag-to-scroll state for backend tabs
   const tabsRef = useRef<HTMLDivElement>(null);
@@ -148,6 +153,22 @@ export default function ModelDetail() {
       behavior: "smooth",
     });
   }, [activeTab]);
+
+  // 运行时拉取厂家列表：后端 ProviderRegistry 新增厂家后自动出现
+  useEffect(() => {
+    (async () => {
+      try {
+        const specs = (await GetAvailableProviders()) as { ID: number; Name: string }[];
+        if (!specs?.length) return;
+        const merged = new Map<number, string>();
+        for (const s of specs) merged.set(s.ID, s.Name);
+        for (const o of PROVIDER_OPTIONS) if (!merged.has(o.value)) merged.set(o.value, o.label);
+        setProviderOptions([...merged.entries()].map(([value, label]) => ({ value, label })));
+      } catch {
+        // 拉取失败时保留静态兜底列表
+      }
+    })();
+  }, []);
 
   // Forwarding timer
   const [now, setNow] = useState(Date.now());
@@ -524,7 +545,7 @@ export default function ModelDetail() {
                   <SelectValue placeholder={t("modelDetail.provider")} />
                 </SelectTrigger>
                 <SelectContent>
-                  {PROVIDER_OPTIONS.map((opt) => (
+                  {providerOptions.map((opt) => (
                     <SelectItem key={opt.value} value={String(opt.value)}>
                       {opt.label}
                     </SelectItem>

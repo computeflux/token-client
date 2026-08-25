@@ -195,12 +195,26 @@ func (s *Server) handleForward(w http.ResponseWriter, r *http.Request) {
 	if s.semanticTarget != nil {
 		if msg := extractUserMessage(body); msg != "" {
 			if target, ok := s.semanticTarget(modelName, msg); ok {
+				// 命中目标模型：收集该模型名下的全部候选（同一厂商多 key 时
+				// 每个 key 是一个候选），在 key 之间按路由策略 + 健康择优，
+				// 实现多 key 故障转移——而不是永远用第一个 key。
+				var matching []router.Candidate
 				for i := range candidates {
 					if candidates[i].ModelName == target {
-						c := candidates[i]
+						matching = append(matching, candidates[i])
+					}
+				}
+				if len(matching) > 0 {
+					log.Printf("[RELAY] semantic model=%s → target=%s (%d key backends)", modelName, target, len(matching))
+					if len(matching) == 1 {
+						c := matching[0]
 						pick = &c
-						log.Printf("[RELAY] semantic model=%s → target=%s", modelName, target)
-						break
+					} else {
+						pick = s.router.Pick(matching)
+						if pick == nil {
+							c := matching[0] // 全部不健康时兜底，避免行为退化
+							pick = &c
+						}
 					}
 				}
 			}

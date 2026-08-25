@@ -97,14 +97,24 @@ func init() {
 	loadProviderKeys()
 }
 
-// GetAvailableProviders 返回所有支持配置 API Key 的厂商列表
+// GetAvailableProviders 返回所有支持配置 API Key 的厂商列表。
+// ComputeFlux（ID 65535）固定排最前，方便新增厂家被直接看到；其余按 ID 升序。
 func (a *App) GetAvailableProviders() []proxy.ProviderSpec {
 	list := proxy.ProviderList()
 	out := make([]proxy.ProviderSpec, 0, len(list))
+	var computeFlux proxy.ProviderSpec
 	for _, p := range list {
-		if p.ID != 0 {
-			out = append(out, p)
+		if p.ID == 0 {
+			continue
 		}
+		if p.ID == 65535 {
+			computeFlux = p
+			continue
+		}
+		out = append(out, p)
+	}
+	if computeFlux.ID != 0 {
+		out = append([]proxy.ProviderSpec{computeFlux}, out...)
 	}
 	return out
 }
@@ -256,6 +266,15 @@ func (a *App) fetchProviderModels() []ModelInfo {
 	}
 	providerKeysMu.RUnlock()
 
+	// 确定性顺序：同一厂商多 key 时，模型合并/去重结果与运行次序无关
+	// （map 遍历是随机的，会让“先拉哪个 key”每次运行都不一样）
+	sort.Slice(keys, func(i, j int) bool {
+		if keys[i].ProviderType != keys[j].ProviderType {
+			return keys[i].ProviderType < keys[j].ProviderType
+		}
+		return keys[i].CreatedAt < keys[j].CreatedAt
+	})
+
 	var out []ModelInfo
 	seenModels := make(map[string]bool)
 
@@ -263,6 +282,7 @@ func (a *App) fetchProviderModels() []ModelInfo {
 		if k.ApiKey == "" {
 			continue
 		}
+
 		spec, ok := proxy.GetProviderSpec(k.ProviderType)
 		if !ok || spec.Prefix == "" {
 			continue
@@ -280,6 +300,7 @@ func (a *App) fetchProviderModels() []ModelInfo {
 			log.Printf("[PROVIDER] %s (%s) fetch models failed: %v", spec.Name, k.Label, err)
 			continue
 		}
+
 		for _, n := range names {
 			fullName := spec.Prefix + n
 			if seenModels[fullName] {

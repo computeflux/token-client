@@ -15,25 +15,24 @@ import (
 	"token-wails/app/pkg/semanticrouter"
 )
 
-// defaultOllamaEmbedModel 路由选用 ollama 语义后端且未指定模型时使用的默认嵌入模型。
-const defaultOllamaEmbedModel = "nomic-embed-text"
-
 // RouteTarget 路由绑定的目标模型
+// Complexity: 承接难度档位（"easy"/"medium"/"hard"，多选；空 = 全部承接）
+// Capabilities: 专长标签（"code"/"tech-design"/"test"/"writing"/"image"/"video"/"web-search"，多选；空 = 只按 Examples 匹配）
 type RouteTarget struct {
 	Model        string   `json:"model"` // 带厂商前缀的模型名，如 "deepseek:deepseek-chat"
 	ProviderType uint16   `json:"providerType"`
-	Examples     []string `json:"examples,omitempty"` // 语义策略下该模型对应的示例话语
-	Priority     int      `json:"priority"`           // 优先级，越小越靠前（priority 策略下优先选择）
-	Weight       int      `json:"weight,omitempty"`   // 权重，越大承担请求越多（weighted 策略下按比例分配）
-	Role         string   `json:"role,omitempty"`     // 语义路由中的角色（复杂度等级 / 分类意图等）
+	Examples     []string `json:"examples,omitempty"`     // 语义策略下该模型的示例话语
+	Priority     int      `json:"priority"`               // 优先级，越小越靠前（priority 策略下优先选择）
+	Weight       int      `json:"weight,omitempty"`       // 权重，越大承担请求越多（weighted 策略下按比例分配）
+	Role         string   `json:"role,omitempty"`         // 语义路由中的角色（复杂度等级 / 分类意图等，旧版字段）
+	Complexity   []string `json:"complexity,omitempty"`   // 承接难度档位（多选）
+	Capabilities []string `json:"capabilities,omitempty"` // 专长标签（多选）
 }
 
-// RouteSemanticConfig 一条路由专用的语义后端（用于把该路由的示例话语匹配到入口请求）。
-// Backend: "" / "lexical"（内置词法，默认）| "preset"（开箱即用预设）| "ollama"（程序自动启动）| "openai"（自定义端点）
-// Preset: 仅 Backend=="preset" 时有意义："complexity" | "category:dev" | …（见 semanticrouter.CategoryPresets）
+// RouteSemanticConfig 一条路由的判定引擎（画像路由的嵌入编码器）。
+// Backend: "" / "onnx"（内嵌 ONNX，默认）| "openai"（OpenAI 兼容嵌入端点）。
 type RouteSemanticConfig struct {
-	Backend string `json:"backend"` // 空 = lexical
-	Preset  string `json:"preset"`  // 开箱即用预设 ID
+	Backend string `json:"backend"`
 	BaseURL string `json:"baseURL"`
 	Model   string `json:"model"`
 	APIKey  string `json:"apiKey"`
@@ -42,12 +41,9 @@ type RouteSemanticConfig struct {
 // RouteConfig 一条智能路由：入口名 + 调度策略 + 绑定的目标模型 + 语义路由配置
 // （语义后端 / 示例话语 / 阈值 / 关键词，供 model="auto" 语义入口自动选路）。
 type RouteConfig struct {
-	Policy    string              `json:"policy"`             // priority | roundrobin | random
-	Targets   []RouteTarget       `json:"targets"`            // 候选模型池
-	Semantic  RouteSemanticConfig `json:"semantic,omitempty"` // 该路由专用的语义后端
-	Examples  []string            `json:"examples"`           // 语义示例话语：触发该路由的典型用户消息
-	Threshold float64             `json:"threshold"`          // 语义命中阈值 0~1（0 = 使用默认）
-	Keywords  []string            `json:"keywords"`           // 硬性关键词（可选）：命中即强制选该路由
+	Policy   string              `json:"policy"` // priority | roundrobin | random | weighted | semantic
+	Targets  []RouteTarget       `json:"targets"`
+	Semantic RouteSemanticConfig `json:"semantic,omitempty"` // 判定引擎（policy=semantic 时生效）
 }
 
 var (
@@ -100,12 +96,13 @@ func init() {
 	loadRoutes()
 }
 
-// RouteTargetMeta 前端路由卡片展示/编辑单个绑定模型的配置（优先级、权重、角色）
+// RouteTargetMeta 前端路由卡片展示/编辑单个绑定模型的配置（优先级、权重、难度、专长）
 type RouteTargetMeta struct {
-	Model    string `json:"model"`
-	Priority int    `json:"priority"`
-	Weight   int    `json:"weight"`
-	Role     string `json:"role"`
+	Model        string   `json:"model"`
+	Priority     int      `json:"priority"`
+	Weight       int      `json:"weight"`
+	Complexity   []string `json:"complexity,omitempty"`   // 承接难度档位
+	Capabilities []string `json:"capabilities,omitempty"` // 专长标签
 }
 
 // RouteInfo 前端路由页展示用
@@ -113,11 +110,9 @@ type RouteInfo struct {
 	RouteName      string                     `json:"routeName"`
 	Policy         string                     `json:"policy"`
 	Targets        []string                   `json:"targets"`        // 绑定的目标模型名（带前缀）
-	TargetExamples map[string][]string        `json:"targetExamples"` // model -> 语义策略下该模型的示例话语
-	TargetMeta     map[string]RouteTargetMeta `json:"targetMeta"`     // model -> 优先级 / 角色
+	TargetExamples map[string][]string        `json:"targetExamples"` // model -> 该模型的示例话语
+	TargetMeta     map[string]RouteTargetMeta `json:"targetMeta"`     // model -> 优先级 / 权重 / 画像
 	Semantic       RouteSemanticConfig        `json:"semantic"`
-	Threshold      float64                    `json:"threshold"`
-	Keywords       []string                   `json:"keywords"`
 }
 
 // GetRoutes 返回全部路由
@@ -144,8 +139,6 @@ func (a *App) GetRoutes() []RouteInfo {
 		if info.Policy == "" {
 			info.Policy = router.DefaultPolicy
 		}
-		info.Threshold = rc.Threshold
-		info.Keywords = append([]string(nil), rc.Keywords...)
 		info.Semantic = rc.Semantic
 		for _, t := range rc.Targets {
 			info.Targets = append(info.Targets, t.Model)
@@ -153,10 +146,11 @@ func (a *App) GetRoutes() []RouteInfo {
 				info.TargetExamples[t.Model] = append([]string(nil), t.Examples...)
 			}
 			info.TargetMeta[t.Model] = RouteTargetMeta{
-				Model:    t.Model,
-				Priority: t.Priority,
-				Weight:   t.Weight,
-				Role:     t.Role,
+				Model:        t.Model,
+				Priority:     t.Priority,
+				Weight:       t.Weight,
+				Complexity:   append([]string(nil), t.Complexity...),
+				Capabilities: append([]string(nil), t.Capabilities...),
 			}
 		}
 		out = append(out, info)
@@ -223,15 +217,6 @@ func (a *App) AddRouteModel(routeName, modelName string) map[string]interface{} 
 		}
 	}
 	rc.Targets = append(rc.Targets, RouteTarget{Model: modelName, ProviderType: spec.ID, Priority: len(rc.Targets), Weight: 1})
-	// 若该路由是分类预设且新模型尚无自定义示例，自动填入对应内置意图示例
-	if rc.Semantic.Backend == "preset" {
-		if cat, ok := semanticrouter.FindCategoryPreset(rc.Semantic.Preset); ok && len(cat.Intents) > 0 {
-			last := &rc.Targets[len(rc.Targets)-1]
-			if len(last.Examples) == 0 {
-				last.Examples = append([]string(nil), cat.Intents[(len(rc.Targets)-1)%len(cat.Intents)].Examples...)
-			}
-		}
-	}
 	routes[routeName] = rc
 	routesMu.Unlock()
 	saveRoutes()
@@ -344,29 +329,23 @@ func (a *App) routeTargetCandidates(routeName string) []router.Candidate {
 	return out
 }
 
-// SetRouteSemantics 配置路由的语义后端 + 阈值 + 关键词（作用于该路由的语义策略）。
-// backend: "onnx"（内嵌，默认）| "lexical" | "ollama" | "openai"；
-// ollama/openai 模式附带 baseURL/model/apiKey。
-// 示例话语按绑定模型单独配置（SetRouteTargetExamples），供语义策略择优。
-func (a *App) SetRouteSemantics(routeName, backend, baseURL, model, apiKey string, threshold float64, keywords []string) map[string]interface{} {
+// SetRouteSemantics 配置路由的判定引擎（嵌入模型）。
+// backend: "" / "onnx"（内嵌 ONNX，默认）| "openai"（OpenAI 兼容嵌入端点）；
+// openai 模式附带 baseURL/model/apiKey。示例与画像按绑定模型单独配置。
+func (a *App) SetRouteSemantics(routeName, backend, baseURL, model, apiKey string) map[string]interface{} {
 	backend = trimSpace(backend)
 	switch backend {
-	case "", "onnx", "lexical", "preset", "ollama", "openai":
+	case "", "onnx", "openai":
 	default:
-		return map[string]interface{}{"ok": false, "error": "unknown semantic backend: " + backend}
-	}
-	keywords = cleanStrs(keywords)
-	if threshold < 0 {
-		threshold = 0
-	}
-	if threshold > 1 {
-		threshold = 1
+		return map[string]interface{}{"ok": false, "error": "unknown embedding backend: " + backend}
 	}
 	if backend == "" {
 		backend = "onnx"
 	}
-	if backend == "preset" {
-		return map[string]interface{}{"ok": false, "error": "preset backend requires a preset; use SetRouteSemanticPreset"}
+	if backend == "openai" {
+		if trimSpace(baseURL) == "" || trimSpace(model) == "" {
+			return map[string]interface{}{"ok": false, "error": "openai embedding requires baseURL and model"}
+		}
 	}
 
 	routesMu.Lock()
@@ -376,57 +355,10 @@ func (a *App) SetRouteSemantics(routeName, backend, baseURL, model, apiKey strin
 		return map[string]interface{}{"ok": false, "error": "route not found"}
 	}
 	rc.Semantic = RouteSemanticConfig{
-		Backend: backend, // Preset 置空：切到非预设后端时清除旧预设
+		Backend: backend,
 		BaseURL: trimSpace(baseURL),
 		Model:   trimSpace(model),
 		APIKey:  apiKey,
-	}
-	rc.Threshold = threshold
-	rc.Keywords = keywords
-	routes[routeName] = rc
-	routesMu.Unlock()
-	saveRoutes()
-
-	// 重建时若该路由选了 ollama，程序会自动拉起本机 Ollama / 拉取模型
-	a.rebuildSemanticRouter()
-	return map[string]interface{}{"ok": true}
-}
-
-// SetRouteSemanticPreset 为路由配置「开箱即用」的预设语义策略：
-// 无需手写示例话语即可用。preset: "complexity"（复杂度路由）| "category:dev" | …
-//
-//	autoFill=true 且 preset 为分类预设时，会把该预设的内置示例自动分配到尚无自定义
-//	示例的绑定模型（模型按添加顺序对应内置意图），用户仍可后续在 lexical 模式下微调。
-func (a *App) SetRouteSemanticPreset(routeName, preset string, autoFill bool) map[string]interface{} {
-	preset = trimSpace(preset)
-	if preset == "" {
-		return map[string]interface{}{"ok": false, "error": "preset is required"}
-	}
-	valid := preset == semanticrouter.ComplexityPresetID
-	if !valid {
-		if _, ok := semanticrouter.FindCategoryPreset(preset); ok {
-			valid = true
-		}
-	}
-	if !valid {
-		return map[string]interface{}{"ok": false, "error": "unknown preset: " + preset}
-	}
-
-	routesMu.Lock()
-	rc, exists := routes[routeName]
-	if !exists {
-		routesMu.Unlock()
-		return map[string]interface{}{"ok": false, "error": "route not found"}
-	}
-	rc.Semantic = RouteSemanticConfig{Backend: "preset", Preset: preset}
-	if autoFill {
-		if cat, ok := semanticrouter.FindCategoryPreset(preset); ok && len(cat.Intents) > 0 {
-			for i := range rc.Targets {
-				if len(rc.Targets[i].Examples) == 0 {
-					rc.Targets[i].Examples = append([]string(nil), cat.Intents[i%len(cat.Intents)].Examples...)
-				}
-			}
-		}
 	}
 	routes[routeName] = rc
 	routesMu.Unlock()
@@ -493,9 +425,29 @@ func (a *App) SetRouteTargetPriority(routeName, modelName string, priority int) 
 	return map[string]interface{}{"ok": true}
 }
 
-// SetRouteTargetRole 设置路由绑定模型在语义路由中的角色（复杂度等级 / 分类意图等）。
-func (a *App) SetRouteTargetRole(routeName, modelName, role string) map[string]interface{} {
-	role = trimSpace(role)
+// SetRouteTargetProfile 设置路由绑定模型的路由画像：专长标签（多选）+ 承接难度（多选）。
+// 画像决定语义路由下该模型接什么活：难度不在承接范围的请求不会选它，再按专长相似度择优。
+func (a *App) SetRouteTargetProfile(routeName, modelName string, capabilities, complexity []string) map[string]interface{} {
+	capabilities = cleanStrs(capabilities)
+	complexity = cleanStrs(complexity)
+	// 校验专长标签 ID
+	validCaps := make(map[string]bool)
+	for _, c := range semanticrouter.CapabilityIDs() {
+		validCaps[c] = true
+	}
+	for _, c := range capabilities {
+		if !validCaps[c] {
+			return map[string]interface{}{"ok": false, "error": "unknown capability: " + c}
+		}
+	}
+	// 校验难度档位
+	validTiers := map[string]bool{semanticrouter.TierEasy: true, semanticrouter.TierMedium: true, semanticrouter.TierHard: true}
+	for _, t := range complexity {
+		if !validTiers[t] {
+			return map[string]interface{}{"ok": false, "error": "unknown complexity tier: " + t}
+		}
+	}
+
 	routesMu.Lock()
 	rc, exists := routes[routeName]
 	if !exists {
@@ -505,7 +457,8 @@ func (a *App) SetRouteTargetRole(routeName, modelName, role string) map[string]i
 	found := false
 	for i := range rc.Targets {
 		if rc.Targets[i].Model == modelName {
-			rc.Targets[i].Role = role
+			rc.Targets[i].Capabilities = capabilities
+			rc.Targets[i].Complexity = complexity
 			found = true
 			break
 		}
@@ -559,7 +512,7 @@ func (a *App) TestSemanticRoute(routeName, text string) map[string]interface{} {
 		return map[string]interface{}{"ok": false, "error": "route has no semantic policy configured"}
 	}
 	d := sr.Classify(text)
-	return map[string]interface{}{
+	out := map[string]interface{}{
 		"ok":        true,
 		"route":     d.Route,
 		"score":     d.Score,
@@ -567,24 +520,33 @@ func (a *App) TestSemanticRoute(routeName, text string) map[string]interface{} {
 		"threshold": d.Threshold,
 		"reason":    d.Reason,
 	}
+	// 画像路由：附带全部候选模型的符合度（前端「试一试」展示各模型命中情况）
+	if sc, ok := sr.(interface {
+		ScoreAll(text string) semanticrouter.ScoreAllBreakdown
+	}); ok {
+		b := sc.ScoreAll(text)
+		out["scores"] = b.Scores
+		out["difficulty"] = b.Difficulty
+		out["confidence"] = b.Confidence
+	}
+	return out
 }
 
 // rebuildSemanticRouter 根据当前路由配置重建语义索引（App 启动与路由语义变更时调用）。
 // 每条 policy=semantic 的路由单独建一个语义索引：标签 = 该路由绑定的目标模型。
 //
-//	预设分支：
+//	预设分支（兼容旧配置）：
 //	  - complexity：用嵌入对比 hard/easy 知识库判定难度，映射到绑定模型（便宜→昂贵）；
 //	  - category:*：用内置意图示例 + 嵌入/词法相似度在意图间分类；
-//	  - lexical/ollama/openai：每个模型用自己配置的示例话语（Examples）匹配。
+//	画像分支（新 UI 主路径）：按每个模型的 难度×专长 画像两维判定（ProfileClassifier）。
 //
 // 非 semantic 策略的路由不建索引。
 func (a *App) rebuildSemanticRouter() {
 	routesMu.RLock()
 
 	routeOrder := make([]string, 0, len(routes))
-	routeDocs := make(map[string][]semanticrouter.RouteDoc, len(routes)) // Router 类（lexical/ollama/openai/onnx + category 预设）
-	complexityRoutes := make(map[string][]string, len(routes))           // complexity 预设：模型按绑定顺序
-	presetRoutes := make(map[string]struct{}, len(routes))               // 使用默认嵌入后端的预设路由
+	profileRoutes := make(map[string][]semanticrouter.ModelProfile, len(routes)) // 画像路由：难度×专长
+	profileCfg := make(map[string]RouteSemanticConfig, len(routes))              // 画像路由的语义后端配置
 
 	for name, rc := range routes {
 		if rc.Policy != "semantic" {
@@ -592,115 +554,46 @@ func (a *App) rebuildSemanticRouter() {
 		}
 		routeOrder = append(routeOrder, name)
 
-		// 开箱即用预设
-		if rc.Semantic.Backend == "preset" {
-			if rc.Semantic.Preset == semanticrouter.ComplexityPresetID || rc.Semantic.Preset == "" {
-				models := make([]string, 0, len(rc.Targets))
-				for _, t := range rc.Targets {
-					models = append(models, t.Model)
-				}
-				complexityRoutes[name] = models
-				continue
-			}
-			if cat, ok := semanticrouter.FindCategoryPreset(rc.Semantic.Preset); ok && len(cat.Intents) > 0 {
-				docs := make([]semanticrouter.RouteDoc, 0, len(rc.Targets))
-				for i, t := range rc.Targets {
-					examples := t.Examples
-					if len(examples) == 0 {
-						examples = cat.Intents[i%len(cat.Intents)].Examples
-					}
-					docs = append(docs, semanticrouter.RouteDoc{
-						Name:      t.Model,
-						Examples:  examples,
-						Threshold: rc.Threshold,
-						Keywords:  rc.Keywords,
-					})
-				}
-				routeDocs[name] = docs
-				presetRoutes[name] = struct{}{}
-				continue
-			}
-		}
-
-		// 常规：onnx / lexical / ollama / openai，per-model examples
-		docs := make([]semanticrouter.RouteDoc, 0, len(rc.Targets))
+		// 画像路由：每个模型的 难度 × 专长 画像（内嵌 ONNX / OpenAI 兼容编码）
+		profiles := make([]semanticrouter.ModelProfile, 0, len(rc.Targets))
 		for _, t := range rc.Targets {
-			docs = append(docs, semanticrouter.RouteDoc{
-				Name:      t.Model,
-				Examples:  t.Examples,
-				Threshold: rc.Threshold,
-				Keywords:  rc.Keywords,
+			profiles = append(profiles, semanticrouter.ModelProfile{
+				Model:        t.Model,
+				Capabilities: append([]string(nil), t.Capabilities...),
+				Complexity:   append([]string(nil), t.Complexity...),
+				Examples:     append([]string(nil), t.Examples...),
 			})
 		}
-		// 该路由的语义后端（默认使用嵌入式 ONNX）
-		if p, err := a.routeSemanticProvider(rc.Semantic); err != nil {
-			log.Printf("[SEMANTIC] route %s backend %q unavailable: %v (will use onnx/lexical)", name, rc.Semantic.Backend, err)
-		} else if p != nil {
-			for i := range docs {
-				docs[i].Provider = p
-			}
-		} else {
-			// 未显式指定或默认时使用内嵌 ONNX 小模型 Provider
-			onnxP := semanticrouter.GetDefaultONNXProvider()
-			for i := range docs {
-				docs[i].Provider = onnxP
-			}
-		}
-		routeDocs[name] = docs
-	}
-
-	// 预设路由的默认嵌入后端：优先使用内嵌 ONNX 小模型，无需外部服务
-	var presetProvider semanticrouter.Provider = semanticrouter.GetDefaultONNXProvider()
-	if presetProvider != nil {
-		for name := range presetRoutes {
-			docs := routeDocs[name]
-			for i := range docs {
-				docs[i].Provider = presetProvider
-			}
-			routeDocs[name] = docs
-		}
+		profileRoutes[name] = profiles
+		profileCfg[name] = rc.Semantic
 	}
 	routesMu.RUnlock()
 
 	newMap := make(map[string]semanticrouter.TargetClassifier, len(routeOrder))
 	for _, name := range routeOrder {
-		if models, ok := complexityRoutes[name]; ok {
-			newMap[name] = semanticrouter.NewComplexityTarget(models, semanticrouter.DefaultComplexityRules(), presetProvider)
-		} else {
-			newMap[name] = semanticrouter.NewWithProvider(routeDocs[name], presetProvider)
+		profiles, ok := profileRoutes[name]
+		if !ok {
+			continue
 		}
+		// 难度 × 专长 两维判定（默认内嵌 ONNX 编码）
+		p, err := a.routeSemanticProvider(profileCfg[name])
+		if err != nil {
+			log.Printf("[SEMANTIC] route %s embedding backend unavailable: %v (will use onnx)", name, err)
+			p = semanticrouter.GetDefaultONNXProvider()
+		}
+		newMap[name] = semanticrouter.NewProfileClassifier(p, profiles, 0)
 	}
 	a.semanticMu.Lock()
 	a.routeSemantics = newMap
 	a.semanticMu.Unlock()
 }
 
-// routeSemanticProvider 按路由的语义后端配置构建 Provider。
-// 返回 nil Provider 表示用默认词法；返回 err 表示配置了真实后端但不可用。
-// ollama 模式会触发「程序自动启动本机 Ollama / 拉取模型」。
+// routeSemanticProvider 按路由的判定引擎配置构建嵌入 Provider（画像路由的编码器）。
+// 默认内嵌 ONNX；"openai" 为 OpenAI 兼容嵌入端点。
 func (a *App) routeSemanticProvider(cfg RouteSemanticConfig) (semanticrouter.Provider, error) {
 	switch cfg.Backend {
 	case "", "onnx":
 		return semanticrouter.GetDefaultONNXProvider(), nil
-
-	case "lexical":
-		return nil, nil
-
-	case "ollama":
-		host := semBackendHost(cfg.BaseURL)
-		model := semBackendModel(cfg.Model)
-		if _, err := semanticrouter.EnsureOllamaServer(host); err != nil {
-			return nil, err
-		}
-		if _, err := semanticrouter.EnsureOllamaModel(model); err != nil {
-			return nil, err
-		}
-		return semanticrouter.NewOpenAICompatibleProvider(semanticrouter.OpenAICompatibleConfig{
-			BaseURL: host,
-			Model:   model,
-			APIKey:  cfg.APIKey,
-			Timeout: 30 * time.Second,
-		})
 
 	case "openai":
 		baseURL := trimSpace(cfg.BaseURL)
@@ -719,48 +612,8 @@ func (a *App) routeSemanticProvider(cfg RouteSemanticConfig) (semanticrouter.Pro
 		})
 
 	default:
-		return nil, fmt.Errorf("unknown semantic backend %q", cfg.Backend)
+		return nil, fmt.Errorf("unknown embedding backend %q", cfg.Backend)
 	}
-}
-
-// presetEmbeddingProvider 预设路由（complexity / category）的默认编码后端：
-// 优先自动启动本机 Ollama 并拉取默认嵌入模型（真实语义、覆盖任意查询），
-// 不可用（未安装/拉取失败）时回退内置词法（完全离线），保证开箱即用。
-func (a *App) presetEmbeddingProvider() semanticrouter.Provider {
-	if _, err := semanticrouter.EnsureOllamaServer(""); err != nil {
-		log.Printf("[SEMANTIC] ollama unavailable for preset routing, using lexical: %v", err)
-		return nil
-	}
-	model := semBackendModel("")
-	if _, err := semanticrouter.EnsureOllamaModel(model); err != nil {
-		log.Printf("[SEMANTIC] embedding model %s pull failed, using lexical: %v", model, err)
-		return nil
-	}
-	p, err := semanticrouter.NewOpenAICompatibleProvider(semanticrouter.OpenAICompatibleConfig{
-		BaseURL: semanticrouter.OllamaHost(),
-		Model:   model,
-		Timeout: 30 * time.Second,
-	})
-	if err != nil {
-		return nil
-	}
-	return p
-}
-
-// semBackendHost 返回 ollama 模式的端点（未配置用默认本机地址）。
-func semBackendHost(baseURL string) string {
-	if trimSpace(baseURL) != "" {
-		return trimSpace(baseURL)
-	}
-	return semanticrouter.OllamaHost()
-}
-
-// semBackendModel 返回 ollama 模式的嵌入模型（未配置用默认）。
-func semBackendModel(model string) string {
-	if trimSpace(model) != "" {
-		return trimSpace(model)
-	}
-	return defaultOllamaEmbedModel
 }
 
 // cleanStrs 去空白与去重（保持顺序）。
