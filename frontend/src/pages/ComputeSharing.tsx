@@ -98,7 +98,7 @@ export default function ComputeSharing() {
   const dmAvailable = detailModel ? proxyAvailable.has(detailModel.name) : false;
 
   return (
-    <div className="px-4 py-2 pb-10 max-w-4xl mx-auto">
+    <div className="px-4 py-2 pb-10 mx-auto">
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-lg font-medium text-foreground">{t("computeSharingPage.title")}</h2>
         <button

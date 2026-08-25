@@ -100,6 +100,33 @@ func (a *App) Startup(wailsApp *application.App, windowRef application.Window) {
 	a.wailsApp = wailsApp
 	a.windowRef = windowRef
 
+	// 记录窗口尺寸：拖动缩放后 300ms 防抖保存，下次启动还原。
+	// 注意：wails 的 WindowClosing 会同步销毁窗口，此时 Size() 返回 (0,0)，
+	// 因此这里也挂一个关闭时兜底（读到 0 会被 saveWindowSize 忽略）。
+	if windowRef != nil {
+		var sizeTimer *time.Timer
+		persistSize := func() {
+			w, h := windowRef.Size()
+			if w > 0 && h > 0 {
+				saveWindowSize(w, h)
+			}
+		}
+		windowRef.OnWindowEvent(events.Common.WindowDidResize, func(*application.WindowEvent) {
+			if sizeTimer != nil {
+				sizeTimer.Stop()
+			}
+			sizeTimer = time.AfterFunc(300*time.Millisecond, persistSize)
+		})
+		windowRef.OnWindowEvent(events.Common.WindowClosing, func(*application.WindowEvent) {
+			persistSize()
+		})
+	}
+
+	// 尽早后台预热内嵌 ONNX 语义后端（首次运行需下载约 35MB 模型资产，不阻塞启动）；
+	// 若初始化期间已有请求使用过降级向量，就绪后自动重建一次语义索引换用真实向量
+	semanticrouter.OnONNXRealReady = a.rebuildSemanticRouter
+	semanticrouter.WarmupDefaultONNX()
+
 	gatewayClient.TokenProvider = func() string {
 		a.mu.Lock()
 		defer a.mu.Unlock()

@@ -1,8 +1,9 @@
-import { Window } from "@wailsio/runtime";
-import { useCallback, useEffect, useRef } from "react";
+import { System } from "@wailsio/runtime";
 
 type Edge = "n" | "s" | "e" | "w" | "ne" | "nw" | "se" | "sw";
 
+// cursorMap 的 value 同时是 Wails 原生 resize 的 border 字符串
+// （Go 端 startResize 映射到 gtk_window_begin_resize_drag / Windows SendMessage / macOS 原生实现）
 const cursorMap: Record<Edge, string> = {
   n: "n-resize",
   s: "s-resize",
@@ -28,11 +29,14 @@ const edges: { edge: Edge; className: string }[] = [
 const EDGE_SIZE = 4;
 const CORNER_SIZE = 8;
 
+// 触发 Wails 原生窗口 resize：避免手动 SetSize/SetPosition 在部分平台
+// （如 Wayland）上位置不生效导致左右锚点错乱。最小宽高由 Go 端
+// WebviewWindowOptions.MinWidth/MinHeight 原生约束，不在此处重复处理。
 const ResizeHandles = () => {
-  const resizing = useRef<Edge | null>(null);
-  const startPos = useRef({ x: 0, y: 0 });
-  const startSize = useRef({ w: 0, h: 0 });
-  const startWinPos = useRef({ x: 0, y: 0 });
+  const handleMouseDown = (edge: Edge, e: React.MouseEvent) => {
+    e.preventDefault();
+    System.invoke(`wails:resize:${cursorMap[edge]}`);
+  };
 
   const getStyle = (edge: Edge) => {
     const isCorner = edge.length === 2;
@@ -46,62 +50,6 @@ const ResizeHandles = () => {
     }
     return style;
   };
-
-  const handleMouseDown = useCallback(async (edge: Edge, e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    resizing.current = edge;
-    startPos.current = { x: e.screenX, y: e.screenY };
-
-    try {
-      const size = await Window.Size();
-      startSize.current = { w: size.width, h: size.height };
-      const pos = await Window.Position();
-      startWinPos.current = { x: pos.x, y: pos.y };
-    } catch {
-      startSize.current = { w: 800, h: 560 };
-      startWinPos.current = { x: 0, y: 0 };
-    }
-  }, []);
-
-  useEffect(() => {
-    const handleMouseMove = (e: MouseEvent) => {
-      const edge = resizing.current;
-      if (!edge) return;
-
-      const dx = e.screenX - startPos.current.x;
-      const dy = e.screenY - startPos.current.y;
-      let { w, h } = startSize.current;
-      let { x, y } = startWinPos.current;
-
-      if (edge.includes("e")) w = Math.max(400, w + dx);
-      if (edge.includes("w")) {
-        w = Math.max(400, w - dx);
-        x = startWinPos.current.x + dx;
-      }
-      if (edge.includes("s")) h = Math.max(300, h + dy);
-      if (edge.includes("n")) {
-        h = Math.max(300, h - dy);
-        y = startWinPos.current.y + dy;
-      }
-
-      Window.SetSize(w, h);
-      if (edge.includes("w") || edge.includes("n")) {
-        Window.SetPosition(x, y);
-      }
-    };
-
-    const handleMouseUp = () => {
-      resizing.current = null;
-    };
-
-    document.addEventListener("mousemove", handleMouseMove);
-    document.addEventListener("mouseup", handleMouseUp);
-    return () => {
-      document.removeEventListener("mousemove", handleMouseMove);
-      document.removeEventListener("mouseup", handleMouseUp);
-    };
-  }, []);
 
   return (
     <>

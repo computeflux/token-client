@@ -97,7 +97,7 @@ export default function Dashboard() {
   };
 
   return (
-    <div className="px-4 py-2 pb-4 max-w-6xl mx-auto">
+    <div className="px-4 py-2 pb-4 mx-auto">
       {/* 未登录软提示横幅 */}
       <LoginBanner />
 

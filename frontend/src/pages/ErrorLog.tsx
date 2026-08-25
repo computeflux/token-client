@@ -1,7 +1,9 @@
 import { type ErrorLogEntry, useErrorLog } from "@/contexts/ErrorLogContext";
 import { cn } from "@/lib/utils";
 import { AlertTriangle, Inbox, Loader2, RefreshCw, Trash2 } from "lucide-react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 
 const stageStyles: Record<string, string> = {
   start: "bg-amber-500/10 text-amber-400 border-amber-500/20",
@@ -21,6 +23,25 @@ function formatTime(iso: string): string {
 export default function ErrorLog() {
   const { t } = useTranslation();
   const { entries, loading, refresh, clear } = useErrorLog();
+  const [confirmClear, setConfirmClear] = useState(false);
+
+  const handleClear = async () => {
+    if (!confirmClear) {
+      setConfirmClear(true);
+      setTimeout(() => {
+        setConfirmClear(false);
+      }, 3000);
+      return;
+    }
+    try {
+      await clear();
+      toast.success(t("errorLog.cleared"));
+    } catch {
+      toast.error(t("errorLog.clearFailed"));
+    } finally {
+      setConfirmClear(false);
+    }
+  };
 
   const stageLabel = (stage: string) => t(`errorLog.stages.${stage}`, { defaultValue: stage });
 
@@ -49,12 +70,17 @@ export default function ErrorLog() {
           </button>
           <button
             type="button"
-            onClick={clear}
+            onClick={handleClear}
             disabled={entries.length === 0}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-full border border-border hover:bg-accent transition-colors disabled:opacity-50"
+            className={cn(
+              "inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-full border transition-colors disabled:opacity-50",
+              confirmClear
+                ? "border-destructive/50 text-destructive hover:bg-destructive/10"
+                : "border-border text-muted-foreground hover:bg-accent hover:text-foreground",
+            )}
           >
             <Trash2 size={12} />
-            {t("errorLog.clear")}
+            {confirmClear ? t("errorLog.clearConfirm") : t("errorLog.clear")}
           </button>
         </div>
       </div>

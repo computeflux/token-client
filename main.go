@@ -64,12 +64,16 @@ func main() {
 		},
 	})
 
+	// 还原上次窗口尺寸；无记录/非法时用默认值（最小不低于 600×500 与 ResizeHandles/MinWidth 一致）
+	winW, winH := app.LoadWindowSize()
+	if winW < 600 || winH < 500 {
+		winW, winH = app.DefaultWindowWidth, app.DefaultWindowHeight
+	}
+
 	windowRef = wailsApp.Window.NewWithOptions(application.WebviewWindowOptions{
 		Title:          "Token Client",
-		Width:          800,
-		Height:         540,
-		MinWidth:       600,
-		MinHeight:      400,
+		Width:          winW,
+		Height:         winH,
 		Frameless:      true,
 		BackgroundType: application.BackgroundTypeTransparent,
 		Mac: application.MacWindow{

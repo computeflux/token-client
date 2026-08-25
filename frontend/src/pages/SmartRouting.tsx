@@ -10,17 +10,24 @@ import {
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import {
+  ArrowDownUp,
+  BookOpenText,
+  Bot,
   ChevronDown,
   ChevronUp,
+  Dices,
   Loader2,
   Minus,
   Plus,
   RefreshCw,
+  Repeat,
   Route,
+  Scale,
   Server,
   Trash2,
 } from "lucide-react";
-import { BookOpenText, Check, FlaskConical, Save } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { Check, FlaskConical, Save } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -87,6 +94,88 @@ const ROLE_OPTIONS = [
   "other",
 ] as const;
 
+// ── 路由形态：每类路由有完全不同的展示与配置界面 ──────────────
+type RouteKind =
+  | "category" // 智能路由·语义·预设分类：意图↔模型按序对应
+  | "semantic-custom" // 智能路由·语义·自定义：每模型示例话语
+  | "priority"
+  | "weighted"
+  | "roundrobin"
+  | "random";
+
+function resolveRouteKind(r: {
+  policy: string;
+  semantic?: { backend?: string; preset?: string };
+}): RouteKind {
+  if (r.policy === "semantic") {
+    const backend = r.semantic?.backend ?? "";
+    if (backend === "preset") return "category"; // 预设分类（含遗留 complexity 预设）
+    return "semantic-custom"; // 空后端运行时也走内嵌 ONNX，默认即自定义语义
+  }
+  if (r.policy === "weighted" || r.policy === "roundrobin" || r.policy === "random") {
+    return r.policy;
+  }
+  return "priority";
+}
+
+const KIND_META: Record<
+  RouteKind,
+  { icon: LucideIcon; labelKey: string; hintKey?: string; tone: string }
+> = {
+  category: {
+    icon: BookOpenText,
+    labelKey: "kind_category",
+    hintKey: "kindHint_category",
+    tone: "border-sky-500/30 bg-sky-500/10 text-sky-600 dark:text-sky-400",
+  },
+  "semantic-custom": {
+    icon: Bot,
+    labelKey: "kind_semantic_custom",
+    hintKey: "kindHint_semantic_custom",
+    tone: "border-violet-500/30 bg-violet-500/10 text-violet-600 dark:text-violet-400",
+  },
+  priority: {
+    icon: ArrowDownUp,
+    labelKey: "kind_priority",
+    tone: "border-border bg-secondary text-muted-foreground",
+  },
+  weighted: {
+    icon: Scale,
+    labelKey: "kind_weighted",
+    tone: "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+  },
+  roundrobin: {
+    icon: Repeat,
+    labelKey: "kind_roundrobin",
+    tone: "border-border bg-secondary text-muted-foreground",
+  },
+  random: {
+    icon: Dices,
+    labelKey: "kind_random",
+    tone: "border-border bg-secondary text-muted-foreground",
+  },
+};
+
+// 分类预设的意图清单（key 后缀，顺序与后端 CategoryPresets 严格一致）
+const CATEGORY_PRESETS = ["category:dev", "category:general", "category:writing"] as const;
+const CATEGORY_INTENTS: Record<string, string[]> = {
+  "category:dev": ["dev_1", "dev_2", "dev_3", "dev_4"],
+  "category:general": ["general_1", "general_2", "general_3", "general_4"],
+  "category:writing": ["writing_1", "writing_2", "writing_3"],
+};
+
+function categoryIntents(preset: string): string[] {
+  return CATEGORY_INTENTS[preset] ?? CATEGORY_INTENTS["category:dev"];
+}
+
+// 弹窗草稿形态：预设分类（免手写）或 自定义示例（每模型话语）
+type DraftKind = "category" | "custom";
+
+function draftKindOf(d: { backend: string; preset: string }): DraftKind {
+  if (d.backend === "preset") return "category";
+  return "custom"; // 空后端/onnx/lexical/openai/ollama → 自定义示例，默认使用内嵌 ONNX
+}
+
 interface RelayStatus {
   running: boolean;
   port: number;
@@ -130,6 +219,8 @@ export default function SmartRouting() {
   const [selectedProvider, setSelectedProvider] = useState<number | null>(null);
   const [adding, setAdding] = useState<string | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
+  const [confirmDeleteRoute, setConfirmDeleteRoute] = useState<string | null>(null);
+  const [confirmRemoveTarget, setConfirmRemoveTarget] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -190,16 +281,25 @@ export default function SmartRouting() {
   };
 
   const deleteRoute = async (routeName: string) => {
+    if (confirmDeleteRoute !== routeName) {
+      setConfirmDeleteRoute(routeName);
+      setTimeout(() => {
+        setConfirmDeleteRoute((cur) => (cur === routeName ? null : cur));
+      }, 3000);
+      return;
+    }
     try {
       const result = (await RemoveRoute(routeName)) as unknown as Result;
       if (!result?.ok) {
-        toast.error(String(result?.error || "remove failed"));
+        toast.error(String(result?.error || "delete failed"));
       } else {
         toast.success(t("smartRouting.routeRemoved"));
         load();
       }
     } catch (err) {
       toast.error(String(err));
+    } finally {
+      setConfirmDeleteRoute(null);
     }
   };
 
@@ -236,6 +336,14 @@ export default function SmartRouting() {
   };
 
   const removeModelFromRoute = async (routeName: string, modelName: string) => {
+    const targetKey = `${routeName}\u0000${modelName}`;
+    if (confirmRemoveTarget !== targetKey) {
+      setConfirmRemoveTarget(targetKey);
+      setTimeout(() => {
+        setConfirmRemoveTarget((cur) => (cur === targetKey ? null : cur));
+      }, 3000);
+      return;
+    }
     setRemoving(modelName);
     try {
       const result = (await RemoveRouteModel(routeName, modelName)) as unknown as Result;
@@ -248,6 +356,7 @@ export default function SmartRouting() {
       toast.error(String(err));
     } finally {
       setRemoving(null);
+      setConfirmRemoveTarget(null);
     }
   };
 
@@ -418,8 +527,8 @@ export default function SmartRouting() {
     setSemanticDraft((prev) => ({
       ...prev,
       [routeName]: {
-        backend: sem.backend || "preset",
-        preset: sem.preset || "complexity",
+        backend: sem.backend || "onnx", // 默认内嵌 ONNX
+        preset: sem.preset || "category:dev",
         baseURL: sem.baseURL || "",
         model: sem.model || "",
         apiKey: sem.apiKey || "",
@@ -454,14 +563,32 @@ export default function SmartRouting() {
     setSemanticDraft((prev) => ({ ...prev, [routeName]: { ...prev[routeName], ...patch } }));
   };
 
+  // 语义路由内的子标签：预设分类（免手写）↔ 自定义示例（每模型话语）
+  const switchSemanticSub = (routeName: string, sub: "category" | "custom") => {
+    const cur = semanticDraft[routeName];
+    if (!cur) return;
+    const k = draftKindOf(cur);
+    if (k === sub) return;
+    if (sub === "category") {
+      updateSemanticDraft(routeName, {
+        backend: "preset",
+        preset: cur.preset.startsWith("category:") ? cur.preset : "category:dev",
+      });
+    } else {
+      updateSemanticDraft(routeName, {
+        backend: cur.backend === "preset" || cur.backend === "" ? "onnx" : cur.backend,
+      });
+    }
+  };
+
   const saveSemantic = async (routeName: string) => {
     const d = semanticDraft[routeName];
     if (!d) return;
     setSavingSemantic(routeName);
     try {
       const isPreset = d.backend === "preset";
-      const backend =
-        isPreset || d.backend === "ollama" || d.backend === "openai" ? d.backend : "lexical";
+      // onnx / lexical / openai / ollama 全部原样传后端（不做过归一化）
+      const backend = isPreset ? "preset" : d.backend || "onnx";
       const keywords = d.keywords
         .split(/[,\n]+/)
         .map((s) => s.trim())
@@ -471,7 +598,7 @@ export default function SmartRouting() {
       if (isPreset) {
         result = (await SetRouteSemanticPreset(
           routeName,
-          d.preset || "complexity",
+          d.preset || "category:dev",
           true,
         )) as unknown as Result;
       } else {
@@ -500,7 +627,7 @@ export default function SmartRouting() {
                 policy: "semantic",
                 semantic: {
                   backend,
-                  preset: isPreset ? d.preset || "complexity" : "",
+                  preset: isPreset ? d.preset || "category:dev" : "",
                   baseURL: isPreset ? "" : d.baseURL.trim(),
                   model: isPreset ? "" : d.model.trim(),
                   apiKey: isPreset ? "" : d.apiKey.trim(),
@@ -607,7 +734,7 @@ export default function SmartRouting() {
   }));
 
   return (
-    <div className="px-4 py-2 pb-10 max-w-4xl mx-auto">
+    <div className="px-4 py-2 pb-10 mx-auto">
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-lg font-medium text-foreground flex items-center gap-2">
           <Route size={16} className="text-muted-foreground" />
@@ -710,18 +837,20 @@ export default function SmartRouting() {
         </div>
       ) : (
         <div className="space-y-4">
-          {routes.map((r) => (
+          {routes.map((r) => {
+            const kind = resolveRouteKind(r);
+            const kindMeta = KIND_META[kind];
+            const KindIcon = kindMeta.icon;
+            const isSmart = kind === "category" || kind === "semantic-custom";
+            return (
             <StatCard key={r.routeName} padding="md">
-              {/* 路由头：入口名 + 智能路由设置 / 删除 */}
+              {/* 路由头：入口名 + 类型徽标 + 智能路由设置 / 删除 */}
               <div className="flex items-center justify-between gap-2 mb-3">
                 <div className="flex items-center gap-2 min-w-0">
                   <h3 className="text-sm font-semibold text-foreground truncate">{r.routeName}</h3>
-                  <span className="text-[10px] text-muted-foreground shrink-0">
-                    {r.targets.length} {t("smartRouting.modelCount")}
-                  </span>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                  {r.policy === "semantic" && (
+                  {isSmart && (
                     <button
                       type="button"
                       onClick={() => openSemanticModal(r.routeName)}
@@ -733,15 +862,22 @@ export default function SmartRouting() {
                   <button
                     type="button"
                     onClick={() => deleteRoute(r.routeName)}
-                    className="inline-flex items-center gap-1 px-2 py-1 text-[10px] rounded-lg border border-border text-muted-foreground hover:text-destructive hover:border-destructive/40 transition-colors"
+                    className={cn(
+                      "inline-flex items-center gap-1 px-2 py-1 text-[10px] rounded-lg border transition-colors",
+                      confirmDeleteRoute === r.routeName
+                        ? "border-destructive/50 text-destructive hover:bg-destructive/10"
+                        : "border-border text-muted-foreground hover:text-destructive hover:border-destructive/40",
+                    )}
                   >
                     <Trash2 size={11} />
-                    {t("smartRouting.removeRouteShort")}
+                    {confirmDeleteRoute === r.routeName
+                      ? t("smartRouting.removeRouteConfirm")
+                      : t("smartRouting.removeRouteShort")}
                   </button>
                 </div>
               </div>
 
-              {/* 策略 */}
+              {/* 策略/形态：普通调度策略与智能路由都保留策略下拉（优先级/轮询/随机/权重）；智能路由附加形态提示 */}
               <div className="mb-4">
                 <label
                   htmlFor={`route-policy-${r.routeName}`}
@@ -749,10 +885,7 @@ export default function SmartRouting() {
                 >
                   {t("modelDetail.routingPolicy")}
                 </label>
-                <Select
-                  value={r.policy || "priority"}
-                  onValueChange={(v) => setPolicy(r.routeName, v)}
-                >
+                <Select value={r.policy || "priority"} onValueChange={(v) => setPolicy(r.routeName, v)}>
                   <SelectTrigger
                     id={`route-policy-${r.routeName}`}
                     className="h-9 w-full sm:w-52 bg-secondary/50 border-border"
@@ -769,18 +902,24 @@ export default function SmartRouting() {
                 </Select>
               </div>
 
-              {/* 绑定的目标模型：排列顺序即优先级（越靠上越优先，可用 ↑↓ 调整） */}
+              {/* 绑定的目标模型：不同形态的差异化展示 */}
               <div className="space-y-1.5">
                 {r.targets.length === 0 ? (
                   <div className="rounded-xl border border-dashed border-border px-4 py-5 text-center text-xs text-muted-foreground">
-                    {t("smartRouting.routeNoModels")}
+                    {t(
+                      kind === "category"
+                        ? "smartRouting.routeNoModelsCategory"
+                        : "smartRouting.routeNoModels",
+                    )}
                   </div>
                 ) : (
                   <>
                     <p className="text-[10px] text-muted-foreground">
-                      {r.policy === "weighted"
-                        ? t("smartRouting.weightHint")
-                        : t("smartRouting.priorityHint")}
+                      {kind === "category"
+                        ? t("smartRouting.categoryOrderHint")
+                        : r.policy === "weighted"
+                          ? t("smartRouting.weightHint")
+                          : t("smartRouting.priorityHint")}
                     </p>
                     {r.targets.map((modelName, i) => {
                       const meta = r.targetMeta?.[modelName];
@@ -788,6 +927,10 @@ export default function SmartRouting() {
                       const busy = busyTarget === `${r.routeName}\u0000${modelName}`;
                       const isFirst = i === 0;
                       const isLast = i === r.targets.length - 1;
+                      // 分类路由：位置决定意图
+                      const intents = categoryIntents(r.semantic?.preset || "category:dev");
+                      const intentKey = intents[i % intents.length];
+                      const exampleCount = r.targetExamples?.[modelName]?.length ?? 0;
                       return (
                         <div
                           key={modelName}
@@ -826,14 +969,37 @@ export default function SmartRouting() {
                               onClick={() => removeModelFromRoute(r.routeName, modelName)}
                               disabled={removing === modelName || busy}
                               aria-label={t("smartRouting.remove")}
-                              className="shrink-0 p-1 rounded-md text-muted-foreground/60 hover:text-destructive hover:bg-destructive/10 transition-colors disabled:opacity-40"
+                              className={cn(
+                                "shrink-0 px-1.5 py-0.5 rounded-md text-[10px] border transition-colors disabled:opacity-40 flex items-center gap-1",
+                                confirmRemoveTarget === `${r.routeName}\u0000${modelName}`
+                                  ? "border-destructive/50 text-destructive bg-destructive/10"
+                                  : "border-transparent text-muted-foreground/60 hover:text-destructive hover:bg-destructive/10 hover:border-destructive/20",
+                              )}
                             >
-                              <Trash2 size={12} />
+                              <Trash2 size={11} />
+                              {confirmRemoveTarget === `${r.routeName}\u0000${modelName}` && (
+                                <span>{t("smartRouting.removeConfirm")}</span>
+                              )}
                             </button>
                           </div>
 
-                          {/* 角色：语义路由下该模型负责的任务 */}
-                          {r.policy === "semantic" && (
+                          {/* 分类路由：意图标签（位置对应内置意图） */}
+                          {kind === "category" && (
+                            <div className="mt-1.5 flex items-center gap-1.5">
+                              <span className="px-1.5 py-0.5 rounded-md border border-sky-500/30 bg-sky-500/10 text-sky-600 dark:text-sky-400 text-[10px] font-medium">
+                                {t("smartRouting.intentPrefix")} ·{" "}
+                                {t(`smartRouting.intent_${intentKey}`)}
+                              </span>
+                              {exampleCount > 0 && (
+                                <span className="text-[10px] text-muted-foreground">
+                                  {exampleCount} {t("smartRouting.examplesCount")}
+                                </span>
+                              )}
+                            </div>
+                          )}
+
+                          {/* 角色：自定义语义路由下该模型负责的任务 */}
+                          {kind === "semantic-custom" && (
                             <div className="mt-1.5 flex items-center gap-1.5">
                               <span className="shrink-0 text-[10px] text-muted-foreground uppercase tracking-wider">
                                 {t("smartRouting.role")}
@@ -920,248 +1086,314 @@ export default function SmartRouting() {
                 open={semanticModalRoute === r.routeName}
                 title={`${t("smartRouting.semanticConfig")} — ${r.routeName}`}
                 onClose={() => setSemanticModalRoute(null)}
-                width="max-w-2xl"
+                width="max-h-[90vh]"
               >
-                <div className="space-y-3">
-                  {/* 语义后端选择：每条路由可独立指定用什么后端匹配示例 */}
+                <div className="space-y-2 overflow-y-auto flex-1">
+                  {/* 语义路由：预设分类（免手写）/ 自定义示例（每模型话语），布局保持不变 */}
                   <div>
-                    <label
-                      htmlFor={`route-sem-backend-${r.routeName}`}
-                      className="text-[11px] font-medium text-muted-foreground mb-1 block uppercase tracking-wider"
-                    >
-                      {t("smartRouting.semBackend")}
-                    </label>
-                    <Select
-                      value={semanticDraft[r.routeName]?.backend ?? "preset"}
-                      onValueChange={(v) => updateSemanticDraft(r.routeName, { backend: v })}
-                    >
-                      <SelectTrigger
-                        id={`route-sem-backend-${r.routeName}`}
-                        className="h-9 w-full bg-secondary/50 border-border"
-                      >
-                        <SelectValue placeholder={t("smartRouting.semBackend")} />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="preset">{t("smartRouting.backend_preset")}</SelectItem>
-                        <SelectItem value="lexical">{t("smartRouting.backend_lexical")}</SelectItem>
-                        <SelectItem value="ollama">{t("smartRouting.backend_ollama")}</SelectItem>
-                        <SelectItem value="openai">{t("smartRouting.backend_openai")}</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <p className="text-[10px] text-muted-foreground mt-1">
-                      {(semanticDraft[r.routeName]?.backend ?? "preset") === "preset"
-                        ? t("smartRouting.backend_presetDesc")
-                        : (semanticDraft[r.routeName]?.backend ?? "preset") === "lexical"
-                          ? t("smartRouting.backend_lexicalDesc")
-                          : (semanticDraft[r.routeName]?.backend ?? "preset") === "ollama"
-                            ? t("smartRouting.backend_ollamaDesc")
-                            : t("smartRouting.backend_openaiDesc")}
-                    </p>
+                    {(() => {
+                      const dNow = semanticDraft[r.routeName];
+                      const sub = dNow ? draftKindOf(dNow) : "custom";
+                      return (
+                        <div className="flex gap-1.5">
+                          {(
+                            [
+                              ["custom", t("smartRouting.subtab_custom")], // LLM 路由（默认，置前）
+                              ["category", t("smartRouting.subtab_category")],
+                            ] as const
+                          ).map(([subKey, label]) => (
+                            <button
+                              key={subKey}
+                              type="button"
+                              onClick={() => switchSemanticSub(r.routeName, subKey)}
+                              className={cn(
+                                "px-2.5 py-1 text-[11px] rounded-full border transition-colors",
+                                sub === subKey
+                                  ? "border-foreground/40 bg-foreground/10 text-foreground font-medium"
+                                  : "border-border text-muted-foreground hover:bg-accent",
+                              )}
+                            >
+                              {label}
+                            </button>
+                          ))}
+                        </div>
+                      );
+                    })()}
                   </div>
 
-                  {/* 预设选择：开箱即用，无需写示例 */}
-                  {(semanticDraft[r.routeName]?.backend ?? "preset") === "preset" && (
-                    <div>
-                      <label
-                        htmlFor={`route-sem-preset-${r.routeName}`}
-                        className="text-[11px] font-medium text-muted-foreground mb-1 block uppercase tracking-wider"
-                      >
-                        {t("smartRouting.presetLabel")}
-                      </label>
-                      <Select
-                        value={semanticDraft[r.routeName]?.preset ?? "complexity"}
-                        onValueChange={(v) => updateSemanticDraft(r.routeName, { preset: v })}
-                      >
-                        <SelectTrigger
-                          id={`route-sem-preset-${r.routeName}`}
-                          className="h-9 w-full bg-secondary/50 border-border"
-                        >
-                          <SelectValue placeholder={t("smartRouting.presetLabel")} />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="complexity">
-                            {t("smartRouting.preset_complexity")}
-                          </SelectItem>
-                          <SelectItem value="category:dev">
-                            {t("smartRouting.preset_category_dev")}
-                          </SelectItem>
-                          <SelectItem value="category:general">
-                            {t("smartRouting.preset_category_general")}
-                          </SelectItem>
-                          <SelectItem value="category:writing">
-                            {t("smartRouting.preset_category_writing")}
-                          </SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <p className="text-[10px] text-muted-foreground mt-1 whitespace-pre-line">
-                        {(semanticDraft[r.routeName]?.preset ?? "complexity") === "complexity"
-                          ? t("smartRouting.preset_complexityDesc")
-                          : t("smartRouting.preset_categoryDesc")}
-                      </p>
-                    </div>
-                  )}
+                  {(() => {
+                    const d = semanticDraft[r.routeName];
+                    if (!d) return null;
+                    const modalKind = draftKindOf(d);
 
-                  {/* ollama / openai 模式：端点与模型 */}
-                  {((semanticDraft[r.routeName]?.backend ?? "preset") === "ollama" ||
-                    (semanticDraft[r.routeName]?.backend ?? "preset") === "openai") && (
-                    <div className="grid grid-cols-2 gap-3">
-                      <div>
-                        <label
-                          htmlFor={`route-sem-base-${r.routeName}`}
-                          className="text-[11px] font-medium text-muted-foreground mb-1 block uppercase tracking-wider"
-                        >
-                          {t("smartRouting.baseURL")}
-                        </label>
-                        <input
-                          id={`route-sem-base-${r.routeName}`}
-                          value={semanticDraft[r.routeName]?.baseURL ?? ""}
-                          onChange={(e) =>
-                            updateSemanticDraft(r.routeName, { baseURL: e.target.value })
-                          }
-                          placeholder="http://127.0.0.1:11434/v1"
-                          className="h-9 w-full text-sm font-mono bg-secondary/50 border border-border rounded-lg px-3"
-                        />
-                      </div>
-                      <div>
-                        <label
-                          htmlFor={`route-sem-model-${r.routeName}`}
-                          className="text-[11px] font-medium text-muted-foreground mb-1 block uppercase tracking-wider"
-                        >
-                          {t("smartRouting.model")}
-                        </label>
-                        <input
-                          id={`route-sem-model-${r.routeName}`}
-                          value={semanticDraft[r.routeName]?.model ?? ""}
-                          onChange={(e) =>
-                            updateSemanticDraft(r.routeName, { model: e.target.value })
-                          }
-                          placeholder="nomic-embed-text"
-                          className="h-9 w-full text-sm font-mono bg-secondary/50 border border-border rounded-lg px-3"
-                        />
-                      </div>
-                    </div>
-                  )}
-
-                  {/* openai 模式：API Key */}
-                  {(semanticDraft[r.routeName]?.backend ?? "lexical") === "openai" && (
-                    <div>
-                      <label
-                        htmlFor={`route-sem-key-${r.routeName}`}
-                        className="text-[11px] font-medium text-muted-foreground mb-1 block uppercase tracking-wider"
-                      >
-                        {t("modelDetail.apiKey")}
-                      </label>
-                      <input
-                        id={`route-sem-key-${r.routeName}`}
-                        type="password"
-                        value={semanticDraft[r.routeName]?.apiKey ?? ""}
-                        onChange={(e) =>
-                          updateSemanticDraft(r.routeName, { apiKey: e.target.value })
-                        }
-                        className="h-9 w-full text-sm font-mono bg-secondary/50 border border-border rounded-lg px-3"
-                      />
-                    </div>
-                  )}
-
-                  {/* 非预设模式：每个绑定模型各自的示例话语（决定哪些请求交给该模型） */}
-                  {(semanticDraft[r.routeName]?.backend ?? "preset") !== "preset" && (
-                    <div>
-                      <label className="text-[11px] font-medium text-muted-foreground mb-2 block uppercase tracking-wider">
-                        {t("smartRouting.modelExamples")}
-                      </label>
-                      {r.targets.length === 0 ? (
-                        <div className="rounded-xl border border-dashed border-border px-4 py-4 text-center text-[11px] text-muted-foreground">
-                          {t("smartRouting.routeNoModels")}
-                        </div>
-                      ) : (
-                        <div className="space-y-3">
-                          {r.targets.map((modelName) => {
-                            const key = `${r.routeName}\u0000${modelName}`;
-                            const isSaving = savingModelExamples === modelName;
-                            return (
-                              <div
-                                key={modelName}
-                                className="rounded-xl border border-border/60 bg-secondary/20 p-3"
+                    /* ── 分类路由：预设芯片 + 意图↔模型映射表 ── */
+                    if (modalKind === "category") {
+                      const legacyComplexity = d.preset !== "" && !d.preset.startsWith("category:");
+                      const curPreset = d.preset.startsWith("category:") ? d.preset : "category:dev";
+                      const intents = categoryIntents(curPreset);
+                      return (
+                        <div className="space-y-2">
+                          <div className="flex flex-wrap gap-1.5">
+                            {CATEGORY_PRESETS.map((pid) => (
+                              <button
+                                key={pid}
+                                type="button"
+                                onClick={() => updateSemanticDraft(r.routeName, { preset: pid })}
+                                className={cn(
+                                  "px-3 py-1.5 text-xs rounded-lg border transition-colors",
+                                  (!legacyComplexity && curPreset === pid) ||
+                                    (legacyComplexity && pid === "category:dev")
+                                    ? "border-sky-500/50 bg-sky-500/10 text-sky-600 dark:text-sky-400 font-medium"
+                                    : "border-border text-muted-foreground hover:bg-accent",
+                                )}
                               >
-                                <div className="flex items-center justify-between mb-1.5">
-                                  <span className="text-xs font-semibold text-foreground truncate">
-                                    {modelName}
+                                {t(`smartRouting.preset_${pid.replace(":", "_")}`)}
+                              </button>
+                            ))}
+                          </div>
+                          {legacyComplexity ? (
+                            <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3">
+                              <p className="text-[11px] text-amber-600 dark:text-amber-400">
+                                {t("smartRouting.legacyComplexityNote")}
+                              </p>
+                            </div>
+                          ) : (
+                            <div className="rounded-xl border border-border/60 bg-secondary/20 p-3 space-y-1.5">
+                            <div className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">
+                              {t("smartRouting.catMapTitle")}
+                            </div>
+                            {r.targets.length === 0 ? (
+                              <p className="text-[11px] text-muted-foreground">
+                                {t("smartRouting.routeNoModelsCategory")}
+                              </p>
+                            ) : (
+                              r.targets.map((m, i) => (
+                                <div key={m} className="flex items-center gap-2 text-xs">
+                                  <span className="w-4 text-right text-[10px] text-muted-foreground tabular-nums shrink-0">
+                                    {i + 1}
                                   </span>
-                                  <button
-                                    type="button"
-                                    onClick={() => saveModelExamples(r.routeName, modelName)}
-                                    disabled={isSaving}
-                                    className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 text-[11px] rounded-lg bg-foreground/5 border border-foreground/10 hover:bg-foreground/10 transition-colors disabled:opacity-40"
-                                  >
-                                    {isSaving ? (
-                                      <Loader2 size={11} className="animate-spin" />
-                                    ) : (
-                                      <Save size={11} />
-                                    )}
-                                    {t("common.save")}
-                                  </button>
+                                  <span className="px-1.5 py-0.5 rounded-md border border-sky-500/30 bg-sky-500/10 text-sky-600 dark:text-sky-400 text-[10px] font-medium shrink-0">
+                                    {t(`smartRouting.intent_${intents[i % intents.length]}`)}
+                                  </span>
+                                  <span className="min-w-0 flex-1 truncate font-medium text-foreground">
+                                    {m}
+                                  </span>
                                 </div>
-                                <textarea
-                                  rows={2}
-                                  value={modelExamplesDraft[key] ?? ""}
-                                  onChange={(e) =>
-                                    setModelExamplesDraft((prev) => ({
-                                      ...prev,
-                                      [key]: e.target.value,
-                                    }))
-                                  }
-                                  placeholder={t("smartRouting.examplesPlaceholder")}
-                                  className="w-full text-sm font-mono bg-secondary/50 border border-border rounded-lg px-3 py-2 leading-relaxed resize-y"
-                                />
-                              </div>
-                            );
-                          })}
+                              ))
+                            )}
+                            <p className="text-[10px] text-muted-foreground pt-1">
+                              {t("smartRouting.catAutofillNote")}
+                            </p>
+                          </div>
+                          )}
+                          <p className="text-[10px] text-muted-foreground">
+                            {t("smartRouting.categoryOrderHint")}
+                          </p>
                         </div>
-                      )}
-                    </div>
-                  )}
+                      );
+                    }
 
-                  {(semanticDraft[r.routeName]?.backend ?? "preset") !== "preset" && (
-                    <div className="grid grid-cols-2 gap-3">
-                      <div>
-                        <label
-                          htmlFor={`route-threshold-${r.routeName}`}
-                          className="text-[11px] font-medium text-muted-foreground mb-1 block uppercase tracking-wider"
-                        >
-                          {t("smartRouting.threshold")}
-                        </label>
-                        <input
-                          id={`route-threshold-${r.routeName}`}
-                          type="number"
-                          min={0}
-                          max={1}
-                          step={0.05}
-                          value={semanticDraft[r.routeName]?.threshold ?? "0.25"}
-                          onChange={(e) =>
-                            updateSemanticDraft(r.routeName, { threshold: e.target.value })
-                          }
-                          className="h-9 w-full text-sm font-mono bg-secondary/50 border border-border rounded-lg px-3"
-                        />
-                      </div>
-                      <div>
-                        <label
-                          htmlFor={`route-keywords-${r.routeName}`}
-                          className="text-[11px] font-medium text-muted-foreground mb-1 block uppercase tracking-wider"
-                        >
-                          {t("smartRouting.keywords")}
-                        </label>
-                        <input
-                          id={`route-keywords-${r.routeName}`}
-                          value={semanticDraft[r.routeName]?.keywords ?? ""}
-                          onChange={(e) =>
-                            updateSemanticDraft(r.routeName, { keywords: e.target.value })
-                          }
-                          placeholder="golang, rust, 代码"
-                          className="h-9 w-full text-sm font-mono bg-secondary/50 border border-border rounded-lg px-3"
-                        />
-                      </div>
-                    </div>
-                  )}
+                    /* ── 自定义语义：后端选择 + 每模型示例话语 + 阈值/关键词 ── */
+                    return (
+                      <>
+                        <div>
+                          <label
+                            htmlFor={`route-sem-backend-${r.routeName}`}
+                            className="text-[11px] font-medium text-muted-foreground mb-1 block uppercase tracking-wider"
+                          >
+                            {t("smartRouting.semBackend")}
+                          </label>
+                          <Select
+                            value={d.backend || "onnx"}
+                            onValueChange={(v) => updateSemanticDraft(r.routeName, { backend: v })}
+                          >
+                            <SelectTrigger
+                              id={`route-sem-backend-${r.routeName}`}
+                              className="h-9 w-full bg-secondary/50 border-border"
+                            >
+                              <SelectValue placeholder={t("smartRouting.semBackend")} />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="onnx">{t("smartRouting.backend_onnx")}</SelectItem>
+                              <SelectItem value="lexical">
+                                {t("smartRouting.backend_lexical")}
+                              </SelectItem>
+                              <SelectItem value="openai">
+                                {t("smartRouting.backend_openai")}
+                              </SelectItem>
+                              <SelectItem value="ollama">
+                                {t("smartRouting.backend_ollama")}
+                              </SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <p className="text-[10px] text-muted-foreground mt-1">
+                            {d.backend === "lexical"
+                              ? t("smartRouting.backend_lexicalDesc")
+                              : d.backend === "ollama"
+                                ? t("smartRouting.backend_ollamaDesc")
+                                : d.backend === "openai"
+                                  ? t("smartRouting.backend_openaiDesc")
+                                  : t("smartRouting.backend_onnxDesc")}
+                          </p>
+                        </div>
+
+                        {(d.backend === "ollama" || d.backend === "openai") && (
+                          <div className="grid grid-cols-2 gap-3">
+                            <div>
+                              <label
+                                htmlFor={`route-sem-base-${r.routeName}`}
+                                className="text-[11px] font-medium text-muted-foreground mb-1 block uppercase tracking-wider"
+                              >
+                                {t("smartRouting.baseURL")}
+                              </label>
+                              <input
+                                id={`route-sem-base-${r.routeName}`}
+                                value={d.baseURL ?? ""}
+                                onChange={(e) =>
+                                  updateSemanticDraft(r.routeName, { baseURL: e.target.value })
+                                }
+                                placeholder="http://127.0.0.1:11434/v1"
+                                className="h-9 w-full text-sm font-mono bg-secondary/50 border border-border rounded-lg px-3"
+                              />
+                            </div>
+                            <div>
+                              <label
+                                htmlFor={`route-sem-model-${r.routeName}`}
+                                className="text-[11px] font-medium text-muted-foreground mb-1 block uppercase tracking-wider"
+                              >
+                                {t("smartRouting.model")}
+                              </label>
+                              <input
+                                id={`route-sem-model-${r.routeName}`}
+                                value={d.model ?? ""}
+                                onChange={(e) =>
+                                  updateSemanticDraft(r.routeName, { model: e.target.value })
+                                }
+                                placeholder="nomic-embed-text"
+                                className="h-9 w-full text-sm font-mono bg-secondary/50 border border-border rounded-lg px-3"
+                              />
+                            </div>
+                          </div>
+                        )}
+
+                        {d.backend === "openai" && (
+                          <div>
+                            <label
+                              htmlFor={`route-sem-key-${r.routeName}`}
+                              className="text-[11px] font-medium text-muted-foreground mb-1 block uppercase tracking-wider"
+                            >
+                              {t("modelDetail.apiKey")}
+                            </label>
+                            <input
+                              id={`route-sem-key-${r.routeName}`}
+                              type="password"
+                              value={d.apiKey ?? ""}
+                              onChange={(e) =>
+                                updateSemanticDraft(r.routeName, { apiKey: e.target.value })
+                              }
+                              className="h-9 w-full text-sm font-mono bg-secondary/50 border border-border rounded-lg px-3"
+                            />
+                          </div>
+                        )}
+
+                        <div>
+                          <label className="text-[11px] font-medium text-muted-foreground mb-2 block uppercase tracking-wider">
+                            {t("smartRouting.modelExamples")}
+                          </label>
+                          {r.targets.length === 0 ? (
+                            <div className="rounded-xl border border-dashed border-border px-4 py-4 text-center text-[11px] text-muted-foreground">
+                              {t("smartRouting.routeNoModels")}
+                            </div>
+                          ) : (
+                            <div className="space-y-3">
+                              {r.targets.map((modelName) => {
+                                const key = `${r.routeName}\u0000${modelName}`;
+                                const isSaving = savingModelExamples === modelName;
+                                return (
+                                  <div
+                                    key={modelName}
+                                    className="rounded-xl border border-border/60 bg-secondary/20 p-3"
+                                  >
+                                    <div className="flex items-center justify-between mb-1.5">
+                                      <span className="text-xs font-semibold text-foreground truncate">
+                                        {modelName}
+                                      </span>
+                                      <button
+                                        type="button"
+                                        onClick={() => saveModelExamples(r.routeName, modelName)}
+                                        disabled={isSaving}
+                                        className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 text-[11px] rounded-lg bg-foreground/5 border border-foreground/10 hover:bg-foreground/10 transition-colors disabled:opacity-40"
+                                      >
+                                        {isSaving ? (
+                                          <Loader2 size={11} className="animate-spin" />
+                                        ) : (
+                                          <Save size={11} />
+                                        )}
+                                        {t("common.save")}
+                                      </button>
+                                    </div>
+                                    <textarea
+                                      rows={2}
+                                      value={modelExamplesDraft[key] ?? ""}
+                                      onChange={(e) =>
+                                        setModelExamplesDraft((prev) => ({
+                                          ...prev,
+                                          [key]: e.target.value,
+                                        }))
+                                      }
+                                      placeholder={t("smartRouting.examplesPlaceholder")}
+                                      className="w-full text-sm font-mono bg-secondary/50 border border-border rounded-lg px-3 py-2 leading-relaxed resize-y"
+                                    />
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-3">
+                          <div>
+                            <label
+                              htmlFor={`route-threshold-${r.routeName}`}
+                              className="text-[11px] font-medium text-muted-foreground mb-1 block uppercase tracking-wider"
+                            >
+                              {t("smartRouting.threshold")}
+                            </label>
+                            <input
+                              id={`route-threshold-${r.routeName}`}
+                              type="number"
+                              min={0}
+                              max={1}
+                              step={0.05}
+                              value={d.threshold ?? "0.25"}
+                              onChange={(e) =>
+                                updateSemanticDraft(r.routeName, { threshold: e.target.value })
+                              }
+                              className="h-9 w-full text-sm font-mono bg-secondary/50 border border-border rounded-lg px-3"
+                            />
+                          </div>
+                          <div>
+                            <label
+                              htmlFor={`route-keywords-${r.routeName}`}
+                              className="text-[11px] font-medium text-muted-foreground mb-1 block uppercase tracking-wider"
+                            >
+                              {t("smartRouting.keywords")}
+                            </label>
+                            <input
+                              id={`route-keywords-${r.routeName}`}
+                              value={d.keywords ?? ""}
+                              onChange={(e) =>
+                                updateSemanticDraft(r.routeName, { keywords: e.target.value })
+                              }
+                              placeholder="golang, rust, 代码"
+                              className="h-9 w-full text-sm font-mono bg-secondary/50 border border-border rounded-lg px-3"
+                            />
+                          </div>
+                        </div>
+                      </>
+                    );
+                  })()}
+
 
                   <div className="flex items-center justify-between gap-2">
                     <div className="text-[11px] text-muted-foreground">
@@ -1242,7 +1474,8 @@ export default function SmartRouting() {
                 </div>
               </Modal>
             </StatCard>
-          ))}
+            );
+          })}
         </div>
       )}
 

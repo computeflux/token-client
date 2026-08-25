@@ -24,6 +24,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
 
   return (
     <div className={cn("h-screen overflow-hidden", isLinux && "border border-border shadow-2xl")}>
+      {/* 原生 resize 手柄（最小宽高由 Go 端 MinWidth/MinHeight 约束） */}
       <ResizeHandles />
       <div className="flex h-full">
         <Sidebar />

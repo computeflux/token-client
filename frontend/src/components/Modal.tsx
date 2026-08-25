@@ -28,7 +28,7 @@ export default function Modal({ open, title, onClose, children, width = "max-w-m
     <div
       role="presentation"
       tabIndex={-1}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 flex items-center p-4 justify-center"
       style={{ backgroundColor: "rgba(0,0,0,0.5)" }}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
@@ -41,9 +41,9 @@ export default function Modal({ open, title, onClose, children, width = "max-w-m
       <div
         role="dialog"
         aria-modal="true"
-        className={cn("w-full rounded-2xl border border-border bg-background shadow-xl p-5", width)}
+        className={cn("w-full rounded-xl flex flex-col border border-border bg-background shadow-xl max-h-[90vh]", width)}
       >
-        <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center justify-between mb-1 border-b p-3" style={{ "--wails-draggable": "drag" } as React.CSSProperties}>
           <h3 className="text-sm font-semibold text-foreground">{title}</h3>
           <button
             type="button"
@@ -54,7 +54,7 @@ export default function Modal({ open, title, onClose, children, width = "max-w-m
             <X size={15} />
           </button>
         </div>
-        {children}
+        <div className="p-3  overflow-y-auto">{children}</div>
       </div>
     </div>
   );

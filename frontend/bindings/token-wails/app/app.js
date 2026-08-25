@@ -497,7 +497,8 @@ export function SetRouteSemanticPreset(routeName, preset, autoFill) {
 
 /**
  * SetRouteSemantics 配置路由的语义后端 + 阈值 + 关键词（作用于该路由的语义策略）。
- * backend: 空/"lexical" | "ollama" | "openai"；ollama/openai 模式附带 baseURL/model/apiKey。
+ * backend: "onnx"（内嵌，默认）| "lexical" | "ollama" | "openai"；
+ * ollama/openai 模式附带 baseURL/model/apiKey。
  * 示例话语按绑定模型单独配置（SetRouteTargetExamples），供语义策略择优。
  * @param {string} routeName
  * @param {string} backend

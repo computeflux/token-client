@@ -206,7 +206,7 @@ export default function Models() {
   };
 
   return (
-    <div className="px-4 py-2 pb-10 max-w-3xl mx-auto">
+    <div className="px-4 py-2 pb-10 mx-auto">
       <div className="flex items-center justify-between mb-4">
         <div>
           <h2 className="text-lg font-medium text-foreground flex items-center gap-2">
