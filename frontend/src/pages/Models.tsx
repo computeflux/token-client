@@ -1,3 +1,4 @@
+import LoginBanner from "@/components/LoginBanner";
 import { Page, PageHeader } from "@/components/Page";
 import { StatTile } from "@/components/StatTile";
 import {
@@ -235,6 +236,8 @@ export default function Models() {
           {t("providers.addButton")}
         </Button>
       </PageHeader>
+
+      <LoginBanner />
 
       {loading ? (
         <div className="grid grid-cols-1 gap-3 @xl/page:grid-cols-2">

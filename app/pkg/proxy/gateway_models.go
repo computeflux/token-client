@@ -12,7 +12,8 @@ import (
 
 // providerPrefixMap 与 models.go 保持一致，用于从 full name 中提取 display name
 var providerPrefixMap = map[string]string{
-	"openai:": "OpenAI", "anthropic:": "Anthropic", "google:": "Google",
+	"computeflux:": "ComputeFlux",
+	"openai:":      "OpenAI", "anthropic:": "Anthropic", "google:": "Google",
 	"mistral:": "Mistral", "cohere:": "Cohere", "deepseek:": "DeepSeek",
 	"meta:": "Meta", "xai:": "xAI", "groq:": "Groq",
 	"together:": "Together AI", "fireworks:": "Fireworks",

@@ -69,6 +69,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { useNavigation } from "@/contexts/NavigationContext";
 import { cn } from "@/lib/utils";
 import {
   ChevronDownIcon,
@@ -83,6 +84,7 @@ import {
   RouteIcon,
   SaveIcon,
   ServerIcon,
+  SettingsIcon,
   Trash2Icon,
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
@@ -199,6 +201,7 @@ const targetKeyOf = (routeName: string, modelName: string) => `${routeName}\u000
 
 export default function SmartRouting() {
   const { t } = useTranslation();
+  const { setCurrentPage } = useNavigation();
   const [routes, setRoutes] = useState<RouteInfo[]>([]);
   const [policies, setPolicies] = useState<string[]>(["priority"]);
   const [relay, setRelay] = useState<RelayStatus | null>(null);
@@ -317,6 +320,12 @@ export default function SmartRouting() {
     } finally {
       setAddableLoading(false);
     }
+  };
+
+  // 跳转到模型配置页（配置厂商 Key 后即可在弹窗中选中模型）
+  const goToModelConfig = () => {
+    setShowAddModel(false);
+    setCurrentPage("models");
   };
 
   const addModelToRoute = async (routeName: string, modelName: string) => {
@@ -727,7 +736,7 @@ export default function SmartRouting() {
         <ItemActions>
           <Badge
             variant={relay?.running ? "success" : "secondary"}
-            className="h-9 w-32 justify-center rounded-2xl px-3 text-sm font-medium"
+            className="justify-center rounded-2xl px-3 text-sm font-medium border-none bg-[none]"
           >
             {relay?.running ? t("smartRouting.relayRunning") : t("smartRouting.relayStopped")}
           </Badge>
@@ -1408,6 +1417,13 @@ export default function SmartRouting() {
               </div>
             </div>
           )}
+
+          <DialogFooter>
+            <Button variant="outline" size="sm" onClick={goToModelConfig}>
+              <SettingsIcon data-icon="inline-start" />
+              {t("sidebar.models")}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 

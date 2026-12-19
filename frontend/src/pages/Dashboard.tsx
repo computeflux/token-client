@@ -78,7 +78,7 @@ function StatCard({
             {icon}
           </span>
         </CardAction>
-        <CardTitle className="font-heading text-3xl font-semibold tracking-tight tabular-nums">
+        <CardTitle className="font-heading text-2xl font-semibold tracking-tight tabular-nums">
           {value}
         </CardTitle>
       </CardHeader>

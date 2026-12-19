@@ -7,13 +7,7 @@ import { Switch } from "@/components/ui/switch";
 import { useErrorLog } from "@/contexts/ErrorLogContext";
 import { useNavigation } from "@/contexts/NavigationContext";
 import { cn } from "@/lib/utils";
-import {
-  AlertTriangleIcon,
-  CpuIcon,
-  LayoutDashboardIcon,
-  RouteIcon,
-  Share2Icon,
-} from "lucide-react";
+import { AlertTriangleIcon, CpuIcon, RouteIcon, Share2Icon } from "lucide-react";
 import type React from "react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -27,20 +21,19 @@ import {
 
 interface NavItem {
   key: string;
-  page: "dashboard" | "models" | "smart-routing" | "compute-sharing";
+  page: "models" | "smart-routing" | "compute-sharing";
   icon: React.ElementType;
   labelKey: string;
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { key: "dashboard", page: "dashboard", icon: LayoutDashboardIcon, labelKey: "sidebar.dashboard" },
-  { key: "models", page: "models", icon: CpuIcon, labelKey: "sidebar.models" },
   {
     key: "smart-routing",
     page: "smart-routing",
     icon: RouteIcon,
     labelKey: "sidebar.smartRouting",
   },
+  { key: "models", page: "models", icon: CpuIcon, labelKey: "sidebar.models" },
   {
     key: "compute-sharing",
     page: "compute-sharing",

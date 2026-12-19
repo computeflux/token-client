@@ -11,6 +11,8 @@ const PageRouter: React.FC = () => {
   const { currentPage } = useNavigation();
 
   switch (currentPage) {
+    case "dashboard":
+      return <Dashboard />;
     case "model-detail":
       return <ModelDetail />;
     case "error-log":
@@ -22,7 +24,7 @@ const PageRouter: React.FC = () => {
     case "compute-sharing":
       return <ComputeSharing />;
     default:
-      return <Dashboard />;
+      return <ComputeSharing />;
   }
 };
 
