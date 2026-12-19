@@ -8,7 +8,7 @@ import { Switch } from "@/components/ui/switch";
 import { useErrorLog } from "@/contexts/ErrorLogContext";
 import { useNavigation } from "@/contexts/NavigationContext";
 import { cn } from "@/lib/utils";
-import { AlertTriangleIcon, CpuIcon, DownloadIcon, RouteIcon, Share2Icon } from "lucide-react";
+import { AlertTriangleIcon, CpuIcon, RefreshCwIcon, RouteIcon, Share2Icon } from "lucide-react";
 import type React from "react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -29,13 +29,13 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
+  { key: "models", page: "models", icon: CpuIcon, labelKey: "sidebar.models" },
   {
     key: "smart-routing",
     page: "smart-routing",
     icon: RouteIcon,
     labelKey: "sidebar.smartRouting",
   },
-  { key: "models", page: "models", icon: CpuIcon, labelKey: "sidebar.models" },
   {
     key: "compute-sharing",
     page: "compute-sharing",
@@ -150,26 +150,30 @@ const Sidebar: React.FC = () => {
             />
           </Field>
         )}
-        {version !== "dev" && (
-          <Button
-            variant="ghost"
-            size="sm"
-            className={cn(
-              "h-9 w-full justify-start gap-2.5 rounded-xl px-3 font-medium",
-              "hover:bg-sidebar-accent hover:text-sidebar-accent-foreground dark:hover:bg-sidebar-accent",
-            )}
-            disabled={checkingUpdate}
-            onClick={handleCheckUpdate}
+        <div className="flex items-center justify-between gap-2">
+          <Badge
+            variant="outline"
+            className="h-6 rounded-md border-border/60 px-1.5 font-mono text-[11px] font-normal text-muted-foreground"
           >
-            {checkingUpdate ? (
-              <Spinner data-icon="inline-start" />
-            ) : (
-              <DownloadIcon data-icon="inline-start" />
-            )}
-            <span className="truncate">{t("dashboard.checkUpdate")}</span>
-          </Button>
-        )}
-        <p className="text-xs text-muted-foreground tabular-nums">v{version}</p>
+            v{version}
+          </Badge>
+          {version !== "dev" && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-6 shrink-0 gap-1 rounded-md px-1.5 text-[11px] font-normal text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground dark:hover:bg-sidebar-accent has-[>svg]:px-1.5"
+              disabled={checkingUpdate}
+              onClick={handleCheckUpdate}
+            >
+              {checkingUpdate ? (
+                <Spinner className="size-3" />
+              ) : (
+                <RefreshCwIcon className="size-3" />
+              )}
+              <span className="truncate">{t("dashboard.checkUpdate")}</span>
+            </Button>
+          )}
+        </div>
       </div>
     </aside>
   );
