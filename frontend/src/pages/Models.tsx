@@ -1,14 +1,55 @@
-import Modal from "@/components/Modal";
+import { Page, PageHeader } from "@/components/Page";
+import { StatTile } from "@/components/StatTile";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogMedia,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { cn } from "@/lib/utils";
-import { Check, Edit2, KeyRound, Loader2, Plus, Save, Trash2 } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner";
+import { KeyRoundIcon, PencilIcon, PlusIcon, SaveIcon, Trash2Icon } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -41,13 +82,21 @@ interface SaveResult {
   id?: string;
 }
 
-const FALLBACK_SPECS: ProviderSpec[] = [
-];
+const FALLBACK_SPECS: ProviderSpec[] = [];
 
 function maskApiKey(key: string): string {
   if (!key) return "";
   if (key.length <= 8) return "••••••••";
   return `${key.slice(0, 4)}...${key.slice(-4)}`;
+}
+
+function hostOf(url: string): string {
+  if (!url) return "";
+  try {
+    return new URL(url).hostname || url;
+  } catch {
+    return url;
+  }
 }
 
 export default function Models() {
@@ -60,6 +109,7 @@ export default function Models() {
   const [showModal, setShowModal] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<{ type?: boolean; key?: boolean }>({});
 
   const [draftId, setDraftId] = useState("");
   const [draftType, setDraftType] = useState<number | "">("");
@@ -67,8 +117,8 @@ export default function Models() {
   const [draftBase, setDraftBase] = useState("");
   const [draftKey, setDraftKey] = useState("");
 
-  // 删除确认（二次点击确认，按唯一 id）
-  const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
+  // 删除确认
+  const [removeTarget, setRemoveTarget] = useState<ProviderKeyItem | null>(null);
   const [removing, setRemoving] = useState(false);
 
   const load = useCallback(async () => {
@@ -105,6 +155,7 @@ export default function Models() {
     setDraftLabel("");
     setDraftBase("");
     setDraftKey("");
+    setFieldErrors({});
     setShowModal(true);
   };
 
@@ -115,26 +166,25 @@ export default function Models() {
     setDraftLabel(item.label || "");
     setDraftBase(item.baseURL || "");
     setDraftKey(item.apiKey || "");
+    setFieldErrors({});
     setShowModal(true);
   };
 
-  const handleTypeChange = (value: number) => {
-    setDraftType(value);
-    const spec = providerList.find((x) => x.ID === value);
+  const handleTypeChange = (value: string) => {
+    const next = Number(value);
+    setDraftType(next);
+    setFieldErrors((prev) => ({ ...prev, type: false }));
+    const spec = providerList.find((x) => x.ID === next);
     if (spec) {
       setDraftBase(spec.DefaultBaseURL || "");
     }
   };
 
   const save = async () => {
-    if (draftType === "") {
-      toast.error(t("providers.selectProviderHint"));
-      return;
-    }
-    if (!draftKey.trim()) {
-      toast.error(t("providers.keyRequired"));
-      return;
-    }
+    const errors = { type: draftType === "", key: !draftKey.trim() };
+    setFieldErrors(errors);
+    if (errors.type || errors.key) return;
+
     setSaving(true);
     try {
       const result = (await SaveProviderKey(
@@ -158,18 +208,11 @@ export default function Models() {
     }
   };
 
-  const handleRemove = async (id: string) => {
-    // 二次点击确认
-    if (confirmRemove !== id) {
-      setConfirmRemove(id);
-      setTimeout(() => {
-        setConfirmRemove((cur) => (cur === id ? null : cur));
-      }, 3000);
-      return;
-    }
+  const confirmRemove = async () => {
+    if (!removeTarget) return;
     setRemoving(true);
     try {
-      const result = (await RemoveProviderKey(id)) as unknown as SaveResult;
+      const result = (await RemoveProviderKey(removeTarget.id)) as unknown as SaveResult;
       if (!result?.ok) {
         toast.error(String(result?.error || "remove failed"));
       } else {
@@ -180,209 +223,226 @@ export default function Models() {
       toast.error(String(err));
     } finally {
       setRemoving(false);
-      setConfirmRemove(null);
+      setRemoveTarget(null);
     }
   };
 
   return (
-    <div className="px-4 py-2 pb-10 mx-auto">
-      <div className="flex items-center justify-between mb-4">
-        <div>
-          <h2 className="text-lg font-medium text-foreground flex items-center gap-2">
-            <KeyRound size={16} className="text-muted-foreground" />
-            {t("providers.title")}
-          </h2>
-          <p className="text-xs text-muted-foreground mt-0.5">{t("providers.description")}</p>
-        </div>
-        <button
-          type="button"
-          onClick={openAdd}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-full bg-primary text-primary-foreground hover:bg-primary/90 transition-colors shrink-0"
-        >
-          <Plus size={12} />
+    <Page>
+      <PageHeader title={t("providers.title")} description={t("providers.description")}>
+        <Button size="sm" onClick={openAdd}>
+          <PlusIcon data-icon="inline-start" />
           {t("providers.addButton")}
-        </button>
-      </div>
+        </Button>
+      </PageHeader>
 
       {loading ? (
-        <div className="flex justify-center py-20">
-          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground/50" />
+        <div className="grid grid-cols-1 gap-3 @xl/page:grid-cols-2">
+          <Skeleton className="h-64" />
+          <Skeleton className="h-64" />
+          <Skeleton className="h-64" />
+          <Skeleton className="h-64" />
         </div>
       ) : keys.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-border px-4 py-12 text-center">
-          <p className="text-sm text-muted-foreground mb-4">{t("providers.empty")}</p>
-          <button
-            type="button"
-            onClick={openAdd}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors"
-          >
-            <Plus size={15} />
-            {t("providers.addButton")}
-          </button>
-        </div>
+        <Empty className="border border-dashed bg-muted/30">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <KeyRoundIcon />
+            </EmptyMedia>
+            <EmptyTitle>{t("providers.empty")}</EmptyTitle>
+            <EmptyDescription>{t("providers.description")}</EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+            <Button onClick={openAdd}>
+              <PlusIcon data-icon="inline-start" />
+              {t("providers.addButton")}
+            </Button>
+          </EmptyContent>
+        </Empty>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-3 @xl/page:grid-cols-2">
           {keys.map((p) => (
-            <div
-              key={p.id}
-              className="rounded-2xl bg-card border border-border/40 px-3.5 py-3 transition-colors flex flex-col justify-between gap-2.5 shadow-sm"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0 flex-wrap">
-                  <span className="text-sm font-semibold text-foreground truncate">{p.name}</span>
-                  {p.label && (
-                    <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-primary/10 text-primary truncate max-w-[120px]">
-                      {p.label}
-                    </span>
-                  )}
-                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-medium bg-emerald-500/10 text-emerald-400 shrink-0">
-                    <span className="w-1 h-1 rounded-full bg-emerald-400" />
-                    {t("providers.keyConfigured")}
+            <Card key={p.id} size="sm">
+              <CardHeader>
+                <CardTitle className="flex min-w-0 items-center gap-2.5">
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground [&_svg]:size-4">
+                    <KeyRoundIcon />
                   </span>
+                  <span className="truncate">{p.name}</span>
+                </CardTitle>
+                <CardAction>
+                  <Badge variant="success">{t("providers.keyConfigured")}</Badge>
+                </CardAction>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-2">
+                <div className="flex h-5 items-center">
+                  {p.label ? <Badge variant="secondary">{p.label}</Badge> : null}
                 </div>
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => openEdit(p)}
-                    className="inline-flex items-center gap-1 px-2 py-1 text-[10px] rounded-lg border border-border text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
-                    title={t("providers.edit")}
-                  >
-                    <Edit2 size={11} />
-                    {t("providers.edit")}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleRemove(p.id)}
-                    disabled={removing}
-                    className={cn(
-                      "inline-flex items-center gap-1 px-2 py-1 text-[10px] rounded-lg border transition-colors disabled:opacity-40",
-                      confirmRemove === p.id
-                        ? "border-destructive/50 text-destructive hover:bg-destructive/10"
-                        : "border-border text-muted-foreground hover:text-destructive hover:border-destructive/40",
-                    )}
-                  >
-                    <Trash2 size={11} />
-                    {confirmRemove === p.id ? t("providers.removeConfirm") : t("providers.remove")}
-                  </button>
+                <div className="grid grid-cols-2 gap-2">
+                  <StatTile
+                    label={t("modelDetail.providerBaseURL")}
+                    value={hostOf(p.baseURL) || "—"}
+                    valueClassName="font-mono text-xs font-medium"
+                  />
+                  <StatTile
+                    label={t("modelDetail.apiKey")}
+                    value={maskApiKey(p.apiKey)}
+                    valueClassName="font-mono text-xs font-medium"
+                  />
                 </div>
-              </div>
-
-              <div className="flex items-center justify-between text-[11px] text-muted-foreground font-mono bg-secondary/30 rounded-lg px-2 py-1 gap-2">
-                <span className="truncate">{maskApiKey(p.apiKey)}</span>
-                <span className="truncate text-[10px] opacity-70 shrink-0">
-                  {p.baseURL ? new URL(p.baseURL).hostname || p.baseURL : ""}
-                </span>
-              </div>
-            </div>
+              </CardContent>
+              <CardFooter className="mt-auto justify-end gap-2 border-t">
+                <Button variant="outline" size="sm" onClick={() => openEdit(p)}>
+                  <PencilIcon data-icon="inline-start" />
+                  {t("providers.edit")}
+                </Button>
+                <Button variant="outline" size="sm" onClick={() => setRemoveTarget(p)}>
+                  <Trash2Icon data-icon="inline-start" />
+                  {t("providers.remove")}
+                </Button>
+              </CardFooter>
+            </Card>
           ))}
         </div>
       )}
 
       {/* 添加 / 编辑 Provider Key 弹窗 */}
-      <Modal
-        open={showModal}
-        title={isEditing ? t("providers.editTitle") : t("providers.addTitle")}
-        width="max-w-[90vw]"
-        onClose={() => setShowModal(false)}
-      >
-        <div className="space-y-4">
-          <div>
-            <label
-              htmlFor="provider-type-select"
-              className="text-[11px] font-medium text-muted-foreground mb-1.5 block uppercase tracking-wider"
-            >
-              {t("providers.selectProvider")}
-            </label>
-            <Select
-              value={draftType === "" ? undefined : String(draftType)}
-              onValueChange={(v) => handleTypeChange(Number(v))}
-              disabled={isEditing}
-            >
-              <SelectTrigger
-                id="provider-type-select"
-                className="h-10 w-full bg-secondary/50 border-border"
+      <Dialog open={showModal} onOpenChange={setShowModal}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>
+              {isEditing ? t("providers.editTitle") : t("providers.addTitle")}
+            </DialogTitle>
+            <DialogDescription>{t("providers.description")}</DialogDescription>
+          </DialogHeader>
+
+          <FieldGroup>
+            <Field data-invalid={fieldErrors.type || undefined}>
+              <FieldLabel htmlFor="provider-type-select">
+                {t("providers.selectProvider")}
+              </FieldLabel>
+              <Select
+                value={draftType === "" ? undefined : String(draftType)}
+                onValueChange={handleTypeChange}
+                disabled={isEditing}
               >
-                <SelectValue placeholder={t("providers.chooseType")} />
-              </SelectTrigger>
-              <SelectContent>
-                {providerList.map((p) => (
-                  <SelectItem key={p.ID} value={String(p.ID)}>
-                    {p.Name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+                <SelectTrigger
+                  id="provider-type-select"
+                  className="w-full"
+                  aria-invalid={fieldErrors.type || undefined}
+                >
+                  <SelectValue placeholder={t("providers.chooseType")} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    {providerList.map((p) => (
+                      <SelectItem key={p.ID} value={String(p.ID)}>
+                        {p.Name}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+              {fieldErrors.type && <FieldError>{t("providers.selectProviderHint")}</FieldError>}
+            </Field>
 
-          <div>
-            <label
-              htmlFor="provider-label-input"
-              className="text-[11px] font-medium text-muted-foreground mb-1.5 block uppercase tracking-wider"
-            >
-              {t("providers.label")}
-            </label>
-            <Input
-              id="provider-label-input"
-              value={draftLabel}
-              onChange={(e) => setDraftLabel(e.target.value)}
-              placeholder={t("providers.labelPlaceholder")}
-              className="h-10 text-sm bg-secondary/50 border-border"
-            />
-          </div>
+            <Field>
+              <FieldLabel htmlFor="provider-label-input">{t("providers.label")}</FieldLabel>
+              <Input
+                id="provider-label-input"
+                value={draftLabel}
+                onChange={(e) => setDraftLabel(e.target.value)}
+                placeholder={t("providers.labelPlaceholder")}
+              />
+            </Field>
 
-          <div>
-            <label
-              htmlFor="provider-base-input"
-              className="text-[11px] font-medium text-muted-foreground mb-1.5 block uppercase tracking-wider"
-            >
-              {t("modelDetail.providerBaseURL")}
-            </label>
-            <Input
-              id="provider-base-input"
-              value={draftBase}
-              onChange={(e) => setDraftBase(e.target.value)}
-              placeholder="https://api.openai.com"
-              className="h-10 text-sm font-mono bg-secondary/50 border-border"
-            />
-          </div>
+            <Field>
+              <FieldLabel htmlFor="provider-base-input">
+                {t("modelDetail.providerBaseURL")}
+              </FieldLabel>
+              <Input
+                id="provider-base-input"
+                value={draftBase}
+                onChange={(e) => setDraftBase(e.target.value)}
+                placeholder="https://api.openai.com"
+                className="font-mono"
+              />
+            </Field>
 
-          <div>
-            <label
-              htmlFor="provider-key-input"
-              className="text-[11px] font-medium text-muted-foreground mb-1.5 block uppercase tracking-wider"
-            >
-              {t("modelDetail.apiKey")}
-            </label>
-            <Input
-              id="provider-key-input"
-              type="password"
-              value={draftKey}
-              onChange={(e) => setDraftKey(e.target.value)}
-              placeholder="sk-..."
-              className="h-10 text-sm font-mono bg-secondary/50 border-border"
-            />
-          </div>
+            <Field data-invalid={fieldErrors.key || undefined}>
+              <FieldLabel htmlFor="provider-key-input">{t("modelDetail.apiKey")}</FieldLabel>
+              <Input
+                id="provider-key-input"
+                type="password"
+                value={draftKey}
+                onChange={(e) => {
+                  setDraftKey(e.target.value);
+                  if (e.target.value.trim()) {
+                    setFieldErrors((prev) => ({ ...prev, key: false }));
+                  }
+                }}
+                placeholder="sk-..."
+                aria-invalid={fieldErrors.key || undefined}
+                className="font-mono"
+              />
+              {fieldErrors.key ? (
+                <FieldError>{t("providers.keyRequired")}</FieldError>
+              ) : (
+                <FieldDescription>{t("modelDetail.apiKeyPlaceholder")}</FieldDescription>
+              )}
+            </Field>
+          </FieldGroup>
 
-          <div className="flex justify-end gap-2 pt-1">
-            <button
-              type="button"
-              onClick={() => setShowModal(false)}
-              className="px-4 py-2 rounded-lg border border-border text-xs font-medium hover:bg-accent transition-colors"
-            >
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowModal(false)}>
               {t("common.cancel")}
-            </button>
-            <button
-              type="button"
-              onClick={save}
-              disabled={saving || draftType === ""}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 transition-colors disabled:opacity-40"
-            >
-              {saving ? <Loader2 size={12} className="animate-spin" /> : <Save size={12} />}
+            </Button>
+            <Button disabled={saving} onClick={save}>
+              {saving ? (
+                <Spinner data-icon="inline-start" />
+              ) : (
+                <SaveIcon data-icon="inline-start" />
+              )}
               {t("common.save")}
-            </button>
-          </div>
-        </div>
-      </Modal>
-    </div>
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* 删除确认 */}
+      <AlertDialog
+        open={removeTarget !== null}
+        onOpenChange={(open) => {
+          if (!open && !removing) setRemoveTarget(null);
+        }}
+      >
+        <AlertDialogContent size="sm">
+          <AlertDialogHeader>
+            <AlertDialogMedia className="bg-destructive/10 text-destructive">
+              <Trash2Icon />
+            </AlertDialogMedia>
+            <AlertDialogTitle>{t("providers.removeTitle")}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {removeTarget
+                ? `${removeTarget.name} — ${t("providers.removeDescription")}`
+                : t("providers.removeDescription")}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel variant="ghost" disabled={removing}>
+              {t("common.cancel")}
+            </AlertDialogCancel>
+            <AlertDialogAction variant="destructive" disabled={removing} onClick={confirmRemove}>
+              {removing ? (
+                <Spinner data-icon="inline-start" />
+              ) : (
+                <Trash2Icon data-icon="inline-start" />
+              )}
+              {t("providers.remove")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </Page>
   );
 }

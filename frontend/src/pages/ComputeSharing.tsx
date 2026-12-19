@@ -1,24 +1,51 @@
-import Modal from "@/components/Modal";
-import { StatCard } from "@/components/dashboard";
+import { Page, PageHeader } from "@/components/Page";
+import { StatTile } from "@/components/StatTile";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemMedia,
+  ItemTitle,
+} from "@/components/ui/item";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner";
 import { type ModelItem, useModels } from "@/contexts/ModelsContext";
 import { useNavigation } from "@/contexts/NavigationContext";
 import { cn } from "@/lib/utils";
 import { Browser } from "@wailsio/runtime";
-import { ChevronRight, Cpu, ExternalLink, Globe, RefreshCw, Server } from "lucide-react";
+import { CpuIcon, ExternalLinkIcon, GlobeIcon, RefreshCwIcon, ServerIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { GetGatewayStatus } from "../../bindings/token-wails/app/app.js";
 
 // 链上激活页面地址
 const ACTIVATE_URL = "https://test.computeflux.ai/dashboard";
-
-const modalityColors: Record<string, string> = {
-  Text: "bg-blue-500/10 text-blue-400 border-blue-500/20",
-  Image: "bg-purple-500/10 text-purple-400 border-purple-500/20",
-  File: "bg-amber-500/10 text-amber-400 border-amber-500/20",
-  Audio: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20",
-  Video: "bg-rose-500/10 text-rose-400 border-rose-500/20",
-};
 
 function formatContextLength(n: number): string {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(0)}M`;
@@ -39,6 +66,14 @@ interface GatewayStatusShape {
   address: string;
   reconnecting: boolean;
   modelCount: number;
+}
+
+/** 运行状态 → 语义色点（不使用原始 Tailwind 颜色） */
+function statusDotClass(active: boolean, running: boolean, available: boolean): string {
+  if (!active) return "bg-muted-foreground/30";
+  if (running && available) return "bg-success";
+  if (running) return "bg-destructive";
+  return "bg-muted-foreground/30";
 }
 
 export default function ComputeSharing() {
@@ -75,11 +110,6 @@ export default function ComputeSharing() {
     setRefreshing(false);
   };
 
-  const handleSelectModel = (model: ModelItem) => {
-    // 改为弹出模型详情弹窗，不再直接跳转详情页
-    setDetailModel(model);
-  };
-
   // 从弹窗进入完整模型详情配置页
   const goToModelDetail = (model: ModelItem) => {
     setDetailModel(null);
@@ -98,236 +128,196 @@ export default function ComputeSharing() {
   const dmAvailable = detailModel ? proxyAvailable.has(detailModel.name) : false;
 
   return (
-    <div className="px-4 py-2 pb-10 mx-auto">
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-lg font-medium text-foreground">{t("computeSharingPage.title")}</h2>
-        <button
-          type="button"
-          onClick={handleRefresh}
-          disabled={refreshing}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-full border border-border hover:bg-accent transition-colors disabled:opacity-50"
-        >
-          <RefreshCw size={12} className={refreshing ? "animate-spin" : ""} />
+    <Page>
+      <PageHeader
+        title={t("computeSharingPage.title")}
+        description={t("computeSharingPage.description")}
+      >
+        <Button variant="outline" size="sm" disabled={refreshing} onClick={handleRefresh}>
+          {refreshing ? (
+            <Spinner data-icon="inline-start" />
+          ) : (
+            <RefreshCwIcon data-icon="inline-start" />
+          )}
           {t("dashboard.refresh")}
-        </button>
-      </div>
+        </Button>
+      </PageHeader>
 
       {/* 网关 / 分享状态条（仅在算力共享页显示） */}
-      <StatCard padding="sm" className="mb-6">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-secondary flex items-center justify-center">
-              <Server size={18} className="text-muted-foreground" />
-            </div>
-            <div className="min-w-0">
-              <div className="text-sm font-medium text-foreground">
-                {t("computeSharingPage.shareStatus")}
-              </div>
-              <div className="flex items-center gap-3 mt-0.5 text-xs text-muted-foreground">
-                <span
-                  className={cn(
-                    "inline-flex items-center gap-1 font-medium",
-                    sharing > 0 ? "text-emerald-400" : "",
-                  )}
-                >
-                  {t("computeSharingPage.sharedModels", { count: sharing })}
-                </span>
-                <span
-                  className={cn(
-                    "inline-flex items-center gap-1",
-                    connected ? "text-emerald-400" : "text-amber-400",
-                  )}
-                >
-                  <span
-                    className={cn(
-                      "w-1.5 h-1.5 rounded-full",
-                      connected ? "bg-emerald-400" : "bg-amber-400",
-                    )}
-                  />
-                  {connected ? t("dashboard.connected") : t("computeSharingPage.gatewayIdle")}
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </StatCard>
+      <Item variant="outline">
+        <ItemMedia variant="icon">
+          <ServerIcon />
+        </ItemMedia>
+        <ItemContent>
+          <ItemTitle>{t("computeSharingPage.shareStatus")}</ItemTitle>
+          <ItemDescription>
+            {t("computeSharingPage.sharedModels", { count: sharing })}
+          </ItemDescription>
+        </ItemContent>
+        <ItemActions>
+          <Badge variant={connected ? "success" : "warning"}>
+            {connected ? t("dashboard.connected") : t("computeSharingPage.gatewayIdle")}
+          </Badge>
+        </ItemActions>
+      </Item>
 
       {/* 模型列表：只显示网关接口返回的模型 */}
-      <section>
-        {gatewayModels.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-border px-4 py-8 text-center">
-            <p className="text-xs text-muted-foreground">{t("dashboard.modelListEmpty")}</p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-            {gatewayModels.map((model) => {
-              const isRunning = runningProxies.has(model.name);
-              const isAvailable = proxyAvailable.has(model.name);
-              return (
+      {gatewayModels.length === 0 ? (
+        <Empty className="border border-dashed bg-muted/30">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <CpuIcon />
+            </EmptyMedia>
+            <EmptyTitle>{t("dashboard.modelListEmpty")}</EmptyTitle>
+            <EmptyDescription>{t("computeSharingPage.noShareHint")}</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      ) : (
+        <div className="grid grid-cols-1 gap-3 @xl/page:grid-cols-2 @3xl/page:grid-cols-3">
+          {gatewayModels.map((model) => {
+            const isRunning = runningProxies.has(model.name);
+            const isAvailable = proxyAvailable.has(model.name);
+            const title = `${model.providerName ? `${model.providerName}/ ` : ""}${model.displayName}`;
+            return (
+              <Card
+                key={model.id}
+                size="sm"
+                className="relative transition-colors hover:ring-foreground/15"
+              >
                 <button
                   type="button"
-                  key={model.id}
-                  onClick={() => handleSelectModel(model)}
-                  className="text-left rounded-xl border border-border bg-secondary/20 p-3 transition-colors hover:border-foreground/20"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <div className="w-8 h-8 rounded-lg bg-secondary flex items-center justify-center shrink-0">
-                        {model.uri ? <Globe size={14} /> : <Cpu size={14} />}
-                      </div>
-                      <div className="min-w-0">
-                        <h4 className="text-xs font-semibold text-foreground truncate">
-                          {model.providerName ? (
-                            <span className="text-muted-foreground font-normal">
-                              {model.providerName}/{" "}
-                            </span>
-                          ) : null}
-                          {model.displayName}
-                        </h4>
-                        <span className="text-[10px] text-muted-foreground">
-                          {model.isActive ? model.source : "inactive"}
-                        </span>
-                      </div>
-                    </div>
-                    <span className="flex items-center gap-1.5 shrink-0">
-                      <span
-                        className={cn(
-                          "status-dot",
-                          !model.isActive
-                            ? "bg-foreground/25"
-                            : isRunning && isAvailable
-                              ? "bg-emerald-400 glow-emerald"
-                              : isRunning
-                                ? "bg-red-400 glow-red"
-                                : "bg-foreground/15",
-                        )}
-                      />
-                      <ChevronRight size={13} className="text-muted-foreground/40" />
+                  className="absolute inset-0 z-10 rounded-[inherit] outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
+                  aria-label={title}
+                  onClick={() => setDetailModel(model)}
+                />
+                <CardHeader>
+                  <CardTitle className="flex min-w-0 items-center gap-2.5">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground [&_svg]:size-4">
+                      {model.uri ? <GlobeIcon /> : <CpuIcon />}
                     </span>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        )}
-      </section>
+                    <span className="truncate">
+                      {model.providerName && (
+                        <span className="font-normal text-muted-foreground">
+                          {model.providerName}/{" "}
+                        </span>
+                      )}
+                      {model.displayName}
+                    </span>
+                  </CardTitle>
+                  <CardDescription className="pl-11 text-xs">
+                    {model.isActive ? model.source : "inactive"}
+                  </CardDescription>
+                  <CardAction>
+                    <span
+                      className={cn(
+                        "mt-1 flex size-2 rounded-full",
+                        statusDotClass(model.isActive, isRunning, isAvailable),
+                      )}
+                      aria-hidden
+                    />
+                  </CardAction>
+                </CardHeader>
+                <CardContent className="grid grid-cols-2 gap-2">
+                  <StatTile
+                    label={t("computeSharingPage.context")}
+                    value={formatContextLength(model.contextLength)}
+                  />
+                  <StatTile
+                    label={t("computeSharingPage.price")}
+                    value={`$${formatPrice(model.inPrice / 10000)} / $${formatPrice(model.outPrice / 10000)}`}
+                    valueClassName="font-mono text-xs font-medium"
+                  />
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+      )}
 
       {/* 模型详情弹窗：点击模型卡片弹出 */}
-      <Modal
-        open={!!detailModel}
-        title={t("computeSharingPage.modelDetailTitle")}
-        onClose={() => setDetailModel(null)}
-        width="max-w-md"
-      >
-        {detailModel && (
-          <div className="space-y-4">
-            {/* 名称 + 状态 */}
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="w-10 h-10 rounded-xl bg-secondary flex items-center justify-center shrink-0">
-                  {detailModel.uri ? <Globe size={18} /> : <Cpu size={18} />}
-                </div>
-                <div className="min-w-0">
-                  <h3 className="text-sm font-semibold text-foreground truncate">
-                    {detailModel.providerName ? (
-                      <span className="text-muted-foreground font-normal">
-                        {detailModel.providerName}/{" "}
-                      </span>
-                    ) : null}
-                    {detailModel.displayName}
-                  </h3>
-                  <span className="text-[10px] text-muted-foreground">
+      <Dialog open={detailModel !== null} onOpenChange={(open) => !open && setDetailModel(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{t("computeSharingPage.modelDetailTitle")}</DialogTitle>
+            <DialogDescription>
+              {detailModel
+                ? `${detailModel.providerName ? `${detailModel.providerName}/ ` : ""}${detailModel.displayName}`
+                : ""}
+            </DialogDescription>
+          </DialogHeader>
+
+          {detailModel && (
+            <div className="flex flex-col gap-4">
+              {/* 名称 + 状态 */}
+              <Item variant="muted" size="sm">
+                <ItemMedia variant="icon">
+                  {detailModel.uri ? <GlobeIcon /> : <CpuIcon />}
+                </ItemMedia>
+                <ItemContent>
+                  <ItemTitle className="truncate">{detailModel.displayName}</ItemTitle>
+                  <ItemDescription className="text-xs">
                     {detailModel.isActive ? detailModel.source : "inactive"}
-                  </span>
-                </div>
-              </div>
-              <span className="shrink-0">
-                <span
-                  className={cn(
-                    "status-dot",
-                    !detailModel.isActive
-                      ? "bg-foreground/25"
-                      : dmRunning && dmAvailable
-                        ? "bg-emerald-400 glow-emerald"
-                        : dmRunning
-                          ? "bg-red-400 glow-red"
-                          : "bg-foreground/15",
-                  )}
-                />
-              </span>
-            </div>
-
-            {/* 模态标签 */}
-            {detailModel.inputModalities.length > 0 && (
-              <div className="flex flex-wrap gap-1.5">
-                {detailModel.inputModalities.map((mod) => (
+                  </ItemDescription>
+                </ItemContent>
+                <ItemActions>
                   <span
-                    key={mod}
                     className={cn(
-                      "inline-flex items-center px-2 py-0.5 rounded-lg text-[10px] font-medium border",
-                      modalityColors[mod] ||
-                        "bg-foreground/5 text-muted-foreground border-foreground/10",
+                      "size-2 shrink-0 rounded-full",
+                      statusDotClass(detailModel.isActive, dmRunning, dmAvailable),
                     )}
-                  >
-                    {mod}
-                  </span>
-                ))}
-              </div>
-            )}
+                    aria-hidden
+                  />
+                </ItemActions>
+              </Item>
 
-            {/* context + 价格 */}
-            <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-xl border border-border/60 bg-secondary/20 px-3 py-2">
-                <div className="text-[10px] text-muted-foreground uppercase tracking-wider">
-                  {t("computeSharingPage.context")}
+              {/* 模态标签 */}
+              {detailModel.inputModalities.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {detailModel.inputModalities.map((mod) => (
+                    <Badge key={mod} variant="secondary">
+                      {mod}
+                    </Badge>
+                  ))}
                 </div>
-                <div className="text-sm font-medium text-foreground mt-0.5">
-                  {formatContextLength(detailModel.contextLength)}
-                </div>
+              )}
+
+              {/* context + 价格 */}
+              <div className="grid grid-cols-2 gap-2">
+                <StatTile
+                  label={t("computeSharingPage.context")}
+                  value={formatContextLength(detailModel.contextLength)}
+                />
+                <StatTile
+                  label={t("computeSharingPage.price")}
+                  value={`$${formatPrice(detailModel.inPrice / 10000)} / $${formatPrice(detailModel.outPrice / 10000)}`}
+                  valueClassName="font-mono text-sm font-medium"
+                />
               </div>
-              <div className="rounded-xl border border-border/60 bg-secondary/20 px-3 py-2">
-                <div className="text-[10px] text-muted-foreground uppercase tracking-wider">
-                  {t("computeSharingPage.price")}
-                </div>
-                <div className="text-sm font-medium text-foreground mt-0.5">
-                  ${formatPrice(detailModel.inPrice / 10000)} / $
-                  {formatPrice(detailModel.outPrice / 10000)}
-                </div>
-              </div>
+
+              {/* 未激活提示 */}
+              {!detailModel.isActive && (
+                <Button
+                  variant="outline"
+                  className="w-full"
+                  onClick={() => Browser.OpenURL(ACTIVATE_URL)}
+                >
+                  <ExternalLinkIcon data-icon="inline-start" />
+                  {t("dashboard.activateModel")}
+                </Button>
+              )}
+
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setDetailModel(null)}>
+                  {t("common.close")}
+                </Button>
+                <Button onClick={() => goToModelDetail(detailModel)}>
+                  {t("computeSharingPage.enterDetail")}
+                </Button>
+              </DialogFooter>
             </div>
-
-            {/* 未激活提示 */}
-            {!detailModel.isActive && (
-              <button
-                type="button"
-                onClick={() => Browser.OpenURL(ACTIVATE_URL)}
-                className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs rounded-lg bg-foreground/5 text-foreground border border-foreground/10 hover:bg-foreground/10 transition-colors"
-              >
-                <ExternalLink size={12} />
-                {t("dashboard.activateModel")}
-              </button>
-            )}
-
-            {/* 底部操作 */}
-            <div className="flex justify-end gap-2 pt-1">
-              <button
-                type="button"
-                onClick={() => setDetailModel(null)}
-                className="px-4 py-2 rounded-lg border border-border text-xs font-medium hover:bg-accent transition-colors"
-              >
-                {t("common.close")}
-              </button>
-              <button
-                type="button"
-                onClick={() => goToModelDetail(detailModel)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 transition-colors"
-              >
-                {t("computeSharingPage.enterDetail")}
-              </button>
-            </div>
-          </div>
-        )}
-      </Modal>
-    </div>
+          )}
+        </DialogContent>
+      </Dialog>
+    </Page>
   );
 }

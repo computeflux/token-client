@@ -33,7 +33,7 @@ const TrafficLights: React.FC = () => {
         type="button"
         onClick={handleClose}
         className={cn(
-          "w-3 h-3 rounded-full transition-colors",
+          "size-3 rounded-full transition-colors",
           dimmed ? "bg-[#888]" : "bg-[#FF5F57] hover:bg-[#FF3B2E]",
         )}
         aria-label="Close to tray"
@@ -44,7 +44,7 @@ const TrafficLights: React.FC = () => {
         type="button"
         onClick={handleMinimise}
         className={cn(
-          "w-3 h-3 rounded-full transition-colors",
+          "size-3 rounded-full transition-colors",
           dimmed ? "bg-[#888]" : "bg-[#FEBC2E] hover:bg-[#FF9F0A]",
         )}
         aria-label="Minimize"
@@ -55,7 +55,7 @@ const TrafficLights: React.FC = () => {
         type="button"
         onClick={handleFullscreen}
         className={cn(
-          "w-3 h-3 rounded-full transition-colors",
+          "size-3 rounded-full transition-colors",
           dimmed
             ? "bg-[#888]"
             : isFullscreen

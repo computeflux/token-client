@@ -1,13 +1,33 @@
 import LoginBanner from "@/components/LoginBanner";
+import { Page, PageHeader } from "@/components/Page";
 import { TrafficChart } from "@/components/TrafficChart";
 import type { TrafficStats } from "@/components/TrafficChart";
-import { StatCard } from "@/components/dashboard";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner";
 import { useErrorLog } from "@/contexts/ErrorLogContext";
 import { useModels } from "@/contexts/ModelsContext";
 import { useNavigation } from "@/contexts/NavigationContext";
 import { cn } from "@/lib/utils";
-import { Activity, AlertTriangle, Download, Loader2, RefreshCw } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import {
+  ActivityIcon,
+  AlertTriangleIcon,
+  CpuIcon,
+  DownloadIcon,
+  RefreshCwIcon,
+  ServerIcon,
+  Share2Icon,
+} from "lucide-react";
+import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   CheckForUpdates,
@@ -36,6 +56,41 @@ interface GatewayStatusShape {
   modelCount: number;
 }
 
+function StatCard({
+  label,
+  icon,
+  value,
+  meta,
+}: {
+  label: string;
+  icon: ReactNode;
+  value: ReactNode;
+  meta?: ReactNode;
+}) {
+  return (
+    <Card size="sm">
+      <CardHeader>
+        <CardDescription className="font-heading text-xs font-medium tracking-wider text-muted-foreground uppercase">
+          {label}
+        </CardDescription>
+        <CardAction>
+          <span className="flex size-9 items-center justify-center rounded-xl bg-muted text-muted-foreground [&_svg]:size-4">
+            {icon}
+          </span>
+        </CardAction>
+        <CardTitle className="font-heading text-3xl font-semibold tracking-tight tabular-nums">
+          {value}
+        </CardTitle>
+      </CardHeader>
+      {meta ? (
+        <CardContent className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+          {meta}
+        </CardContent>
+      ) : null}
+    </Card>
+  );
+}
+
 export default function Dashboard() {
   const { t } = useTranslation();
   const { refresh } = useModels();
@@ -51,8 +106,8 @@ export default function Dashboard() {
   const [stats, setStats] = useState<DashboardStatsShape | null>(null);
   const [gatewayStatus, setGatewayStatus] = useState<GatewayStatusShape | null>(null);
 
-  const handleTrafficStats = useCallback((stats: TrafficStats) => {
-    setTrafficStats(stats);
+  const handleTrafficStats = useCallback((next: TrafficStats) => {
+    setTrafficStats(next);
   }, []);
 
   // 仪表盘统计 + 网关状态：15s 轮询兜底
@@ -96,157 +151,148 @@ export default function Dashboard() {
     });
   };
 
+  const connected = !!gatewayStatus?.connected;
+  const computeEnabled = !!stats?.computeSharing.enabled;
+
   return (
-    <div className="px-4 py-2 pb-4 mx-auto">
+    <Page>
+      <PageHeader
+        title={t("sidebar.dashboard")}
+        description={t("dashboard.description")}
+        eyebrow={
+          <Badge variant="outline" className="gap-1.5 font-mono text-xs font-normal">
+            <span
+              className={cn("size-1.5 rounded-full", connected ? "bg-success" : "bg-warning")}
+              aria-hidden
+            />
+            <span>{connected ? t("dashboard.connected") : t("dashboard.disconnected")}</span>
+            <span aria-hidden>·</span>
+            <span>v{appVersion}</span>
+          </Badge>
+        }
+      >
+        {appVersion !== "dev" && (
+          <Button variant="outline" size="sm" disabled={checkingUpdate} onClick={handleCheckUpdate}>
+            {checkingUpdate ? (
+              <Spinner data-icon="inline-start" />
+            ) : (
+              <DownloadIcon data-icon="inline-start" />
+            )}
+            {t("dashboard.checkUpdate")}
+          </Button>
+        )}
+        <Button variant="outline" size="sm" onClick={() => setCurrentPage("error-log")}>
+          <AlertTriangleIcon data-icon="inline-start" />
+          {t("sidebar.errorLog")}
+          {unreadCount > 0 && (
+            <Badge variant="destructive">{unreadCount > 99 ? "99+" : unreadCount}</Badge>
+          )}
+        </Button>
+        <Button variant="outline" size="sm" disabled={refreshing} onClick={handleRefresh}>
+          {refreshing ? (
+            <Spinner data-icon="inline-start" />
+          ) : (
+            <RefreshCwIcon data-icon="inline-start" />
+          )}
+          {t("dashboard.refresh")}
+        </Button>
+      </PageHeader>
+
       {/* 未登录软提示横幅 */}
       <LoginBanner />
 
-      {/* Refresh / Error log / Update */}
-      <div className="flex justify-end mb-4 gap-2">
-        {appVersion !== "dev" && (
-          <button
-            type="button"
-            onClick={handleCheckUpdate}
-            disabled={checkingUpdate}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-full border border-border hover:bg-accent transition-colors disabled:opacity-50"
-          >
-            <Download size={12} className={checkingUpdate ? "animate-pulse" : ""} />
-            {t("dashboard.checkUpdate")}
-          </button>
-        )}
-        <button
-          type="button"
-          onClick={() => setCurrentPage("error-log")}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-full border border-border hover:bg-accent transition-colors"
-        >
-          <AlertTriangle
-            size={12}
-            className={unreadCount > 0 ? "text-red-400" : "text-muted-foreground"}
-          />
-          {t("sidebar.errorLog")}
-          {unreadCount > 0 && (
-            <span className="inline-flex items-center justify-center min-w-4 h-4 px-1 rounded-full bg-red-500/90 text-white text-[10px] font-semibold tabular-nums">
-              {unreadCount > 99 ? "99+" : unreadCount}
-            </span>
-          )}
-        </button>
-        <button
-          type="button"
-          onClick={handleRefresh}
-          disabled={refreshing}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-full border border-border hover:bg-accent transition-colors disabled:opacity-50"
-        >
-          <RefreshCw size={12} className={refreshing ? "animate-spin" : ""} />
-          {t("dashboard.refresh")}
-        </button>
-      </div>
-
       {/* Activity line chart（置顶） */}
-      <StatCard className="p-0 flex flex-col mb-4">
-        <div className="flex items-center p-4 justify-between mb-0">
-          <div className="flex items-center gap-2 text-sm font-medium text-foreground">
-            <Activity size={16} className="text-muted-foreground" />
-            {t("dashboard.forwardingActivity")}
-          </div>
-          <div className="flex items-center gap-4 text-xs text-muted-foreground">
-            <span className="inline-flex items-center gap-1">
-              {t("dashboard.currentRequests", {
-                count: trafficStats.latestRequests,
-              })}
-            </span>
-          </div>
-        </div>
-        <div className="flex-1 flex flex-col">
-          <TrafficChart className="h-full min-w-0" onStats={handleTrafficStats} />
-        </div>
-      </StatCard>
+      <Card>
+        <CardHeader>
+          <CardTitle>{t("dashboard.forwardingActivity")}</CardTitle>
+          <CardDescription>
+            {t("dashboard.currentRequests", { count: trafficStats.latestRequests })}
+          </CardDescription>
+          <CardAction>
+            <Badge variant="secondary" className="font-mono font-normal tabular-nums">
+              {t("dashboard.totalRequests", { count: trafficStats.totalRequests })}
+            </Badge>
+          </CardAction>
+        </CardHeader>
+        <TrafficChart
+          className="aspect-[1/0.35] max-h-64 min-h-32 w-full"
+          onStats={handleTrafficStats}
+        />
+      </Card>
 
       {/* Stats row */}
-      {stats && (
-        <div className="grid grid-cols-2 xl:grid-cols-4 gap-4 mb-4">
-          <StatCard padding="sm">
-            <div className="flex flex-col">
-              <span className="text-[11px] uppercase tracking-wider text-muted-foreground">
-                {t("dashboard.availableModels")}
-              </span>
-              <span className="text-xl font-semibold mt-1 tabular-nums">
+      {stats ? (
+        <div className="grid grid-cols-1 gap-3 @md/page:grid-cols-2 @3xl/page:grid-cols-4">
+          <StatCard
+            label={t("dashboard.availableModels")}
+            icon={<CpuIcon />}
+            value={
+              <>
                 {stats.availableModels}
-                <span className="text-sm text-muted-foreground font-normal">
+                <span className="text-base font-normal text-muted-foreground">
                   {" "}
                   / {stats.totalModels}
                 </span>
-              </span>
-              <span className="text-xs text-muted-foreground mt-0.5">
+              </>
+            }
+            meta={
+              <Badge variant="secondary">
                 {t("dashboard.activeModels", { count: stats.activeModels })}
+              </Badge>
+            }
+          />
+
+          <StatCard
+            label={t("dashboard.runningModels")}
+            icon={<ActivityIcon />}
+            value={stats.runningProxies}
+            meta={t("dashboard.forwardingActivity")}
+          />
+
+          <StatCard
+            label={t("dashboard.gateway")}
+            icon={<ServerIcon />}
+            value={
+              <span className="flex items-center gap-2 text-base font-semibold tracking-tight">
+                <span
+                  className={cn("size-2 rounded-full", connected ? "bg-success" : "bg-warning")}
+                  aria-hidden
+                />
+                {connected ? t("dashboard.connected") : t("dashboard.disconnected")}
               </span>
-            </div>
-          </StatCard>
-          <StatCard padding="sm">
-            <div className="flex flex-col">
-              <span className="text-[11px] uppercase tracking-wider text-muted-foreground">
-                {t("dashboard.runningModels")}
-              </span>
-              <span className="text-xl font-semibold mt-1 tabular-nums">
-                {stats.runningProxies}
-              </span>
-              <span className="text-xs text-muted-foreground mt-0.5">
-                {t("dashboard.forwardingActivity")}
-              </span>
-            </div>
-          </StatCard>
-          <StatCard padding="sm">
-            <div className="flex flex-col">
-              <span className="text-[11px] uppercase tracking-wider text-muted-foreground">
-                {t("dashboard.gateway")}
-              </span>
-              <span
-                className={cn(
-                  "inline-flex items-center gap-1.5 text-sm font-medium mt-1",
-                  gatewayStatus?.connected ? "text-emerald-400" : "text-amber-400",
-                )}
-              >
+            }
+            meta={
+              connected
+                ? t("dashboard.gatewayModels", { count: gatewayStatus?.modelCount ?? 0 })
+                : undefined
+            }
+          />
+
+          <StatCard
+            label={t("dashboard.computeSharing")}
+            icon={<Share2Icon />}
+            value={
+              <span className="flex items-center gap-2 text-base font-semibold tracking-tight">
                 <span
                   className={cn(
-                    "w-1.5 h-1.5 rounded-full",
-                    gatewayStatus?.connected ? "bg-emerald-400" : "bg-amber-400",
+                    "size-2 rounded-full",
+                    computeEnabled ? "bg-success" : "bg-muted-foreground/40",
                   )}
+                  aria-hidden
                 />
-                {gatewayStatus?.connected ? t("dashboard.connected") : t("dashboard.disconnected")}
+                {computeEnabled ? t("dashboard.computeOn") : t("dashboard.computeOff")}
               </span>
-              {gatewayStatus?.connected && (
-                <span className="text-xs text-muted-foreground mt-0.5">
-                  {t("dashboard.gatewayModels", {
-                    count: gatewayStatus.modelCount,
-                  })}
-                </span>
-              )}
-            </div>
-          </StatCard>
-          <StatCard padding="sm">
-            <div className="flex flex-col">
-              <span className="text-[11px] uppercase tracking-wider text-muted-foreground">
-                {t("dashboard.computeSharing")}
-              </span>
-              <span
-                className={cn(
-                  "inline-flex items-center gap-1.5 text-sm font-medium mt-1",
-                  stats.computeSharing.enabled ? "text-emerald-400" : "text-muted-foreground",
-                )}
-              >
-                <span
-                  className={cn(
-                    "w-1.5 h-1.5 rounded-full",
-                    stats.computeSharing.enabled ? "bg-emerald-400" : "bg-foreground/25",
-                  )}
-                />
-                {stats.computeSharing.enabled
-                  ? t("dashboard.computeOn")
-                  : t("dashboard.computeOff")}
-              </span>
-            </div>
-          </StatCard>
+            }
+          />
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-3 @md/page:grid-cols-2 @3xl/page:grid-cols-4">
+          <Skeleton className="h-32" />
+          <Skeleton className="h-32" />
+          <Skeleton className="h-32" />
+          <Skeleton className="h-32" />
         </div>
       )}
-    </div>
+    </Page>
   );
 }

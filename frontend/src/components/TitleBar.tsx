@@ -1,9 +1,19 @@
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigation } from "@/contexts/NavigationContext";
 import { Window } from "@wailsio/runtime";
-import { ChevronDown, Loader2, LogOut, Minus, User, X } from "lucide-react";
+import { LogOutIcon, MinusIcon, XIcon } from "lucide-react";
 import type React from "react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { GetPlatform } from "../../bindings/token-wails/app/app.js";
@@ -12,6 +22,9 @@ const pageKeys: Record<string, string> = {
   dashboard: "titleBar.dashboard",
   models: "titleBar.models",
   "model-detail": "titleBar.modelDetail",
+  "error-log": "sidebar.errorLog",
+  "smart-routing": "sidebar.smartRouting",
+  "compute-sharing": "sidebar.computeSharing",
   claude: "titleBar.claude",
   chatgpt: "titleBar.chatgpt",
   ollama: "titleBar.ollama",
@@ -23,28 +36,13 @@ const TitleBar: React.FC = () => {
   const titleKey = pageKeys[currentPage];
   const title = titleKey ? t(titleKey) : "Token Client";
   const { loggedIn, user, loading, logout } = useAuth();
-  const [menuOpen, setMenuOpen] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
   const [isMacOS, setIsMacOS] = useState(false);
 
   useEffect(() => {
     GetPlatform().then((p) => setIsMacOS(p === "darwin"));
   }, []);
 
-  useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-        setMenuOpen(false);
-      }
-    };
-    if (menuOpen) {
-      document.addEventListener("mousedown", handler);
-    }
-    return () => document.removeEventListener("mousedown", handler);
-  }, [menuOpen]);
-
   const handleLogout = async () => {
-    setMenuOpen(false);
     try {
       await logout();
       toast.success(t("titleBar.logoutSuccess"));
@@ -54,73 +52,66 @@ const TitleBar: React.FC = () => {
   };
 
   return (
-    <div
-      className="flex items-center justify-between px-2 py-4 select-none cursor-pointer"
+    <header
+      className="flex h-12 shrink-0 items-center justify-between gap-3 border-b bg-background pr-2 pl-5"
       style={{ "--wails-draggable": "drag" } as React.CSSProperties}
     >
-      <span className="text-xl text-muted-foreground pl-3">{title}</span>
+      <h1 className="min-w-0 truncate text-lg font-semibold tracking-tight">{title}</h1>
       <div
-        className="flex items-center h-full gap-1"
+        className="flex shrink-0 items-center gap-1"
         style={{ "--wails-draggable": "no-drag" } as React.CSSProperties}
       >
         {loggedIn && user ? (
-          <div className="relative" ref={menuRef}>
-            <div
-              onClick={() => setMenuOpen(!menuOpen)}
-              className="inline-flex bg-red items-center gap-1.5 px-2 py-2 text-xs rounded-md text-muted-foreground hover:bg-accent transition-colors"
-            >
-              <span className="max-w-20 truncate leading-[1.3]">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="sm" className="max-w-40 truncate">
                 {user.username || t("titleBar.userFallback")}
-              </span>
-              {/*<ChevronDown size={10} className={menuOpen ? "rotate-180" : ""} />*/}
-            </div>
-
-            {menuOpen && (
-              <div className="absolute right-0 top-full mt-1 w-48 bg-popover border border-border rounded-md shadow-lg z-50">
-                <div className="px-3 py-2 border-b border-border">
-                  <p className="text-sm font-medium text-foreground truncate">
-                    {user.username || t("titleBar.userFallback")}
-                  </p>
-                  {user.address && (
-                    <p className="text-xs text-muted-foreground truncate">{user.address}</p>
-                  )}
-                </div>
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  disabled={loading}
-                  className="w-full flex items-center gap-1.5 px-3 py-2 text-xs text-destructive hover:bg-destructive/10 transition-colors disabled:opacity-50"
-                >
-                  {loading ? <Loader2 size={12} className="animate-spin" /> : <LogOut size={12} />}
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56">
+              <DropdownMenuGroup>
+                <DropdownMenuLabel className="truncate">
+                  {user.username || t("titleBar.userFallback")}
+                </DropdownMenuLabel>
+                {user.address && (
+                  <DropdownMenuLabel className="truncate text-xs font-normal text-muted-foreground">
+                    {user.address}
+                  </DropdownMenuLabel>
+                )}
+              </DropdownMenuGroup>
+              <DropdownMenuSeparator />
+              <DropdownMenuGroup>
+                <DropdownMenuItem variant="destructive" disabled={loading} onClick={handleLogout}>
+                  <LogOutIcon />
                   {t("titleBar.logout")}
-                </button>
-              </div>
-            )}
-          </div>
+                </DropdownMenuItem>
+              </DropdownMenuGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
         ) : null}
 
         {!isMacOS && (
           <>
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="icon-sm"
               onClick={() => Window.Minimise()}
-              className="h-8 px-2.5 hover:bg-accent/60 transition-colors"
               aria-label="Minimize"
             >
-              <Minus size={14} />
-            </button>
-            <button
-              type="button"
+              <MinusIcon />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon-sm"
               onClick={() => Window.Hide()}
-              className="h-8 px-2.5 hover:bg-destructive/20 hover:text-destructive-foreground transition-colors"
               aria-label="Close to tray"
             >
-              <X size={14} />
-            </button>
+              <XIcon />
+            </Button>
           </>
         )}
       </div>
-    </div>
+    </header>
   );
 };
 

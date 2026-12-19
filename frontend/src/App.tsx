@@ -16,7 +16,7 @@ function App() {
           <SettingsProvider>
             <NavigationProvider>
               <ErrorLogProvider>
-                {/* 登录非必须：LoginGuard 不再拦截，未登录提示由页面内 LoginBanner 负责 */}
+                {/* 登录非必须：未登录提示由各页面内的 LoginBanner 负责 */}
                 <Layout>
                   <Toaster />
                   <PageRouter />

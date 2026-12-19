@@ -20,7 +20,8 @@
     "gatewayModels": "已注册 {{count}} 个",
     "computeSharing": "算力共享",
     "computeOn": "已开启",
-    "computeOff": "未开启"
+    "computeOff": "未开启",
+    "description": "模型、网关与算力共享的运行概览。"
   },
   "modelDetail": {
     "reconnecting": "重连中",
@@ -47,7 +48,8 @@
     "policy_roundrobin": "轮询",
     "policy_random": "随机",
     "policy_semantic": "智能路由",
-    "policy_weighted": "加权分配"
+    "policy_weighted": "加权分配",
+    "description": "配置该模型的后端与转发。"
   },
   "titleBar": {
     "dashboard": "仪表盘",
@@ -95,7 +97,8 @@
     "modelDetailTitle": "模型详情",
     "context": "上下文",
     "price": "价格",
-    "enterDetail": "进入详情配置"
+    "enterDetail": "进入详情配置",
+    "description": "通过网关共享模型，管理对外暴露的服务。"
   },
   "sidebar": {
     "dashboard": "仪表盘",
@@ -124,7 +127,9 @@
     "edit": "编辑",
     "remove": "删除",
     "removeConfirm": "确认删除？",
-    "removed": "已删除"
+    "removed": "已删除",
+    "removeTitle": "移除 API Key？",
+    "removeDescription": "该密钥将从本地存储中删除。"
   },
   "smartRouting": {
     "title": "智能路由",
@@ -196,7 +201,7 @@
     "intent_writing_1": "创意写作",
     "intent_writing_2": "改写润色",
     "intent_writing_3": "大纲 / 头脑风暴",
-    "examplesCount": "条示例",
+    "examplesCount": "{{count}} 条示例",
     "removeRouteShort": "删除",
     "remove": "移除",
     "semanticConfig": "智能路由设置",
@@ -245,7 +250,14 @@
     "fitTitle": "各模型符合度",
     "diff_easy": "简单",
     "diff_medium": "中等",
-    "diff_hard": "复杂"
+    "diff_hard": "复杂",
+    "removeRouteTitle": "删除路由？",
+    "removeRouteDescription": "该路由及其绑定的所有模型将被移除。",
+    "removeModelTitle": "从路由中移除模型？",
+    "removeModelDescription": "该模型将从此路由解绑。",
+    "routeNameHint": "使用简洁且有描述性的名称，例如 chat / code / assistant。",
+    "threshold": "阈值",
+    "description": "通过策略、优先级与智能匹配，在多个模型之间路由请求。"
   },
   "gateway": {
     "reconnecting": "正在重新连接网关..."
@@ -259,7 +271,8 @@
     "save": "保存",
     "saved": "已保存",
     "copy": "复制",
-    "close": "关闭"
+    "close": "关闭",
+    "back": "返回"
   },
   "errorLog": {
     "title": "错误日志",
@@ -273,6 +286,17 @@
       "response": "响应",
       "upstream": "上游",
       "gateway": "网关"
-    }
+    },
+    "clearConfirm": "清空错误日志？",
+    "clearDescription": "所有已记录的错误将被删除，此操作不可撤销。",
+    "clearFailed": "清空错误日志失败",
+    "cleared": "错误日志已清空",
+    "description": "代理记录的请求、网关与上游错误。"
+  },
+  "theme": {
+    "toggle": "主题",
+    "light": "浅色",
+    "dark": "深色",
+    "system": "跟随系统"
   }
 }

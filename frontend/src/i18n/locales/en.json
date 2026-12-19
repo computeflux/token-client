@@ -20,7 +20,8 @@
     "gatewayModels": "{{count}} registered",
     "computeSharing": "Compute Sharing",
     "computeOn": "On",
-    "computeOff": "Off"
+    "computeOff": "Off",
+    "description": "An overview of your models, gateway, and compute sharing."
   },
   "modelDetail": {
     "reconnecting": "Reconnecting",
@@ -47,7 +48,8 @@
     "policy_roundrobin": "Round Robin",
     "policy_random": "Random",
     "policy_semantic": "Intelligent Routing",
-    "policy_weighted": "Weighted"
+    "policy_weighted": "Weighted",
+    "description": "Configure the backend and forwarding for this model."
   },
   "titleBar": {
     "dashboard": "Dashboard",
@@ -95,7 +97,8 @@
     "modelDetailTitle": "Model Detail",
     "context": "Context",
     "price": "Price",
-    "enterDetail": "Open Configuration"
+    "enterDetail": "Open Configuration",
+    "description": "Share models through the gateway and manage what is exposed to the network."
   },
   "sidebar": {
     "dashboard": "Dashboard",
@@ -124,7 +127,9 @@
     "edit": "Edit",
     "remove": "Remove",
     "removeConfirm": "Confirm?",
-    "removed": "Removed"
+    "removed": "Removed",
+    "removeTitle": "Remove API key?",
+    "removeDescription": "This key will be deleted from local storage."
   },
   "smartRouting": {
     "title": "Smart Routing",
@@ -196,7 +201,7 @@
     "intent_writing_1": "Creative writing",
     "intent_writing_2": "Rewrite / polish",
     "intent_writing_3": "Outline / brainstorm",
-    "examplesCount": "examples",
+    "examplesCount": "{{count}} examples",
     "removeRouteShort": "Delete",
     "remove": "Remove",
     "semanticConfig": "Intelligent Routing Settings",
@@ -218,9 +223,9 @@
     "preset_categoryDesc": "Picks a model by task type: write code / review / translate / summarize… (each model handles one intent, in add order). Built-in examples are filled in automatically.",
     "baseURL": "Base URL",
     "model": "Model",
-    "examplesPlaceholder": "Write complete user request sentences, one per line, e.g.:\nreview this code for race conditions\n帮我审核代码，检查并发安全",
+    "examplesPlaceholder": "Write one complete user request per line, e.g.:\nreview this code for race conditions\ncheck this code for concurrency issues",
     "testLabel": "Try it",
-    "testPlaceholder": "输入一句测试…",
+    "testPlaceholder": "Type a test sentence…",
     "testBtn": "Test",
     "testNoMatch": "No route matched",
     "engineLabel": "Judging engine (embedding model)",
@@ -245,7 +250,14 @@
     "fitTitle": "Model fit scores",
     "diff_easy": "Easy",
     "diff_medium": "Medium",
-    "diff_hard": "Hard"
+    "diff_hard": "Hard",
+    "removeRouteTitle": "Delete route?",
+    "removeRouteDescription": "The route and all of its bound models will be removed.",
+    "removeModelTitle": "Remove model from route?",
+    "removeModelDescription": "The model will be unbound from this route.",
+    "routeNameHint": "Use a short, descriptive name, e.g. chat / code / assistant.",
+    "threshold": "threshold",
+    "description": "Route requests across models with policies, priorities, and smart matching."
   },
   "gateway": {
     "reconnecting": "Reconnecting to gateway..."
@@ -259,7 +271,8 @@
     "save": "Save",
     "saved": "Saved",
     "copy": "Copy",
-    "close": "Close"
+    "close": "Close",
+    "back": "Back"
   },
   "errorLog": {
     "title": "Error Log",
@@ -273,6 +286,17 @@
       "response": "Response",
       "upstream": "Upstream",
       "gateway": "Gateway"
-    }
+    },
+    "clearConfirm": "Clear error log?",
+    "clearDescription": "All recorded errors will be removed. This cannot be undone.",
+    "clearFailed": "Failed to clear the error log",
+    "cleared": "Error log cleared",
+    "description": "Request, gateway, and upstream errors recorded by the proxy."
+  },
+  "theme": {
+    "toggle": "Theme",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System"
   }
 }

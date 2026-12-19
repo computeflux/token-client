@@ -1,5 +1,5 @@
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { type Language, languages } from "@/i18n";
-import { cn } from "@/lib/utils";
 import { useTranslation } from "react-i18next";
 
 const shortLabels: Record<Language, string> = {
@@ -11,32 +11,29 @@ const shortLabels: Record<Language, string> = {
   de: "De",
 };
 
-export function LanguageSwitcher({ className }: { className?: string }) {
+export function LanguageSwitcher() {
   const { i18n } = useTranslation();
   const current = i18n.language as Language;
 
   return (
-    <div
-      className={cn(
-        "inline-flex items-center rounded-lg border border-sidebar-border bg-sidebar-accent/50 p-0.5",
-        className,
-      )}
+    <ToggleGroup
+      type="single"
+      variant="outline"
+      size="sm"
+      spacing={1}
+      value={current}
+      onValueChange={(value) => {
+        // 单选组不允许取消选中，忽略空值
+        if (value) void i18n.changeLanguage(value);
+      }}
+      className="w-full"
+      aria-label="Language"
     >
       {languages.map((lang) => (
-        <button
-          key={lang.key}
-          type="button"
-          onClick={() => i18n.changeLanguage(lang.key)}
-          className={cn(
-            "px-2 py-1 text-[10px] font-medium rounded-md transition-colors",
-            current === lang.key
-              ? "bg-sidebar-primary text-sidebar-primary-foreground"
-              : "text-sidebar-foreground/60 hover:text-sidebar-foreground",
-          )}
-        >
+        <ToggleGroupItem key={lang.key} value={lang.key} className="flex-1 px-1.5">
           {shortLabels[lang.key]}
-        </button>
+        </ToggleGroupItem>
       ))}
-    </div>
+    </ToggleGroup>
   );
 }

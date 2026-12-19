@@ -1,5 +1,7 @@
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
-import { Link2, X } from "lucide-react";
+import { Link2Icon, XIcon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -22,27 +24,25 @@ export default function LoginBanner() {
   };
 
   return (
-    <div className="mb-4 px-4 py-2.5 rounded-xl border border-border bg-secondary/40 flex items-center justify-between gap-3">
-      <p className="text-xs text-muted-foreground">{t("loginBanner.notLoggedIn")}</p>
-      <div className="flex items-center gap-1.5 shrink-0">
-        <button
-          type="button"
-          onClick={handleLogin}
-          disabled={loading}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-full bg-primary text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-50"
-        >
-          <Link2 size={12} />
-          {t("loginBanner.login")}
-        </button>
-        <button
-          type="button"
-          onClick={() => setDismissed(true)}
-          aria-label={t("common.close")}
-          className="p-1.5 rounded-full text-muted-foreground/50 hover:text-muted-foreground hover:bg-accent transition-colors"
-        >
-          <X size={12} />
-        </button>
-      </div>
-    </div>
+    <Alert className="items-center [&>svg]:translate-y-0">
+      <Link2Icon />
+      <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+        <span className="text-sm text-muted-foreground">{t("loginBanner.notLoggedIn")}</span>
+        <div className="flex shrink-0 items-center gap-1">
+          <Button size="sm" variant="outline" disabled={loading} onClick={handleLogin}>
+            <Link2Icon data-icon="inline-start" />
+            {t("loginBanner.login")}
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={t("common.close")}
+            onClick={() => setDismissed(true)}
+          >
+            <XIcon />
+          </Button>
+        </div>
+      </AlertDescription>
+    </Alert>
   );
 }

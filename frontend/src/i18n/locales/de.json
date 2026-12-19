@@ -20,7 +20,8 @@
     "computeSharing": "Compute-Sharing",
     "computeOn": "An",
     "computeOff": "Aus",
-    "modelListEmpty": "Noch keine Modelle. Melden Sie sich an oder konfigurieren Sie ein Modell."
+    "modelListEmpty": "Noch keine Modelle. Melden Sie sich an oder konfigurieren Sie ein Modell.",
+    "description": "Überblick über Modelle, Gateway und Compute-Sharing."
   },
   "modelDetail": {
     "reconnecting": "Wiederverbindung",
@@ -46,7 +47,9 @@
     "policy_roundrobin": "Round Robin",
     "policy_random": "Zufällig",
     "policy_semantic": "Intelligentes Routing",
-    "policy_weighted": "Gewichtet"
+    "policy_weighted": "Gewichtet",
+    "apiKeyPlaceholder": "Leer lassen, um den konfigurierten Providerschlüssel zu verwenden",
+    "description": "Konfiguriere Backend und Weiterleitung für dieses Modell."
   },
   "titleBar": {
     "dashboard": "Dashboard",
@@ -90,7 +93,12 @@
     "modelDetailTitle": "Modelldetails",
     "context": "Kontext",
     "price": "Preis",
-    "enterDetail": "Konfiguration öffnen"
+    "enterDetail": "Konfiguration öffnen",
+    "gatewayIdle": "Inaktiv — nicht verbunden",
+    "noShareHint": "Es werden keine Modelle geteilt, daher ist das Gateway nicht verbunden.",
+    "shareStatus": "Sharing-Status",
+    "sharedModels": "{{count}} Modell(e) werden geteilt",
+    "description": "Teile Modelle über das Gateway und verwalte, was im Netzwerk bereitgestellt wird."
   },
   "sidebar": {
     "dashboard": "Dashboard",
@@ -125,7 +133,71 @@
     "weightHint": "Gewicht je Modell (0–100) setzen; höher = mehr Requests, proportional verteilt",
     "weight": "Gewicht",
     "weightDecrease": "Gewicht verringern",
-    "weightIncrease": "Gewicht erhöhen"
+    "weightIncrease": "Gewicht erhöhen",
+    "removeRouteTitle": "Route löschen?",
+    "removeRouteDescription": "Die Route und alle zugeordneten Modelle werden entfernt.",
+    "removeModelTitle": "Modell aus der Route entfernen?",
+    "removeModelDescription": "Das Modell wird von dieser Route getrennt.",
+    "routeNameHint": "Verwenden Sie einen kurzen, aussagekräftigen Namen, z. B. chat / code / assistant.",
+    "threshold": "Schwellenwert",
+    "add": "Hinzufügen",
+    "addEmpty": "Keine Modelle zum Hinzufügen. Konfigurieren Sie zuerst auf der Seite „Modelle“ einen API-Schlüssel.",
+    "addHint": "Modelle von Providern, für die bereits ein API-Schlüssel konfiguriert ist.",
+    "addModel": "Modell hinzufügen",
+    "addRoute": "Route hinzufügen",
+    "addRouteTitle": "Route hinzufügen",
+    "addTitle": "Modell zum Routing hinzufügen",
+    "added": "Modell zum Routing hinzugefügt",
+    "backend_onnx": "Lokales ONNX-Mikromodell (all-MiniLM-L6-v2, offline)",
+    "backend_openai": "Benutzerdefinierter OpenAI-kompatibler Endpunkt",
+    "baseURL": "Basis-URL",
+    "engineLabel": "Bewertungs-Engine (Embedding-Modell)",
+    "engineOnnxDesc": "Eingebettetes ONNX (all-MiniLM-L6-v2): vollständig offline, Entscheidung in Millisekunden, kein externer Dienst (empfohlen).",
+    "engineOpenaiDesc": "OpenAI-kompatibler Embedding-Endpunkt (OpenAI / vLLM / LM Studio / Remote): erfordert Basis-URL, Modellname und API-Schlüssel (optional).",
+    "examplesCount": "{{count}} Beispiele",
+    "examplesPlaceholder": "Schreiben Sie vollständige Benutzeranfragen, eine pro Zeile, z. B.:\nreview this code for race conditions\nprüfe diesen Code auf Race Conditions",
+    "fitTitle": "Modell-Fit-Bewertungen",
+    "model": "Modell",
+    "modelProfiles": "Modellprofile (Schwierigkeit × Expertise)",
+    "profileCapLabel": "Expertise (Mehrfachauswahl): dem passenden Modell die passende Aufgabe geben",
+    "profileExamplesLabel": "Eigene Beispiele (optional)",
+    "profileExplain": "Intelligentes Routing arbeitet in zwei Schritten: ① Einstufung der Aufgabenschwierigkeit (leicht / mittel / schwer); ② Auswahl des Modells aus denen, die diese Schwierigkeit übernehmen, dessen Expertise am besten passt. Modelle ohne Expertise-Tags werden anhand eigener Beispiele zugeordnet; ist nichts konfiguriert, greift die Reihenfolge als Fallback.",
+    "profileHint": "Intelligentes Routing: Konfigurieren Sie pro Modell die zu übernehmende Schwierigkeit und Expertise — Anfragen werden automatisch zugewiesen",
+    "profileTierLabel": "Übernehmbare Schwierigkeit (Mehrfachauswahl; leer = alle)",
+    "remove": "Entfernen",
+    "removeRouteShort": "Löschen",
+    "routeCreated": "Route erstellt",
+    "routeName": "Route-Name",
+    "routeNameRequired": "Route-Name ist erforderlich",
+    "routeNoModels": "Keine Modelle zugeordnet. Klicken Sie unten auf „Modell hinzufügen“.",
+    "routeRemoved": "Route gelöscht",
+    "selectProviderHint": "Wählen Sie links einen Provider",
+    "semanticConfig": "Einstellungen für intelligentes Routing",
+    "testBtn": "Testen",
+    "testLabel": "Ausprobieren",
+    "testNoMatch": "Keine passende Route gefunden",
+    "testPlaceholder": "Testssatz eingeben…",
+    "tierAll": "Alle Schwierigkeitsgrade",
+    "tier_easy": "einfach",
+    "tier_medium": "mittel",
+    "tier_hard": "komplex",
+    "cap_code": "Programmierung",
+    "cap_tech-design": "Technikdesign",
+    "cap_test": "Testen",
+    "cap_writing": "Texterstellung",
+    "cap_image": "Bildgenerierung",
+    "cap_video": "Videogenerierung",
+    "cap_web-search": "Websuche",
+    "diff_easy": "leicht",
+    "diff_medium": "mittel",
+    "diff_hard": "schwer",
+    "modelCount": "Modelle",
+    "description": "Leite Anfragen mit Richtlinien, Prioritäten und intelligenter Zuordnung an Modelle weiter.",
+    "kind_profile": "Intelligentes Routing",
+    "kind_priority": "Priorität",
+    "kind_weighted": "Gewichtet",
+    "kind_roundrobin": "Round-Robin",
+    "kind_random": "Zufällig"
   },
   "gateway": {
     "reconnecting": "Verbindung zum Gateway wird wiederhergestellt..."
@@ -133,7 +205,9 @@
   "common": {
     "cancel": "Abbrechen",
     "save": "Speichern",
-    "close": "Schließen"
+    "close": "Schließen",
+    "saved": "Gespeichert",
+    "back": "Zurück"
   },
   "errorLog": {
     "title": "Fehlerprotokoll",
@@ -147,6 +221,42 @@
       "response": "Antwort",
       "upstream": "Upstream",
       "gateway": "Gateway"
-    }
+    },
+    "clearConfirm": "Fehlerprotokoll leeren?",
+    "clearDescription": "Alle erfassten Fehler werden entfernt. Dieser Schritt kann nicht rückgängig gemacht werden.",
+    "clearFailed": "Fehlerprotokoll konnte nicht geleert werden",
+    "cleared": "Fehlerprotokoll geleert",
+    "description": "Vom Proxy aufgezeichnete Fehler bei Anfragen, Gateway und Upstream."
+  },
+  "providers": {
+    "removeTitle": "API-Schlüssel entfernen?",
+    "removeDescription": "Dieser Schlüssel wird aus dem lokalen Speicher gelöscht.",
+    "addButton": "API-Schlüssel hinzufügen",
+    "addTitle": "API-Schlüssel hinzufügen",
+    "chooseType": "Providertyp auswählen",
+    "description": "Fügen Sie Provider hinzu und konfigurieren Sie API-Schlüssel. Mehrere Schlüssel für denselben Provider können im Intelligenten Routing gemeinsam verwendet werden.",
+    "edit": "Bearbeiten",
+    "editTitle": "API-Schlüssel bearbeiten",
+    "empty": "Noch keine Provider konfiguriert.",
+    "keyConfigured": "Konfiguriert",
+    "keyRequired": "API-Schlüssel ist erforderlich",
+    "label": "Bezeichnung / Notiz",
+    "labelPlaceholder": "Optional, z. B. Primär, Team-Plan A, Abrechnung nach Nutzung",
+    "remove": "Entfernen",
+    "removed": "Entfernt",
+    "saved": "Gespeichert",
+    "selectProvider": "Provider",
+    "selectProviderHint": "Bitte wählen Sie einen Providertyp",
+    "title": "API-Schlüssel der Provider"
+  },
+  "system": {
+    "preventSleep": "Ruhezustand verhindern",
+    "sleepWarning": "Der Ruhezustand unterbricht Proxy-Dienste"
+  },
+  "theme": {
+    "toggle": "Design",
+    "light": "Hell",
+    "dark": "Dunkel",
+    "system": "System"
   }
 }

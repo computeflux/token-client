@@ -20,7 +20,8 @@
     "computeSharing": "コンピューティング共有",
     "computeOn": "オン",
     "computeOff": "オフ",
-    "modelListEmpty": "モデルがありません。ログインするか、モデルを設定してください。"
+    "modelListEmpty": "モデルがありません。ログインするか、モデルを設定してください。",
+    "description": "モデル、ゲートウェイ、コンピュート共有の概要。"
   },
   "modelDetail": {
     "reconnecting": "再接続中",
@@ -46,7 +47,9 @@
     "policy_roundrobin": "ラウンドロビン",
     "policy_random": "ランダム",
     "policy_semantic": "スマートルーティング",
-    "policy_weighted": "重み付け"
+    "policy_weighted": "重み付け",
+    "apiKeyPlaceholder": "空欄の場合は設定済みのプロバイダーキーを使用します",
+    "description": "このモデルのバックエンドと転送を設定します。"
   },
   "titleBar": {
     "dashboard": "ダッシュボード",
@@ -90,7 +93,12 @@
     "modelDetailTitle": "モデル詳細",
     "context": "コンテキスト",
     "price": "価格",
-    "enterDetail": "詳細設定へ"
+    "enterDetail": "詳細設定へ",
+    "gatewayIdle": "アイドル — 未接続",
+    "noShareHint": "共有中のモデルがないため、ゲートウェイは接続されていません。",
+    "shareStatus": "共有状況",
+    "sharedModels": "{{count}} 個のモデルを共有中",
+    "description": "ゲートウェイ経由でモデルを共有し、公開するモデルを管理します。"
   },
   "sidebar": {
     "dashboard": "ダッシュボード",
@@ -125,7 +133,71 @@
     "weightHint": "各モデルの重み(0〜100)を設定。大きいほど多く処理され、比例配分される",
     "weight": "重み",
     "weightDecrease": "重みを減らす",
-    "weightIncrease": "重みを増やす"
+    "weightIncrease": "重みを増やす",
+    "removeRouteTitle": "ルートを削除しますか？",
+    "removeRouteDescription": "このルートとバインドされているすべてのモデルが削除されます。",
+    "removeModelTitle": "ルートからモデルを削除しますか？",
+    "removeModelDescription": "このモデルはルートからバインド解除されます。",
+    "routeNameHint": "chat / code / assistant のように、簡潔で分かりやすい名前を使用してください。",
+    "threshold": "しきい値",
+    "add": "追加",
+    "addEmpty": "追加できるモデルがありません。先に「モデル設定」ページでプロバイダーの API キーを設定してください。",
+    "addHint": "API キーが設定済みのプロバイダーのモデルです。",
+    "addModel": "モデルを追加",
+    "addRoute": "ルートを追加",
+    "addRouteTitle": "ルートを追加",
+    "addTitle": "ルーティングにモデルを追加",
+    "added": "モデルをルーティングに追加しました",
+    "backend_onnx": "ローカル ONNX マイクロモデル（all-MiniLM-L6-v2、オフライン）",
+    "backend_openai": "カスタム OpenAI 互換エンドポイント",
+    "baseURL": "ベース URL",
+    "engineLabel": "判定エンジン（埋め込みモデル）",
+    "engineOnnxDesc": "内蔵 ONNX（all-MiniLM-L6-v2）：完全オフライン、ミリ秒判定、外部サービス不要（推奨）。",
+    "engineOpenaiDesc": "OpenAI 互換の埋め込みエンドポイント（OpenAI / vLLM / LM Studio / リモート）：ベース URL、モデル名、API キー（任意）が必要です。",
+    "examplesCount": "{{count}} 件の例文",
+    "examplesPlaceholder": "完全なユーザーリクエストを1行に1つずつ記述してください。例：\nreview this code for race conditions\nこのコードの競合状態を確認して",
+    "fitTitle": "モデル適合スコア",
+    "model": "モデル",
+    "modelProfiles": "モデルプロファイル（難易度 × 専門性）",
+    "profileCapLabel": "専門性（複数選択）：適切なモデルに適切な作業を任せる",
+    "profileExamplesLabel": "カスタムの例文（任意）",
+    "profileExplain": "スマートルーティングは2段階で動作します：① タスクの難易度（易 / 中 / 難）を分類し、② その難易度を受け付けるモデルのうち専門性が最も一致するものを選択します。専門タグがないモデルはカスタムの例文で判定され、何も設定されていない場合は追加順にフォールバックします。",
+    "profileHint": "スマートルーティング：モデルごとに受け付ける難易度と専門性を設定すると、リクエストが自動で割り当てられます",
+    "profileTierLabel": "受け付ける難易度（複数選択；空欄 = すべて受け付け）",
+    "remove": "削除",
+    "removeRouteShort": "削除",
+    "routeCreated": "ルートを作成しました",
+    "routeName": "ルート名",
+    "routeNameRequired": "ルート名は必須です",
+    "routeNoModels": "バインドされたモデルがありません。下の「モデルを追加」をクリックしてください。",
+    "routeRemoved": "ルートを削除しました",
+    "selectProviderHint": "左でプロバイダーを選択してください",
+    "semanticConfig": "スマートルーティング設定",
+    "testBtn": "テスト",
+    "testLabel": "ためす",
+    "testNoMatch": "マッチするルートがありません",
+    "testPlaceholder": "テスト文を入力…",
+    "tierAll": "すべての難易度",
+    "tier_easy": "シンプル",
+    "tier_medium": "普通",
+    "tier_hard": "複雑",
+    "cap_code": "プログラミング",
+    "cap_tech-design": "技術設計",
+    "cap_test": "テスト",
+    "cap_writing": "文章作成",
+    "cap_image": "画像生成",
+    "cap_video": "動画生成",
+    "cap_web-search": "Web 検索",
+    "diff_easy": "易",
+    "diff_medium": "中",
+    "diff_hard": "難",
+    "modelCount": "個",
+    "description": "ポリシー、優先度、スマートマッチングでモデル間のリクエストを振り分けます。",
+    "kind_profile": "スマートルーティング",
+    "kind_priority": "優先度",
+    "kind_weighted": "重み付け",
+    "kind_roundrobin": "ラウンドロビン",
+    "kind_random": "ランダム"
   },
   "gateway": {
     "reconnecting": "ゲートウェイに再接続中..."
@@ -133,7 +205,9 @@
   "common": {
     "cancel": "キャンセル",
     "save": "保存",
-    "close": "閉じる"
+    "close": "閉じる",
+    "saved": "保存しました",
+    "back": "戻る"
   },
   "errorLog": {
     "title": "エラーログ",
@@ -147,6 +221,42 @@
       "response": "レスポンス",
       "upstream": "上流",
       "gateway": "ゲートウェイ"
-    }
+    },
+    "clearConfirm": "エラーログを消去しますか？",
+    "clearDescription": "記録されたすべてのエラーが削除されます。この操作は取り消せません。",
+    "clearFailed": "エラーログを消去できませんでした",
+    "cleared": "エラーログを消去しました",
+    "description": "プロキシが記録したリクエスト、ゲートウェイ、上流エラー。"
+  },
+  "providers": {
+    "removeTitle": "API キーを削除しますか？",
+    "removeDescription": "このキーはローカルストレージから削除されます。",
+    "addButton": "API キーを追加",
+    "addTitle": "API キーを追加",
+    "chooseType": "プロバイダータイプを選択",
+    "description": "プロバイダーを追加して API キーを設定します。同じプロバイダーの複数のキーを追加し、スマートルーティングで併せて使用できます。",
+    "edit": "編集",
+    "editTitle": "API キーを編集",
+    "empty": "プロバイダーがまだ設定されていません。",
+    "keyConfigured": "設定済み",
+    "keyRequired": "API キーは必須です",
+    "label": "ラベル / メモ",
+    "labelPlaceholder": "任意。例：メイン、チームプラン A、従量課金",
+    "remove": "削除",
+    "removed": "削除しました",
+    "saved": "保存しました",
+    "selectProvider": "プロバイダー",
+    "selectProviderHint": "プロバイダータイプを選択してください",
+    "title": "プロバイダー API キー"
+  },
+  "system": {
+    "preventSleep": "システムのスリープを防止",
+    "sleepWarning": "スリープ中はプロキシサービスが中断されます"
+  },
+  "theme": {
+    "toggle": "テーマ",
+    "light": "ライト",
+    "dark": "ダーク",
+    "system": "システム"
   }
 }

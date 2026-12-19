@@ -1,27 +1,89 @@
-import Modal from "@/components/Modal";
-import { StatCard } from "@/components/dashboard";
+import { Page, PageHeader } from "@/components/Page";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogMedia,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import {
+  Field,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+} from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemGroup,
+  ItemMedia,
+  ItemTitle,
+} from "@/components/ui/item";
+import { Progress } from "@/components/ui/progress";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner";
+import { Textarea } from "@/components/ui/textarea";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
 import {
-  Check,
-  ChevronDown,
-  ChevronUp,
-  FlaskConical,
-  Loader2,
-  Minus,
-  Plus,
-  RefreshCw,
-  Route,
-  Save,
-  Server,
-  Trash2,
+  ChevronDownIcon,
+  ChevronUpIcon,
+  CircleAlertIcon,
+  CircleCheckIcon,
+  FlaskConicalIcon,
+  MinusIcon,
+  PackageOpenIcon,
+  PlusIcon,
+  RefreshCwIcon,
+  RouteIcon,
+  SaveIcon,
+  ServerIcon,
+  Trash2Icon,
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -104,10 +166,10 @@ function stripModelPrefix(name: string): string {
 
 // ── 难度档位与专长标签（与后端 semanticrouter 保持一致）──
 const TIERS = ["easy", "medium", "hard"] as const;
-const TIER_TONE: Record<string, string> = {
-  easy: "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
-  medium: "border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400",
-  hard: "border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-400",
+const TIER_VARIANT: Record<string, "success" | "warning" | "destructive"> = {
+  easy: "success",
+  medium: "warning",
+  hard: "destructive",
 };
 
 const CAPABILITIES = [
@@ -132,6 +194,9 @@ interface Result {
   error?: string;
 }
 
+// 绑定模型的唯一键（路由名 + 模型名），用于草稿 / 忙碌状态的索引
+const targetKeyOf = (routeName: string, modelName: string) => `${routeName}\u0000${modelName}`;
+
 export default function SmartRouting() {
   const { t } = useTranslation();
   const [routes, setRoutes] = useState<RouteInfo[]>([]);
@@ -152,9 +217,15 @@ export default function SmartRouting() {
   const [addableLoading, setAddableLoading] = useState(false);
   const [selectedProvider, setSelectedProvider] = useState<number | null>(null);
   const [adding, setAdding] = useState<string | null>(null);
-  const [removing, setRemoving] = useState<string | null>(null);
-  const [confirmDeleteRoute, setConfirmDeleteRoute] = useState<string | null>(null);
-  const [confirmRemoveTarget, setConfirmRemoveTarget] = useState<string | null>(null);
+
+  // 删除确认（AlertDialog）
+  const [removeRouteTarget, setRemoveRouteTarget] = useState<string | null>(null);
+  const [deletingRoute, setDeletingRoute] = useState(false);
+  const [removeTargetModel, setRemoveTargetModel] = useState<{
+    routeName: string;
+    modelName: string;
+  } | null>(null);
+  const [removingModel, setRemovingModel] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -214,26 +285,22 @@ export default function SmartRouting() {
     }
   };
 
-  const deleteRoute = async (routeName: string) => {
-    if (confirmDeleteRoute !== routeName) {
-      setConfirmDeleteRoute(routeName);
-      setTimeout(() => {
-        setConfirmDeleteRoute((cur) => (cur === routeName ? null : cur));
-      }, 3000);
-      return;
-    }
+  const confirmRemoveRoute = async () => {
+    if (!removeRouteTarget) return;
+    setDeletingRoute(true);
     try {
-      const result = (await RemoveRoute(routeName)) as unknown as Result;
+      const result = (await RemoveRoute(removeRouteTarget)) as unknown as Result;
       if (!result?.ok) {
         toast.error(String(result?.error || "delete failed"));
       } else {
         toast.success(t("smartRouting.routeRemoved"));
-        load();
+        await load();
       }
     } catch (err) {
       toast.error(String(err));
     } finally {
-      setConfirmDeleteRoute(null);
+      setDeletingRoute(false);
+      setRemoveRouteTarget(null);
     }
   };
 
@@ -269,28 +336,22 @@ export default function SmartRouting() {
     }
   };
 
-  const removeModelFromRoute = async (routeName: string, modelName: string) => {
-    const targetKey = `${routeName}\u0000${modelName}`;
-    if (confirmRemoveTarget !== targetKey) {
-      setConfirmRemoveTarget(targetKey);
-      setTimeout(() => {
-        setConfirmRemoveTarget((cur) => (cur === targetKey ? null : cur));
-      }, 3000);
-      return;
-    }
-    setRemoving(modelName);
+  const confirmRemoveModel = async () => {
+    if (!removeTargetModel) return;
+    const { routeName, modelName } = removeTargetModel;
+    setRemovingModel(true);
     try {
       const result = (await RemoveRouteModel(routeName, modelName)) as unknown as Result;
       if (!result?.ok) {
         toast.error(String(result?.error || "remove failed"));
       } else {
-        load();
+        await load();
       }
     } catch (err) {
       toast.error(String(err));
     } finally {
-      setRemoving(null);
-      setConfirmRemoveTarget(null);
+      setRemovingModel(false);
+      setRemoveTargetModel(null);
     }
   };
 
@@ -468,20 +529,25 @@ export default function SmartRouting() {
     setSemanticDraft((prev) => ({ ...prev, [routeName]: { ...prev[routeName], ...patch } }));
   };
 
-  // 切换某模型的承接难度/专长（多选 toggle）
-  const toggleProfile = (
+  // 设置某模型的承接难度 / 专长（ToggleGroup 多选，整体替换）
+  const setProfileField = (
     routeName: string,
     model: string,
     field: "complexity" | "capabilities",
-    value: string,
+    values: string[],
   ) => {
-    const key = `${routeName}\u0000${model}`;
-    setProfileDraft((prev) => {
-      const cur = prev[key] ?? { complexity: [], capabilities: [] };
-      const list = cur[field];
-      const next = list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
-      return { ...prev, [key]: { ...cur, [field]: next } };
-    });
+    const key = targetKeyOf(routeName, model);
+    setProfileDraft((prev) => ({
+      ...prev,
+      [key]: { ...(prev[key] ?? { complexity: [], capabilities: [] }), [field]: values },
+    }));
+  };
+
+  const closeSemanticDialog = () => {
+    setSemanticModalRoute(null);
+    // 退出智能路由设置时刷新当前页：让模型画像（难度/专长）与示例数等
+    // 已保存到后端的配置立即反映到路由卡片上
+    load();
   };
 
   const saveSemantic = async (routeName: string) => {
@@ -624,799 +690,806 @@ export default function SmartRouting() {
     count: items.length,
   }));
 
-  return (
-    <div className="px-4 py-2 pb-10 mx-auto">
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-lg font-medium text-foreground flex items-center gap-2">
-          <Route size={16} className="text-muted-foreground" />
-          {t("smartRouting.title")}
-        </h2>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setShowAddRoute(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-full bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
-          >
-            <Plus size={12} />
-            {t("smartRouting.addRoute")}
-          </button>
-          <button
-            type="button"
-            onClick={load}
-            disabled={loading}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-full border border-border hover:bg-accent transition-colors disabled:opacity-50"
-          >
-            <RefreshCw size={12} className={loading ? "animate-spin" : ""} />
-            {t("dashboard.refresh")}
-          </button>
-        </div>
-      </div>
+  // 智能路由设置弹窗：当前正在配置的路由
+  const semDraft = semanticModalRoute ? semanticDraft[semanticModalRoute] : undefined;
+  const semBackend = semDraft?.backend || "onnx";
+  const semanticTargets = routes.find((r) => r.routeName === semanticModalRoute)?.targets ?? [];
 
-      {/* Relay 状态卡 */}
-      <StatCard padding="sm" className="mb-4">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="rounded-xl bg-secondary flex items-center justify-center">
-              <Server size={30} className="text-muted-foreground" />
-            </div>
-            <div className="min-w-0">
-              <div className="text-sm leading-none font-medium text-foreground">
-                {t("smartRouting.relayEntry")}
-              </div>
-              <div className="flex items-center gap-3 mt-0.5 text-xs text-muted-foreground">
-                <span className="font-mono">127.0.0.1:{relay?.port ?? 18080}</span>
-                <span>
-                  {t("smartRouting.requests")}: {relay?.requestCount ?? 0}
-                </span>
-              </div>
-            </div>
-          </div>
-          <div className="flex items-center gap-3 shrink-0">
-            <span
-              className={cn(
-                "inline-flex items-center gap-1.5 text-xs font-medium",
-                relay?.running ? "text-emerald-400" : "text-muted-foreground",
-              )}
-            >
-              <span
-                className={cn(
-                  "w-1.5 h-1.5 rounded-full",
-                  relay?.running ? "bg-emerald-400" : "bg-foreground/25",
-                )}
-              />
-              {relay?.running ? t("smartRouting.relayRunning") : t("smartRouting.relayStopped")}
-            </span>
-            <button
-              type="button"
-              onClick={toggleRelay}
-              disabled={toggling}
-              className={cn(
-                "px-3 py-1.5 text-xs rounded-full border transition-colors disabled:opacity-50",
-                relay?.running
-                  ? "border-destructive/40 text-destructive hover:bg-destructive/10"
-                  : "border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/10",
-              )}
-            >
-              {toggling ? (
-                <Loader2 size={12} className="animate-spin" />
-              ) : relay?.running ? (
-                t("smartRouting.stop")
-              ) : (
-                t("smartRouting.start")
-              )}
-            </button>
-          </div>
-        </div>
-      </StatCard>
+  return (
+    <Page>
+      <PageHeader title={t("smartRouting.title")} description={t("smartRouting.description")}>
+        <Button variant="outline" size="sm" onClick={load} disabled={loading}>
+          {loading ? (
+            <Spinner data-icon="inline-start" />
+          ) : (
+            <RefreshCwIcon data-icon="inline-start" />
+          )}
+          {t("dashboard.refresh")}
+        </Button>
+        <Button size="sm" onClick={() => setShowAddRoute(true)}>
+          <PlusIcon data-icon="inline-start" />
+          {t("smartRouting.addRoute")}
+        </Button>
+      </PageHeader>
+
+      {/* Relay 状态 */}
+      <Item variant="outline">
+        <ItemMedia variant="icon">
+          <ServerIcon />
+        </ItemMedia>
+        <ItemContent>
+          <ItemTitle>{t("smartRouting.relayEntry")}</ItemTitle>
+          <ItemDescription className="font-mono text-xs">
+            127.0.0.1:{relay?.port ?? 18080} · {t("smartRouting.requests")}{" "}
+            {relay?.requestCount ?? 0}
+          </ItemDescription>
+        </ItemContent>
+        <ItemActions>
+          <Badge
+            variant={relay?.running ? "success" : "secondary"}
+            className="h-9 w-32 justify-center rounded-2xl px-3 text-sm font-medium"
+          >
+            {relay?.running ? t("smartRouting.relayRunning") : t("smartRouting.relayStopped")}
+          </Badge>
+          <Button
+            variant={relay?.running ? "destructive" : "outline"}
+            size="sm"
+            className="w-32 justify-center"
+            onClick={toggleRelay}
+            disabled={toggling}
+          >
+            {toggling ? <Spinner data-icon="inline-start" /> : null}
+            {relay?.running ? t("smartRouting.stop") : t("smartRouting.start")}
+          </Button>
+        </ItemActions>
+      </Item>
 
       {/* 路由列表 */}
       {loading ? (
-        <div className="flex justify-center py-20">
-          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground/50" />
+        <div className="flex flex-col gap-4">
+          <Skeleton className="h-44" />
+          <Skeleton className="h-44" />
         </div>
       ) : routes.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-border px-3 py-12 text-center">
-          <p className="text-sm text-muted-foreground mb-4">{t("smartRouting.noModels")}</p>
-          <button
-            type="button"
-            onClick={() => setShowAddRoute(true)}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors"
-          >
-            <Plus size={15} />
-            {t("smartRouting.addRoute")}
-          </button>
-        </div>
+        <Empty className="border border-dashed bg-muted/30">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <RouteIcon />
+            </EmptyMedia>
+            <EmptyTitle>{t("smartRouting.noModels")}</EmptyTitle>
+          </EmptyHeader>
+          <EmptyContent>
+            <Button onClick={() => setShowAddRoute(true)}>
+              <PlusIcon data-icon="inline-start" />
+              {t("smartRouting.addRoute")}
+            </Button>
+          </EmptyContent>
+        </Empty>
       ) : (
-        <div className="space-y-4">
+        <div className="flex flex-col gap-4">
           {routes.map((r) => {
             const kind = resolveRouteKind(r);
             const isSmart = kind === "profile";
             return (
-            <StatCard key={r.routeName} padding="md">
-              {/* 路由头：入口名 + 类型徽标 + 智能路由设置 / 删除 */}
-              <div className="flex items-center justify-between gap-2 mb-3">
-                <div className="flex items-center gap-2 min-w-0">
-                  <h3 className="text-sm font-semibold text-foreground truncate">{r.routeName}</h3>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  {isSmart && (
-                    <button
-                      type="button"
-                      onClick={() => openSemanticModal(r.routeName)}
-                      className="inline-flex items-center gap-1 px-2 py-1 text-[10px] rounded-lg border border-border text-muted-foreground hover:text-foreground hover:border-foreground/30 transition-colors"
-                    >
-                      {t("smartRouting.semanticConfig")}
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => deleteRoute(r.routeName)}
-                    className={cn(
-                      "inline-flex items-center gap-1 px-2 py-1 text-[10px] rounded-lg border transition-colors",
-                      confirmDeleteRoute === r.routeName
-                        ? "border-destructive/50 text-destructive hover:bg-destructive/10"
-                        : "border-border text-muted-foreground hover:text-destructive hover:border-destructive/40",
+              <Card key={r.routeName}>
+                <CardHeader>
+                  <CardTitle className="flex min-w-0 items-center gap-2">
+                    <span className="truncate">{r.routeName}</span>
+                    <Badge variant="secondary">{t(`smartRouting.kind_${kind}`)}</Badge>
+                  </CardTitle>
+                  <CardDescription>
+                    {r.policy === "weighted"
+                      ? t("smartRouting.weightHint")
+                      : kind === "profile"
+                        ? t("smartRouting.profileHint")
+                        : t("smartRouting.priorityHint")}
+                  </CardDescription>
+                  <CardAction className="flex items-center gap-2">
+                    {isSmart && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => openSemanticModal(r.routeName)}
+                      >
+                        {t("smartRouting.semanticConfig")}
+                      </Button>
                     )}
-                  >
-                    <Trash2 size={11} />
-                    {confirmDeleteRoute === r.routeName
-                      ? t("smartRouting.removeRouteConfirm")
-                      : t("smartRouting.removeRouteShort")}
-                  </button>
-                </div>
-              </div>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setRemoveRouteTarget(r.routeName)}
+                    >
+                      <Trash2Icon data-icon="inline-start" />
+                      {t("smartRouting.removeRouteShort")}
+                    </Button>
+                  </CardAction>
+                </CardHeader>
 
-              {/* 策略/形态：普通调度策略与智能路由都保留策略下拉（优先级/轮询/随机/权重）；智能路由附加形态提示 */}
-              <div className="mb-4">
-                <label
-                  htmlFor={`route-policy-${r.routeName}`}
-                  className="text-[11px] font-medium text-muted-foreground mb-1 block uppercase tracking-wider"
-                >
-                  {t("modelDetail.routingPolicy")}
-                </label>
-                <Select value={r.policy || "priority"} onValueChange={(v) => setPolicy(r.routeName, v)}>
-                  <SelectTrigger
-                    id={`route-policy-${r.routeName}`}
-                    className="h-9 w-full sm:w-52 bg-secondary/50 border-border"
-                  >
-                    <SelectValue placeholder={t("modelDetail.routingPolicy")} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {policies.map((p) => (
-                      <SelectItem key={p} value={p}>
-                        {t(`modelDetail.policy_${p}`)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              {/* 绑定的目标模型：不同形态的差异化展示 */}
-              <div className="space-y-1.5">
-                {r.targets.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-border px-4 py-5 text-center text-xs text-muted-foreground">
-                    {t("smartRouting.routeNoModels")}
+                <CardContent className="flex flex-col gap-4">
+                  {/* 调度策略 */}
+                  <div className="flex flex-wrap items-end justify-between gap-3">
+                    <Field className="max-w-56">
+                      <FieldLabel htmlFor={`route-policy-${r.routeName}`}>
+                        {t("modelDetail.routingPolicy")}
+                      </FieldLabel>
+                      <Select
+                        value={r.policy || "priority"}
+                        onValueChange={(v) => setPolicy(r.routeName, v)}
+                      >
+                        <SelectTrigger id={`route-policy-${r.routeName}`} className="w-full">
+                          <SelectValue placeholder={t("modelDetail.routingPolicy")} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectGroup>
+                            {policies.map((p) => (
+                              <SelectItem key={p} value={p}>
+                                {t(`modelDetail.policy_${p}`)}
+                              </SelectItem>
+                            ))}
+                          </SelectGroup>
+                        </SelectContent>
+                      </Select>
+                    </Field>
+                    <Badge variant="outline" className="font-mono font-normal tabular-nums">
+                      {r.targets.length} {t("smartRouting.modelCount")}
+                    </Badge>
                   </div>
-                ) : (
-                  <>
-                    <p className="text-[10px] text-muted-foreground">
-                      {r.policy === "weighted"
-                        ? t("smartRouting.weightHint")
-                        : r.policy === "semantic"
-                          ? t("smartRouting.profileHint")
-                          : t("smartRouting.priorityHint")}
-                    </p>
-                    {r.targets.map((modelName, i) => {
-                      const meta = r.targetMeta?.[modelName];
-                      const busy = busyTarget === `${r.routeName}\u0000${modelName}`;
-                      const isFirst = i === 0;
-                      const isLast = i === r.targets.length - 1;
-                      const exampleCount = r.targetExamples?.[modelName]?.length ?? 0;
-                      return (
-                        <div
-                          key={modelName}
-                          className="rounded-lg border border-border bg-secondary/20 px-2 py-1.5"
-                        >
-                          <div className="flex items-center gap-1.5">
+
+                  {/* 绑定的目标模型 */}
+                  {r.targets.length === 0 ? (
+                    <Empty className="border border-dashed bg-muted/30 py-8">
+                      <EmptyHeader>
+                        <EmptyDescription>{t("smartRouting.routeNoModels")}</EmptyDescription>
+                      </EmptyHeader>
+                    </Empty>
+                  ) : (
+                    <ItemGroup className="gap-2">
+                      {r.targets.map((modelName, i) => {
+                        const meta = r.targetMeta?.[modelName];
+                        const busy = busyTarget === targetKeyOf(r.routeName, modelName);
+                        const isFirst = i === 0;
+                        const isLast = i === r.targets.length - 1;
+                        const exampleCount = r.targetExamples?.[modelName]?.length ?? 0;
+                        const weight = meta?.weight ?? 1;
+                        return (
+                          <Item key={modelName} variant="outline" size="sm">
                             {/* ↑↓ 排序 = 优先级 */}
-                            <div className="flex flex-col shrink-0 -my-1">
-                              <button
-                                type="button"
+                            <div className="flex shrink-0 items-center gap-0.5">
+                              <Button
+                                variant="ghost"
+                                size="icon"
                                 onClick={() => moveTarget(r.routeName, modelName, -1)}
                                 disabled={busy || isFirst}
                                 aria-label={t("smartRouting.priorityUp")}
-                                className="text-muted-foreground/60 hover:text-foreground disabled:opacity-20 p-0.5 rounded transition-colors"
                               >
-                                <ChevronUp size={12} />
-                              </button>
-                              <button
-                                type="button"
+                                <ChevronUpIcon />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
                                 onClick={() => moveTarget(r.routeName, modelName, 1)}
                                 disabled={busy || isLast}
                                 aria-label={t("smartRouting.priorityDown")}
-                                className="text-muted-foreground/60 hover:text-foreground disabled:opacity-20 p-0.5 rounded transition-colors"
                               >
-                                <ChevronDown size={12} />
-                              </button>
+                                <ChevronDownIcon />
+                              </Button>
                             </div>
-                            <span className="w-4 shrink-0 text-right text-[10px] text-muted-foreground/60 tabular-nums">
-                              {busy ? <Loader2 size={10} className="animate-spin inline" /> : i + 1}
-                            </span>
-                            <span className="min-w-0 flex-1 text-xs font-medium text-foreground truncate">
-                              {modelName}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => removeModelFromRoute(r.routeName, modelName)}
-                              disabled={removing === modelName || busy}
-                              aria-label={t("smartRouting.remove")}
-                              className={cn(
-                                "shrink-0 px-1.5 py-0.5 rounded-md text-[10px] border transition-colors disabled:opacity-40 flex items-center gap-1",
-                                confirmRemoveTarget === `${r.routeName}\u0000${modelName}`
-                                  ? "border-destructive/50 text-destructive bg-destructive/10"
-                                  : "border-transparent text-muted-foreground/60 hover:text-destructive hover:bg-destructive/10 hover:border-destructive/20",
-                              )}
-                            >
-                              <Trash2 size={11} />
-                              {confirmRemoveTarget === `${r.routeName}\u0000${modelName}` && (
-                                <span>{t("smartRouting.removeConfirm")}</span>
-                              )}
-                            </button>
-                          </div>
 
-                          {/* 智能路由：画像摘要（承接难度 + 专长） */}
-                          {kind === "profile" && (
-                            <div className="mt-1.5 flex flex-wrap items-center gap-1">
-                              {(meta?.complexity ?? []).length === 0 ? (
-                                <span className="px-1.5 py-0.5 rounded-md border border-border bg-secondary/40 text-[10px] text-muted-foreground">
-                                  {t("smartRouting.tierAll")}
-                                </span>
-                              ) : (
-                                meta?.complexity?.map((tier) => (
-                                  <span
-                                    key={tier}
-                                    className={cn(
-                                      "px-1.5 py-0.5 rounded-md border text-[10px] font-medium",
-                                      TIER_TONE[tier] ??
-                                        "border-border bg-secondary/40 text-muted-foreground",
-                                    )}
-                                  >
-                                    {t(`smartRouting.tier_${tier}`)}
-                                  </span>
-                                ))
-                              )}
-                              {(meta?.capabilities ?? []).map((cap) => (
-                                <span
-                                  key={cap}
-                                  className="px-1.5 py-0.5 rounded-md border border-violet-500/30 bg-violet-500/10 text-violet-600 dark:text-violet-400 text-[10px]"
-                                >
-                                  {t(`smartRouting.cap_${cap}`)}
-                                </span>
-                              ))}
-                              {exampleCount > 0 && (
-                                <span className="text-[10px] text-muted-foreground">
-                                  {t("smartRouting.examplesCount")} {exampleCount}
-                                </span>
-                              )}
-                            </div>
-                          )}
+                            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-muted font-mono text-xs text-muted-foreground tabular-nums">
+                              {busy ? <Spinner className="size-3" /> : i + 1}
+                            </span>
 
-                          {/* 权重：weighted 策略下该模型承担请求的比例 */}
-                          {r.policy === "weighted" && (
-                            <div className="mt-1.5 flex items-center gap-1.5">
-                              <span className="shrink-0 text-[10px] text-muted-foreground uppercase tracking-wider">
-                                {t("smartRouting.weight")}
-                              </span>
-                              <div className="flex items-center gap-1">
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    saveWeight(r.routeName, modelName, (meta?.weight ?? 1) - 10)
-                                  }
-                                  disabled={busy || (meta?.weight ?? 1) <= 0}
-                                  aria-label={t("smartRouting.weightDecrease")}
-                                  className="h-7 w-7 grid place-items-center rounded-md border border-border text-muted-foreground hover:text-foreground disabled:opacity-20 transition-colors"
-                                >
-                                  <Minus size={12} />
-                                </button>
-                                <span className="w-12 text-center text-xs font-mono font-semibold text-foreground tabular-nums">
-                                  {busy ? (
-                                    <Loader2 size={12} className="animate-spin inline" />
+                            <ItemContent className="min-w-0">
+                              <ItemTitle className="w-full truncate">{modelName}</ItemTitle>
+
+                              {/* 智能路由：画像摘要（承接难度 + 专长） */}
+                              {kind === "profile" && (
+                                <div className="flex flex-wrap items-center gap-1">
+                                  {(meta?.complexity ?? []).length === 0 ? (
+                                    <Badge variant="outline">{t("smartRouting.tierAll")}</Badge>
                                   ) : (
-                                    (meta?.weight ?? 1)
+                                    meta?.complexity?.map((tier) => (
+                                      <Badge key={tier} variant={TIER_VARIANT[tier] ?? "secondary"}>
+                                        {t(`smartRouting.tier_${tier}`)}
+                                      </Badge>
+                                    ))
                                   )}
-                                </span>
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    saveWeight(r.routeName, modelName, (meta?.weight ?? 1) + 10)
-                                  }
-                                  disabled={busy || (meta?.weight ?? 1) >= 100}
-                                  aria-label={t("smartRouting.weightIncrease")}
-                                  className="h-7 w-7 grid place-items-center rounded-md border border-border text-muted-foreground hover:text-foreground disabled:opacity-20 transition-colors"
-                                >
-                                  <Plus size={12} />
-                                </button>
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </>
-                )}
-              </div>
+                                  {(meta?.capabilities ?? []).map((cap) => (
+                                    <Badge key={cap} variant="secondary">
+                                      {t(`smartRouting.cap_${cap}`)}
+                                    </Badge>
+                                  ))}
+                                  {exampleCount > 0 && (
+                                    <span className="text-xs text-muted-foreground">
+                                      {t("smartRouting.examplesCount", { count: exampleCount })}
+                                    </span>
+                                  )}
+                                </div>
+                              )}
+                            </ItemContent>
 
-              {/* 卡内：添加模型 */}
-              <button
-                type="button"
-                onClick={() => openAddModel(r.routeName)}
-                className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg bg-foreground/5 border border-foreground/10 hover:bg-foreground/10 transition-colors"
-              >
-                <Plus size={12} />
-                {t("smartRouting.addModel")}
-              </button>
+                            <ItemActions>
+                              {/* 权重：weighted 策略下该模型承担请求的比例 */}
+                              {r.policy === "weighted" && (
+                                <div className="flex items-center gap-1">
+                                  <Button
+                                    variant="outline"
+                                    size="icon"
+                                    onClick={() => saveWeight(r.routeName, modelName, weight - 10)}
+                                    disabled={busy || weight <= 0}
+                                    aria-label={t("smartRouting.weightDecrease")}
+                                  >
+                                    <MinusIcon />
+                                  </Button>
+                                  <span className="w-10 text-center font-mono text-xs font-semibold tabular-nums">
+                                    {weight}
+                                  </span>
+                                  <Button
+                                    variant="outline"
+                                    size="icon"
+                                    onClick={() => saveWeight(r.routeName, modelName, weight + 10)}
+                                    disabled={busy || weight >= 100}
+                                    aria-label={t("smartRouting.weightIncrease")}
+                                  >
+                                    <PlusIcon />
+                                  </Button>
+                                </div>
+                              )}
 
-              <Modal
-                open={semanticModalRoute === r.routeName}
-                title={`${t("smartRouting.semanticConfig")} — ${r.routeName}`}
-                onClose={() => {
-                  setSemanticModalRoute(null);
-                  // 退出智能路由设置时刷新当前页：让模型画像（难度/专长）与示例数等
-                  // 已保存到后端的配置立即反映到路由卡片上
-                  load();
-                }}
-                width="max-h-[90vh]"
-              >
-                <div className="space-y-2 overflow-y-auto flex-1">
-                  {/* ① 判定引擎：优先内嵌 ONNX，可选 OpenAI 兼容端点 */}
-                  <div className="rounded-xl border border-border/60 bg-secondary/20 p-3 space-y-2">
-                    <div className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
-                      {t("smartRouting.engineLabel")}
-                    </div>
-                    <div className="grid grid-cols-2 gap-1.5">
-                      {(
-                        [
-                          ["onnx", t("smartRouting.backend_onnx")],
-                          ["openai", t("smartRouting.backend_openai")],
-                        ] as const
-                      ).map(([bk, label]) => {
-                        const dNow = semanticDraft[r.routeName];
-                        const active = (dNow?.backend || "onnx") === bk;
-                        return (
-                          <button
-                            key={bk}
-                            type="button"
-                            onClick={() => updateSemanticDraft(r.routeName, { backend: bk })}
-                            className={cn(
-                              "px-2 py-2 text-xs rounded-lg border transition-colors",
-                              active
-                                ? "border-primary/50 bg-primary/10 text-foreground font-medium"
-                                : "border-border text-muted-foreground hover:bg-accent",
-                            )}
-                          >
-                            {label}
-                          </button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() =>
+                                  setRemoveTargetModel({
+                                    routeName: r.routeName,
+                                    modelName,
+                                  })
+                                }
+                                disabled={removingModel || busy}
+                                aria-label={t("smartRouting.remove")}
+                                className="text-muted-foreground hover:text-destructive"
+                              >
+                                <Trash2Icon />
+                              </Button>
+                            </ItemActions>
+                          </Item>
                         );
                       })}
-                    </div>
-                    <p className="text-[10px] text-muted-foreground leading-relaxed">
-                      {(semanticDraft[r.routeName]?.backend || "onnx") === "onnx"
-                        ? t("smartRouting.engineOnnxDesc")
-                        : t("smartRouting.engineOpenaiDesc")}
-                    </p>
-                    {(semanticDraft[r.routeName]?.backend || "") === "openai" && (
-                      <div className="grid grid-cols-2 gap-2">
-                        <div>
-                          <label
-                            htmlFor={`route-sem-base-${r.routeName}`}
-                            className="text-[11px] font-medium text-muted-foreground mb-1 block"
-                          >
-                            {t("smartRouting.baseURL")}
-                          </label>
-                          <input
-                            id={`route-sem-base-${r.routeName}`}
-                            value={semanticDraft[r.routeName]?.baseURL ?? ""}
-                            onChange={(e) =>
-                              updateSemanticDraft(r.routeName, { baseURL: e.target.value })
-                            }
-                            placeholder="https://api.openai.com/v1"
-                            className="h-9 w-full text-sm font-mono bg-secondary/50 border border-border rounded-lg px-3"
-                          />
-                        </div>
-                        <div>
-                          <label
-                            htmlFor={`route-sem-model-${r.routeName}`}
-                            className="text-[11px] font-medium text-muted-foreground mb-1 block"
-                          >
-                            {t("smartRouting.model")}
-                          </label>
-                          <input
-                            id={`route-sem-model-${r.routeName}`}
-                            value={semanticDraft[r.routeName]?.model ?? ""}
-                            onChange={(e) =>
-                              updateSemanticDraft(r.routeName, { model: e.target.value })
-                            }
-                            placeholder="text-embedding-3-small"
-                            className="h-9 w-full text-sm font-mono bg-secondary/50 border border-border rounded-lg px-3"
-                          />
-                        </div>
-                        <div className="col-span-2">
-                          <label
-                            htmlFor={`route-sem-key-${r.routeName}`}
-                            className="text-[11px] font-medium text-muted-foreground mb-1 block"
-                          >
-                            {t("modelDetail.apiKey")}
-                          </label>
-                          <input
-                            id={`route-sem-key-${r.routeName}`}
-                            type="password"
-                            value={semanticDraft[r.routeName]?.apiKey ?? ""}
-                            onChange={(e) =>
-                              updateSemanticDraft(r.routeName, { apiKey: e.target.value })
-                            }
-                            className="h-9 w-full text-sm font-mono bg-secondary/50 border border-border rounded-lg px-3"
-                          />
-                        </div>
-                      </div>
-                    )}
-                  </div>
+                    </ItemGroup>
+                  )}
+                </CardContent>
 
-                  {/* ② 判定说明 */}
-                  <div className="rounded-xl border border-sky-500/20 bg-sky-500/5 px-3 py-2">
-                    <p className="text-[11px] text-muted-foreground leading-relaxed">
-                      {t("smartRouting.profileExplain")}
-                    </p>
-                  </div>
-
-                  {/* ③ 每个绑定模型的画像：承接难度 + 专长（多选） */}
-                  <div className="space-y-2">
-                    <div className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
-                      {t("smartRouting.modelProfiles")}
-                    </div>
-                    {r.targets.length === 0 ? (
-                      <div className="rounded-xl border border-dashed border-border px-4 py-4 text-center text-[11px] text-muted-foreground">
-                        {t("smartRouting.routeNoModels")}
-                      </div>
-                    ) : (
-                      r.targets.map((modelName) => {
-                        const key = `${r.routeName}\u0000${modelName}`;
-                        const pf =
-                          profileDraft[key] ?? { complexity: [], capabilities: [] };
-                        return (
-                          <div
-                            key={modelName}
-                            className="rounded-xl border border-border/60 bg-secondary/20 p-3 space-y-2"
-                          >
-                            <div className="text-xs font-semibold text-foreground truncate">
-                              {modelName}
-                            </div>
-
-                            {/* 承接难度 */}
-                            <div>
-                              <div className="text-[10px] text-muted-foreground mb-1">
-                                {t("smartRouting.profileTierLabel")}
-                              </div>
-                              <div className="flex flex-wrap gap-1.5">
-                                {TIERS.map((tier) => {
-                                  const on = pf.complexity.includes(tier);
-                                  return (
-                                    <button
-                                      key={tier}
-                                      type="button"
-                                      onClick={() =>
-                                        toggleProfile(r.routeName, modelName, "complexity", tier)
-                                      }
-                                      className={cn(
-                                        "px-2.5 py-1 text-[11px] rounded-full border transition-colors",
-                                        on
-                                          ? cn(TIER_TONE[tier], "font-medium")
-                                          : "border-border text-muted-foreground hover:bg-accent",
-                                      )}
-                                    >
-                                      {t(`smartRouting.tier_${tier}`)}
-                                    </button>
-                                  );
-                                })}
-                              </div>
-                            </div>
-
-                            {/* 专长（多选） */}
-                            <div>
-                              <div className="text-[10px] text-muted-foreground mb-1">
-                                {t("smartRouting.profileCapLabel")}
-                              </div>
-                              <div className="flex flex-wrap gap-1.5">
-                                {CAPABILITIES.map((cap) => {
-                                  const on = pf.capabilities.includes(cap);
-                                  return (
-                                    <button
-                                      key={cap}
-                                      type="button"
-                                      onClick={() =>
-                                        toggleProfile(r.routeName, modelName, "capabilities", cap)
-                                      }
-                                      className={cn(
-                                        "px-2.5 py-1 text-[11px] rounded-full border transition-colors",
-                                        on
-                                          ? "border-violet-500/50 bg-violet-500/10 text-violet-600 dark:text-violet-400 font-medium"
-                                          : "border-border text-muted-foreground hover:bg-accent",
-                                      )}
-                                    >
-                                      {t(`smartRouting.cap_${cap}`)}
-                                    </button>
-                                  );
-                                })}
-                              </div>
-                            </div>
-
-                            {/* 自定义示例（可选） */}
-                            <div>
-                              <div className="text-[10px] text-muted-foreground mb-1">
-                                {t("smartRouting.profileExamplesLabel")}
-                              </div>
-                              <textarea
-                                rows={2}
-                                value={modelExamplesDraft[key] ?? ""}
-                                onChange={(e) =>
-                                  setModelExamplesDraft((prev) => ({
-                                    ...prev,
-                                    [key]: e.target.value,
-                                  }))
-                                }
-                                placeholder={t("smartRouting.examplesPlaceholder")}
-                                className="w-full text-sm font-mono bg-secondary/50 border border-border rounded-lg px-3 py-2 leading-relaxed resize-y"
-                              />
-                            </div>
-                          </div>
-                        );
-                      })
-                    )}
-                  </div>
-
-                  <div className="flex justify-end gap-2">
-                    <button
-                      type="button"
-                      onClick={() => saveSemantic(r.routeName)}
-                      disabled={savingSemantic === r.routeName}
-                      className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg bg-foreground/5 border border-foreground/10 hover:bg-foreground/10 transition-colors disabled:opacity-40"
-                    >
-                      {savingSemantic === r.routeName ? (
-                        <Loader2 size={12} className="animate-spin" />
-                      ) : (
-                        <Save size={12} />
-                      )}
-                      {semanticSavedFlash === r.routeName ? (
-                        <>
-                          <Check size={12} className="text-emerald-400" />
-                          {t("common.saved")}
-                        </>
-                      ) : (
-                        t("common.save")
-                      )}
-                    </button>
-                  </div>
-
-                  {/* 语义测试：试一试 */}
-                  <div className="rounded-xl border border-border/60 bg-secondary/20 p-3">
-                    <label
-                      htmlFor={`route-test-${r.routeName}`}
-                      className="text-[11px] font-medium text-muted-foreground mb-1 block uppercase tracking-wider"
-                    >
-                      {t("smartRouting.testLabel")}
-                    </label>
-                    <div className="flex gap-2">
-                      <input
-                        id={`route-test-${r.routeName}`}
-                        value={testText}
-                        onChange={(e) => setTestText(e.target.value)}
-                        onKeyDown={(e) => e.key === "Enter" && runSemanticTest()}
-                        placeholder={t("smartRouting.testPlaceholder")}
-                        className="h-9 flex-1 text-sm bg-secondary/50 border border-border rounded-lg px-3"
-                      />
-                      <button
-                        type="button"
-                        onClick={runSemanticTest}
-                        disabled={testing || !testText.trim()}
-                        className="shrink-0 inline-flex items-center gap-1.5 px-3 h-9 text-xs rounded-lg bg-foreground/5 border border-foreground/10 hover:bg-foreground/10 transition-colors disabled:opacity-40"
-                      >
-                        {testing ? (
-                          <Loader2 size={12} className="animate-spin" />
-                        ) : (
-                          <FlaskConical size={12} />
-                        )}
-                        {t("smartRouting.testBtn")}
-                      </button>
-                    </div>
-                    {testResult && (
-                      <div className="mt-2 text-[11px] font-mono">
-                        {testResult.route ? (
-                          <span className="text-emerald-400">
-                            → {testResult.route} · {testResult.score.toFixed(3)} / 阈值{" "}
-                            {testResult.threshold.toFixed(2)}
-                            {testResult.margin !== undefined
-                              ? ` · 差距 ${testResult.margin.toFixed(3)}`
-                              : ""}
-                          </span>
-                        ) : (
-                          <span className="text-yellow-400">
-                            ✗ {t("smartRouting.testNoMatch")}
-                            {testResult.reason ? ` (${testResult.reason})` : ""}
-                          </span>
-                        )}
-                      </div>
-                    )}
-                    {/* 各模型符合度：展示每个候选模型的综合分（命中模型高亮） */}
-                    {testResult?.scores && testResult.scores.length > 0 && (
-                      <div className="mt-2 space-y-1">
-                        <div className="text-[10px] text-muted-foreground uppercase tracking-wider">
-                          {t("smartRouting.fitTitle")}
-                          {testResult.difficulty
-                            ? ` · ${t(`smartRouting.diff_${testResult.difficulty}`)}`
-                            : ""}
-                        </div>
-                        {testResult.scores.map((s) => {
-                          const isWinner = s.model === testResult.route;
-                          const pct = Math.min(100, Math.max(2, s.score * 100));
-                          return (
-                            <div key={s.model} className="flex items-center gap-2">
-                              <span
-                                className={cn(
-                                  "w-1/2 shrink-0 truncate text-[10px]",
-                                  isWinner
-                                    ? "text-emerald-400 font-semibold"
-                                    : "text-muted-foreground",
-                                )}
-                              >
-                                {s.model}
-                              </span>
-                              <div className="h-1.5 flex-1 rounded-full bg-secondary/60 overflow-hidden">
-                                <div
-                                  className={cn(
-                                    "h-full rounded-full",
-                                    isWinner ? "bg-emerald-400" : "bg-foreground/25",
-                                  )}
-                                  style={{ width: `${pct}%` }}
-                                />
-                              </div>
-                              <span
-                                className={cn(
-                                  "w-12 shrink-0 text-right text-[10px] tabular-nums",
-                                  isWinner ? "text-emerald-400 font-medium" : "text-muted-foreground",
-                                )}
-                              >
-                                {s.score.toFixed(2)}
-                              </span>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </Modal>
-            </StatCard>
+                <CardFooter>
+                  <Button variant="outline" size="sm" onClick={() => openAddModel(r.routeName)}>
+                    <PlusIcon data-icon="inline-start" />
+                    {t("smartRouting.addModel")}
+                  </Button>
+                </CardFooter>
+              </Card>
             );
           })}
         </div>
       )}
 
-      {/* 添加路由弹窗 */}
-      <Modal
-        open={showAddRoute}
-        title={t("smartRouting.addRouteTitle")}
-        onClose={() => setShowAddRoute(false)}
+      {/* 智能路由设置弹窗 */}
+      <Dialog
+        open={semanticModalRoute !== null}
+        onOpenChange={(open) => {
+          if (!open) closeSemanticDialog();
+        }}
       >
-        <div className="space-y-4">
-          <div>
-            <label
-              htmlFor="new-route-name"
-              className="text-[11px] font-medium text-muted-foreground mb-1.5 block uppercase tracking-wider"
-            >
-              {t("smartRouting.routeName")}
-            </label>
-            <Input
-              id="new-route-name"
-              value={newRouteName}
-              onChange={(e) => setNewRouteName(e.target.value)}
-              placeholder="chat / code / assistant"
-              className="h-10 text-sm bg-secondary/50 border-border"
-            />
-          </div>
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setShowAddRoute(false)}
-              className="px-4 py-2 rounded-lg border border-border text-xs font-medium hover:bg-accent transition-colors"
-            >
-              {t("common.cancel")}
-            </button>
-            <button
-              type="button"
-              onClick={createRoute}
-              disabled={creatingRoute || !newRouteName.trim()}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 transition-colors disabled:opacity-40"
-            >
-              {creatingRoute ? <Loader2 size={12} className="animate-spin" /> : <Plus size={12} />}
-              {t("common.save")}
-            </button>
-          </div>
-        </div>
-      </Modal>
+        <DialogContent className="sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>
+              {t("smartRouting.semanticConfig")}
+              {semanticModalRoute ? ` — ${semanticModalRoute}` : ""}
+            </DialogTitle>
+            <DialogDescription>{t("smartRouting.profileHint")}</DialogDescription>
+          </DialogHeader>
 
-      {/* 添加模型弹窗：左右结构（左 provider / 右模型）*/}
-      <Modal
-        open={showAddModel}
-        title={`${t("smartRouting.addTitle")}${modelRoute ? ` — ${modelRoute}` : ""}`}
-        onClose={() => setShowAddModel(false)}
-      >
-        <p className="text-xs text-muted-foreground mb-3">{t("smartRouting.addHint")}</p>
-        {addableLoading ? (
-          <div className="flex justify-center py-10">
-            <Loader2 className="h-5 w-5 animate-spin text-muted-foreground/50" />
-          </div>
-        ) : addable.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-border px-4 py-8 text-center">
-            <p className="text-xs text-muted-foreground">{t("smartRouting.addEmpty")}</p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-[140px_1fr] gap-3 max-h-[55vh]">
-            {/* 左：provider 列表 */}
-            <div className="space-y-1 overflow-y-auto pr-1 border-r border-border/50">
-              {addableProviders.map((prov) => (
-                <button
-                  key={prov.providerType}
-                  type="button"
-                  onClick={() => setSelectedProvider(prov.providerType)}
-                  className={cn(
-                    "w-full text-left px-2.5 py-2 rounded-lg text-xs font-medium transition-colors",
-                    selectedProvider === prov.providerType
-                      ? "bg-sidebar-primary/15 text-sidebar-primary"
-                      : "text-muted-foreground hover:bg-accent",
-                  )}
-                >
-                  <span className="block truncate">{prov.providerName}</span>
-                  <span className="block text-[10px] text-muted-foreground/70 mt-0.5">
-                    {prov.count} {t("smartRouting.modelCount")}
-                  </span>
-                </button>
-              ))}
-            </div>
-            {/* 右：选中 provider 的模型列表 */}
-            <div className="space-y-1.5 overflow-y-auto pl-1">
-              {(addableByProvider[selectedProvider ?? -1] || []).length === 0 ? (
-                <div className="flex items-center justify-center h-24 rounded-xl border border-dashed border-border text-[11px] text-muted-foreground">
-                  {t("smartRouting.selectProviderHint")}
-                </div>
+          <div className="flex max-h-[60vh] flex-col gap-4 overflow-y-auto pr-1">
+            {/* 判定引擎：优先内嵌 ONNX，可选 OpenAI 兼容端点 */}
+            <FieldSet className="gap-2">
+              <FieldLegend variant="label">{t("smartRouting.engineLabel")}</FieldLegend>
+              <ToggleGroup
+                type="single"
+                variant="outline"
+                size="sm"
+                spacing={1}
+                value={semBackend}
+                onValueChange={(value) => {
+                  if (!value || !semanticModalRoute) return;
+                  updateSemanticDraft(semanticModalRoute, { backend: value });
+                }}
+                className="w-full"
+              >
+                <ToggleGroupItem value="onnx" className="flex-1">
+                  {t("smartRouting.backend_onnx")}
+                </ToggleGroupItem>
+                <ToggleGroupItem value="openai" className="flex-1">
+                  {t("smartRouting.backend_openai")}
+                </ToggleGroupItem>
+              </ToggleGroup>
+              <FieldDescription>
+                {semBackend === "onnx"
+                  ? t("smartRouting.engineOnnxDesc")
+                  : t("smartRouting.engineOpenaiDesc")}
+              </FieldDescription>
+            </FieldSet>
+
+            {semBackend === "openai" && (
+              <FieldGroup className="grid grid-cols-2 gap-4">
+                <Field>
+                  <FieldLabel htmlFor="route-sem-base">{t("smartRouting.baseURL")}</FieldLabel>
+                  <Input
+                    id="route-sem-base"
+                    value={semDraft?.baseURL ?? ""}
+                    onChange={(e) =>
+                      semanticModalRoute &&
+                      updateSemanticDraft(semanticModalRoute, { baseURL: e.target.value })
+                    }
+                    placeholder="https://api.openai.com/v1"
+                    className="font-mono"
+                  />
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="route-sem-model">{t("smartRouting.model")}</FieldLabel>
+                  <Input
+                    id="route-sem-model"
+                    value={semDraft?.model ?? ""}
+                    onChange={(e) =>
+                      semanticModalRoute &&
+                      updateSemanticDraft(semanticModalRoute, { model: e.target.value })
+                    }
+                    placeholder="text-embedding-3-small"
+                    className="font-mono"
+                  />
+                </Field>
+                <Field className="col-span-2">
+                  <FieldLabel htmlFor="route-sem-key">{t("modelDetail.apiKey")}</FieldLabel>
+                  <Input
+                    id="route-sem-key"
+                    type="password"
+                    value={semDraft?.apiKey ?? ""}
+                    onChange={(e) =>
+                      semanticModalRoute &&
+                      updateSemanticDraft(semanticModalRoute, { apiKey: e.target.value })
+                    }
+                    className="font-mono"
+                  />
+                </Field>
+              </FieldGroup>
+            )}
+
+            {/* 判定说明 */}
+            <Alert>
+              <CircleAlertIcon />
+              <AlertDescription>{t("smartRouting.profileExplain")}</AlertDescription>
+            </Alert>
+
+            {/* 每个绑定模型的画像：承接难度 + 专长（多选） */}
+            <FieldSet className="gap-2">
+              <FieldLegend variant="label">{t("smartRouting.modelProfiles")}</FieldLegend>
+
+              {semanticTargets.length === 0 ? (
+                <Empty className="border py-8">
+                  <EmptyHeader>
+                    <EmptyDescription>{t("smartRouting.routeNoModels")}</EmptyDescription>
+                  </EmptyHeader>
+                </Empty>
               ) : (
-                (addableByProvider[selectedProvider ?? -1] || []).map((item) => (
-                  <div
-                    key={item.modelName}
-                    className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-border bg-secondary/20"
-                  >
-                    <span className="min-w-0 text-xs font-medium text-foreground truncate">
-                      {stripModelPrefix(item.modelName)}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => modelRoute && addModelToRoute(modelRoute, item.modelName)}
-                      disabled={adding === item.modelName || !modelRoute}
-                      className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 text-[11px] rounded-lg bg-foreground/5 border border-foreground/10 hover:bg-foreground/10 transition-colors disabled:opacity-40"
-                    >
-                      {adding === item.modelName ? (
-                        <Loader2 size={12} className="animate-spin" />
-                      ) : (
-                        <Plus size={12} />
-                      )}
-                      {t("smartRouting.add")}
-                    </button>
-                  </div>
-                ))
+                <div className="flex flex-col gap-3">
+                  {semanticTargets.map((modelName) => {
+                    const key = targetKeyOf(semanticModalRoute ?? "", modelName);
+                    const pf = profileDraft[key] ?? { complexity: [], capabilities: [] };
+                    return (
+                      <Card key={modelName} size="sm">
+                        <CardHeader>
+                          <CardTitle className="truncate">{modelName}</CardTitle>
+                        </CardHeader>
+                        <CardContent className="flex flex-col gap-3">
+                          {/* 承接难度 */}
+                          <FieldSet className="gap-2">
+                            <FieldLegend variant="label">
+                              {t("smartRouting.profileTierLabel")}
+                            </FieldLegend>
+                            <ToggleGroup
+                              type="multiple"
+                              variant="outline"
+                              size="sm"
+                              spacing={1}
+                              value={pf.complexity}
+                              onValueChange={(value) =>
+                                setProfileField(
+                                  semanticModalRoute ?? "",
+                                  modelName,
+                                  "complexity",
+                                  value,
+                                )
+                              }
+                            >
+                              {TIERS.map((tier) => (
+                                <ToggleGroupItem key={tier} value={tier}>
+                                  {t(`smartRouting.tier_${tier}`)}
+                                </ToggleGroupItem>
+                              ))}
+                            </ToggleGroup>
+                          </FieldSet>
+
+                          {/* 专长（多选） */}
+                          <FieldSet className="gap-2">
+                            <FieldLegend variant="label">
+                              {t("smartRouting.profileCapLabel")}
+                            </FieldLegend>
+                            <ToggleGroup
+                              type="multiple"
+                              variant="outline"
+                              size="sm"
+                              spacing={1}
+                              value={pf.capabilities}
+                              onValueChange={(value) =>
+                                setProfileField(
+                                  semanticModalRoute ?? "",
+                                  modelName,
+                                  "capabilities",
+                                  value,
+                                )
+                              }
+                              className="flex-wrap"
+                            >
+                              {CAPABILITIES.map((cap) => (
+                                <ToggleGroupItem key={cap} value={cap}>
+                                  {t(`smartRouting.cap_${cap}`)}
+                                </ToggleGroupItem>
+                              ))}
+                            </ToggleGroup>
+                          </FieldSet>
+
+                          {/* 自定义示例（可选） */}
+                          <Field>
+                            <FieldLabel htmlFor={`route-sem-ex-${key.replaceAll("\u0000", "-")}`}>
+                              {t("smartRouting.profileExamplesLabel")}
+                            </FieldLabel>
+                            <Textarea
+                              id={`route-sem-ex-${key.replaceAll("\u0000", "-")}`}
+                              value={modelExamplesDraft[key] ?? ""}
+                              onChange={(e) =>
+                                setModelExamplesDraft((prev) => ({
+                                  ...prev,
+                                  [key]: e.target.value,
+                                }))
+                              }
+                              placeholder={t("smartRouting.examplesPlaceholder")}
+                              className="font-mono"
+                            />
+                          </Field>
+                        </CardContent>
+                      </Card>
+                    );
+                  })}
+                </div>
               )}
-            </div>
+            </FieldSet>
+
+            {/* 语义测试：试一试 */}
+            <Field>
+              <FieldLabel htmlFor="route-test">{t("smartRouting.testLabel")}</FieldLabel>
+              <div className="flex gap-2">
+                <Input
+                  id="route-test"
+                  value={testText}
+                  onChange={(e) => setTestText(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && runSemanticTest()}
+                  placeholder={t("smartRouting.testPlaceholder")}
+                  className="flex-1"
+                />
+                <Button
+                  variant="outline"
+                  className="shrink-0"
+                  onClick={runSemanticTest}
+                  disabled={testing || !testText.trim()}
+                >
+                  {testing ? (
+                    <Spinner data-icon="inline-start" />
+                  ) : (
+                    <FlaskConicalIcon data-icon="inline-start" />
+                  )}
+                  {t("smartRouting.testBtn")}
+                </Button>
+              </div>
+
+              {testResult &&
+                (testResult.route ? (
+                  <Alert>
+                    <CircleCheckIcon />
+                    <AlertDescription className="font-mono text-xs">
+                      {`→ ${testResult.route} · ${testResult.score.toFixed(3)} / ${t(
+                        "smartRouting.threshold",
+                      )} ${testResult.threshold.toFixed(2)}`}
+                    </AlertDescription>
+                  </Alert>
+                ) : (
+                  <Alert variant="destructive">
+                    <CircleAlertIcon />
+                    <AlertDescription className="font-mono text-xs">
+                      {`${t("smartRouting.testNoMatch")}${
+                        testResult.reason ? ` (${testResult.reason})` : ""
+                      }`}
+                    </AlertDescription>
+                  </Alert>
+                ))}
+
+              {/* 各模型符合度：展示每个候选模型的综合分（命中模型高亮） */}
+              {testResult?.scores && testResult.scores.length > 0 && (
+                <div className="flex flex-col gap-1.5">
+                  <div className="text-xs text-muted-foreground">
+                    {t("smartRouting.fitTitle")}
+                    {testResult.difficulty
+                      ? ` · ${t(`smartRouting.diff_${testResult.difficulty}`)}`
+                      : ""}
+                  </div>
+                  {testResult.scores.map((s) => {
+                    const isWinner = s.model === testResult.route;
+                    return (
+                      <div key={s.model} className="flex items-center gap-2">
+                        <span
+                          className={cn(
+                            "w-1/2 shrink-0 truncate text-xs",
+                            isWinner ? "font-medium text-success" : "text-muted-foreground",
+                          )}
+                        >
+                          {s.model}
+                        </span>
+                        <Progress
+                          value={Math.min(100, Math.max(2, s.score * 100))}
+                          className={cn(
+                            "flex-1",
+                            isWinner && "[&>[data-slot=progress-indicator]]:bg-success",
+                          )}
+                        />
+                        <span
+                          className={cn(
+                            "w-12 shrink-0 text-right text-xs tabular-nums",
+                            isWinner ? "font-medium text-success" : "text-muted-foreground",
+                          )}
+                        >
+                          {s.score.toFixed(2)}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </Field>
           </div>
-        )}
-      </Modal>
-    </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={closeSemanticDialog}>
+              {t("common.close")}
+            </Button>
+            <Button
+              disabled={savingSemantic === semanticModalRoute}
+              onClick={() => semanticModalRoute && saveSemantic(semanticModalRoute)}
+            >
+              {savingSemantic === semanticModalRoute ? (
+                <Spinner data-icon="inline-start" />
+              ) : semanticSavedFlash === semanticModalRoute ? (
+                <CircleCheckIcon data-icon="inline-start" />
+              ) : (
+                <SaveIcon data-icon="inline-start" />
+              )}
+              {semanticSavedFlash === semanticModalRoute ? t("common.saved") : t("common.save")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* 添加路由弹窗 */}
+      <Dialog open={showAddRoute} onOpenChange={setShowAddRoute}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{t("smartRouting.addRouteTitle")}</DialogTitle>
+            <DialogDescription>{t("smartRouting.routeNameHint")}</DialogDescription>
+          </DialogHeader>
+
+          <FieldGroup>
+            <Field>
+              <FieldLabel htmlFor="new-route-name">{t("smartRouting.routeName")}</FieldLabel>
+              <Input
+                id="new-route-name"
+                value={newRouteName}
+                onChange={(e) => setNewRouteName(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && createRoute()}
+                placeholder="chat / code / assistant"
+              />
+            </Field>
+          </FieldGroup>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowAddRoute(false)}>
+              {t("common.cancel")}
+            </Button>
+            <Button disabled={creatingRoute || !newRouteName.trim()} onClick={createRoute}>
+              {creatingRoute ? (
+                <Spinner data-icon="inline-start" />
+              ) : (
+                <PlusIcon data-icon="inline-start" />
+              )}
+              {t("common.save")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* 添加模型弹窗：左右结构（左 provider / 右模型） */}
+      <Dialog open={showAddModel} onOpenChange={setShowAddModel}>
+        <DialogContent className="sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>
+              {t("smartRouting.addTitle")}
+              {modelRoute ? ` — ${modelRoute}` : ""}
+            </DialogTitle>
+            <DialogDescription>{t("smartRouting.addHint")}</DialogDescription>
+          </DialogHeader>
+
+          {addableLoading ? (
+            <div className="flex flex-col gap-2 py-2">
+              <Skeleton className="h-10" />
+              <Skeleton className="h-10" />
+              <Skeleton className="h-10" />
+              <Skeleton className="h-10" />
+            </div>
+          ) : addable.length === 0 ? (
+            <Empty className="border border-dashed bg-muted/30 py-10">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <PackageOpenIcon />
+                </EmptyMedia>
+                <EmptyDescription>{t("smartRouting.addEmpty")}</EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+          ) : (
+            <div className="grid max-h-[55vh] grid-cols-[160px_1fr] gap-4">
+              {/* 左：provider 列表 */}
+              <div className="flex flex-col gap-1 overflow-y-auto border-r pr-3">
+                {addableProviders.map((prov) => (
+                  <Button
+                    key={prov.providerType}
+                    variant={selectedProvider === prov.providerType ? "secondary" : "ghost"}
+                    className="w-full justify-start"
+                    onClick={() => setSelectedProvider(prov.providerType)}
+                  >
+                    <span className="truncate">{prov.providerName}</span>
+                    <span className="ml-auto text-xs text-muted-foreground">
+                      {prov.count} {t("smartRouting.modelCount")}
+                    </span>
+                  </Button>
+                ))}
+              </div>
+
+              {/* 右：选中 provider 的模型列表 */}
+              <div className="flex flex-col gap-2 overflow-y-auto pl-1">
+                {(addableByProvider[selectedProvider ?? -1] || []).length === 0 ? (
+                  <Empty className="border py-10">
+                    <EmptyHeader>
+                      <EmptyDescription>{t("smartRouting.selectProviderHint")}</EmptyDescription>
+                    </EmptyHeader>
+                  </Empty>
+                ) : (
+                  <ItemGroup className="gap-2">
+                    {(addableByProvider[selectedProvider ?? -1] || []).map((item) => (
+                      <Item key={item.modelName} variant="outline" size="sm">
+                        <ItemContent className="min-w-0">
+                          <ItemTitle className="w-full truncate">
+                            {stripModelPrefix(item.modelName)}
+                          </ItemTitle>
+                        </ItemContent>
+                        <ItemActions>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            disabled={adding === item.modelName || !modelRoute}
+                            onClick={() =>
+                              modelRoute && addModelToRoute(modelRoute, item.modelName)
+                            }
+                          >
+                            {adding === item.modelName ? (
+                              <Spinner data-icon="inline-start" />
+                            ) : (
+                              <PlusIcon data-icon="inline-start" />
+                            )}
+                            {t("smartRouting.add")}
+                          </Button>
+                        </ItemActions>
+                      </Item>
+                    ))}
+                  </ItemGroup>
+                )}
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* 删除路由确认 */}
+      <AlertDialog
+        open={removeRouteTarget !== null}
+        onOpenChange={(open) => {
+          if (!open && !deletingRoute) setRemoveRouteTarget(null);
+        }}
+      >
+        <AlertDialogContent size="sm">
+          <AlertDialogHeader>
+            <AlertDialogMedia className="bg-destructive/10 text-destructive">
+              <Trash2Icon />
+            </AlertDialogMedia>
+            <AlertDialogTitle>{t("smartRouting.removeRouteTitle")}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {removeRouteTarget
+                ? `${removeRouteTarget} — ${t("smartRouting.removeRouteDescription")}`
+                : t("smartRouting.removeRouteDescription")}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel variant="ghost" disabled={deletingRoute}>
+              {t("common.cancel")}
+            </AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              disabled={deletingRoute}
+              onClick={confirmRemoveRoute}
+            >
+              {deletingRoute ? (
+                <Spinner data-icon="inline-start" />
+              ) : (
+                <Trash2Icon data-icon="inline-start" />
+              )}
+              {t("smartRouting.removeRouteShort")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* 移除绑定模型确认 */}
+      <AlertDialog
+        open={removeTargetModel !== null}
+        onOpenChange={(open) => {
+          if (!open && !removingModel) setRemoveTargetModel(null);
+        }}
+      >
+        <AlertDialogContent size="sm">
+          <AlertDialogHeader>
+            <AlertDialogMedia className="bg-destructive/10 text-destructive">
+              <Trash2Icon />
+            </AlertDialogMedia>
+            <AlertDialogTitle>{t("smartRouting.removeModelTitle")}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {removeTargetModel
+                ? `${removeTargetModel.routeName} / ${removeTargetModel.modelName} — ${t(
+                    "smartRouting.removeModelDescription",
+                  )}`
+                : t("smartRouting.removeModelDescription")}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel variant="ghost" disabled={removingModel}>
+              {t("common.cancel")}
+            </AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              disabled={removingModel}
+              onClick={confirmRemoveModel}
+            >
+              {removingModel ? (
+                <Spinner data-icon="inline-start" />
+              ) : (
+                <Trash2Icon data-icon="inline-start" />
+              )}
+              {t("smartRouting.remove")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </Page>
   );
 }

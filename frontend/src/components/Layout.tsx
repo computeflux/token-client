@@ -1,9 +1,9 @@
+import AppHeader from "@/components/AppHeader";
 import ResizeHandles from "@/components/ResizeHandles";
 import Sidebar from "@/components/Sidebar";
-import TitleBar from "@/components/TitleBar";
 import { cn } from "@/lib/utils";
-import { useEffect, useState } from "react";
 import type React from "react";
+import { useEffect, useState } from "react";
 import { GetPlatform } from "../../bindings/token-wails/app/app.js";
 
 interface LayoutProps {
@@ -23,15 +23,17 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
   }, []);
 
   return (
-    <div className={cn("h-screen overflow-hidden", isLinux && "border border-border shadow-2xl")}>
+    <div
+      className={cn("flex h-screen overflow-hidden", isLinux && "border border-border shadow-2xl")}
+    >
       {/* 原生 resize 手柄（最小宽高由 Go 端 MinWidth/MinHeight 约束） */}
       <ResizeHandles />
-      <div className="flex h-full">
-        <Sidebar />
-        <div className="flex-1 flex bg-background/97 flex-col h-full min-w-0">
-          <TitleBar />
-          <main className="flex-1 overflow-y-auto min-w-0">{children}</main>
-        </div>
+      <Sidebar />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <AppHeader />
+        <main className="relative m-4 min-h-0 flex-1 overflow-y-auto rounded-[min(var(--radius-4xl),24px)] bg-background">
+          <div className="relative min-h-full">{children}</div>
+        </main>
       </div>
     </div>
   );

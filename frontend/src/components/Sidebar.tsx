@@ -1,9 +1,19 @@
-import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import Logo from "@/components/Logo";
 import TrafficLights from "@/components/TrafficLights";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { Switch } from "@/components/ui/switch";
+import { useErrorLog } from "@/contexts/ErrorLogContext";
 import { useNavigation } from "@/contexts/NavigationContext";
 import { cn } from "@/lib/utils";
-import { Cpu, LayoutDashboard, Route, Share2 } from "lucide-react";
+import {
+  AlertTriangleIcon,
+  CpuIcon,
+  LayoutDashboardIcon,
+  RouteIcon,
+  Share2Icon,
+} from "lucide-react";
 import type React from "react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -23,13 +33,18 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { key: "dashboard", page: "dashboard", icon: LayoutDashboard, labelKey: "sidebar.dashboard" },
-  { key: "models", page: "models", icon: Cpu, labelKey: "sidebar.models" },
-  { key: "smart-routing", page: "smart-routing", icon: Route, labelKey: "sidebar.smartRouting" },
+  { key: "dashboard", page: "dashboard", icon: LayoutDashboardIcon, labelKey: "sidebar.dashboard" },
+  { key: "models", page: "models", icon: CpuIcon, labelKey: "sidebar.models" },
+  {
+    key: "smart-routing",
+    page: "smart-routing",
+    icon: RouteIcon,
+    labelKey: "sidebar.smartRouting",
+  },
   {
     key: "compute-sharing",
     page: "compute-sharing",
-    icon: Share2,
+    icon: Share2Icon,
     labelKey: "sidebar.computeSharing",
   },
 ];
@@ -37,6 +52,7 @@ const NAV_ITEMS: NavItem[] = [
 const Sidebar: React.FC = () => {
   const { t } = useTranslation();
   const { currentPage, setCurrentPage } = useNavigation();
+  const { unreadCount } = useErrorLog();
 
   const [isMacOS, setIsMacOS] = useState(false);
   const [preventSleep, setPreventSleepState] = useState(true);
@@ -58,88 +74,73 @@ const Sidebar: React.FC = () => {
   };
 
   return (
-    <aside
-      className={cn(
-        "bg-sidebar/97 select-none text-sidebar-foreground flex flex-col w-fit max-w-72 shrink-0",
-      )}
-    >
-      {/* macOS traffic light buttons */}
-      {isMacOS ? (
-        <div
-          className="px-4 pt-3.5 pb-1.5 cursor-pointer select-none"
-          style={{ "--wails-draggable": "drag" } as React.CSSProperties}
-        >
-          <TrafficLights />
-        </div>
-      ) : (
-        <div className="h-3"></div>
-      )}
-
-      {/* Logo */}
+    <aside className="flex w-46 shrink-0 flex-col bg-sidebar text-sidebar-foreground">
       <div
-        className="flex bg-red items-center gap-1.5 pl-4 h-13 cursor-pointer select-none"
+        className="flex h-14 shrink-0 items-center gap-2.5 px-4"
         style={{ "--wails-draggable": "drag" } as React.CSSProperties}
       >
-        <Logo className="w-7 h-7 shrink-0" />
-        <span className="text-sm font-bold select-none flex">
-          TOKEN<span className="text-sidebar-foreground/50 block">&nbsp;CLIENT</span>
-        </span>
+        {isMacOS && <TrafficLights />}
+        <Logo className="size-5 shrink-0" />
+        <span className="truncate text-sm font-semibold tracking-tight">Token Client</span>
       </div>
 
-      {/* Main nav（仪表盘 / 模型 / 智能路由 / 算力共享） */}
-      <nav className="flex-1 px-3 pt-4 space-y-1">
+      <nav className="flex flex-1 flex-col gap-1 overflow-y-auto p-3" aria-label="Main">
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           const active = currentPage === item.page;
           return (
-            <button
+            <Button
               key={item.key}
-              type="button"
-              onClick={() => setCurrentPage(item.page)}
-              style={{ "--wails-draggable": "no-drag" } as React.CSSProperties}
+              variant={active ? "secondary" : "ghost"}
               className={cn(
-                "w-full flex items-center text-sidebar-primary/80 gap-3 px-3 py-2 rounded-xl text-sm font-medium transition-colors",
-                active ? "bg-sidebar-primary/15 text-sidebar-primary" : "hover:bg-sidebar-accent",
+                "h-9 w-full justify-start gap-2.5 rounded-xl px-3 font-medium",
+                !active &&
+                  "hover:bg-sidebar-accent hover:text-sidebar-accent-foreground dark:hover:bg-sidebar-accent",
               )}
+              aria-current={active ? "page" : undefined}
+              onClick={() => setCurrentPage(item.page)}
             >
-              <Icon size={15} className="text-sidebar-foreground shrink-0" />
-              <span className="whitespace-nowrap">{t(item.labelKey)}</span>
-            </button>
+              <Icon />
+              <span className="truncate">{t(item.labelKey)}</span>
+            </Button>
           );
         })}
+
+        <Button
+          variant={currentPage === "error-log" ? "secondary" : "ghost"}
+          className={cn(
+            "h-9 w-full justify-start gap-2.5 rounded-xl px-3 font-medium",
+            currentPage !== "error-log" &&
+              "hover:bg-sidebar-accent hover:text-sidebar-accent-foreground dark:hover:bg-sidebar-accent",
+          )}
+          aria-current={currentPage === "error-log" ? "page" : undefined}
+          onClick={() => setCurrentPage("error-log")}
+        >
+          <AlertTriangleIcon />
+          <span className="truncate">{t("sidebar.errorLog")}</span>
+          {unreadCount > 0 && (
+            <Badge variant="destructive" className="ml-auto rounded-md">
+              {unreadCount > 99 ? "99+" : unreadCount}
+            </Badge>
+          )}
+        </Button>
       </nav>
 
-      {/* Sleep prevention toggle */}
-      {isMacOS && (
-        <div className="py-3 px-4 flex items-center justify-center shrink-0">
-          <button
-            type="button"
-            onClick={() => handleSleepToggle(!preventSleep)}
-            style={{ "--wails-draggable": "no-drag" } as React.CSSProperties}
-            className={cn(
-              "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-[10px] font-medium transition-colors",
-              preventSleep
-                ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
-                : "border-sidebar-border bg-sidebar-accent/50 text-sidebar-foreground/50 hover:text-sidebar-foreground/70",
-            )}
-          >
-            <span
-              className={cn(
-                "w-1.5 h-1.5 rounded-full shrink-0",
-                preventSleep ? "bg-emerald-400" : "bg-sidebar-foreground/25",
-              )}
+      <div className="flex flex-col gap-2 p-3">
+        {isMacOS && (
+          <Field orientation="horizontal" className="gap-2">
+            <FieldLabel htmlFor="prevent-sleep" className="min-w-0 flex-1 text-xs font-normal">
+              {t("system.preventSleep")}
+            </FieldLabel>
+            <Switch
+              id="prevent-sleep"
+              size="sm"
+              checked={preventSleep}
+              onCheckedChange={handleSleepToggle}
             />
-            {t("system.preventSleep")}
-          </button>
-        </div>
-      )}
-
-      <div className="pb-3 px-4 flex items-center justify-center shrink-0">
-        <LanguageSwitcher />
-      </div>
-      {/* 版本号 */}
-      <div className="pb-2 px-4 flex items-center justify-center shrink-0">
-        <span className="text-[10px] text-sidebar-foreground/30 select-none">v{version}</span>
+          </Field>
+        )}
+        <p className="text-xs text-muted-foreground tabular-nums">v{version}</p>
       </div>
     </aside>
   );

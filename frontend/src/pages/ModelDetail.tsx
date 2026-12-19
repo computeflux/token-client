@@ -1,18 +1,42 @@
-import { StatCard } from "@/components/dashboard";
+import { Page, PageHeader } from "@/components/Page";
+import { StatTile } from "@/components/StatTile";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useModels } from "@/contexts/ModelsContext";
 import { useNavigation } from "@/contexts/NavigationContext";
-import { cn } from "@/lib/utils";
 import { Browser } from "@wailsio/runtime";
-import { ChevronLeft, Cpu, ExternalLink, Globe, Link2, Loader2, Play, Square } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import {
+  ArrowLeftIcon,
+  CircleAlertIcon,
+  CpuIcon,
+  ExternalLinkIcon,
+  GlobeIcon,
+  PlayIcon,
+  SquareIcon,
+} from "lucide-react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import {
@@ -24,14 +48,6 @@ import {
 
 // 链上激活页面地址
 const ACTIVATE_URL = "https://test.computeflux.ai/dashboard";
-
-const modalityColors: Record<string, string> = {
-  Text: "bg-blue-500/10 text-blue-400 border-blue-500/20",
-  Image: "bg-purple-500/10 text-purple-400 border-purple-500/20",
-  File: "bg-amber-500/10 text-amber-400 border-amber-500/20",
-  Audio: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20",
-  Video: "bg-rose-500/10 text-rose-400 border-rose-500/20",
-};
 
 const BACKENDS = [
   { key: "ollama", label: "Ollama", defaultPort: "11434" },
@@ -102,15 +118,14 @@ function formatDuration(totalSeconds: number) {
 
 export default function ModelDetail() {
   const { t } = useTranslation();
+  const { setCurrentPage } = useNavigation();
   const {
     selectedModel,
-    selectModel,
     refreshRunningProxies,
     runningProxies,
     proxyAvailable,
     forwardingStartTimes,
   } = useModels();
-  const { setCurrentPage } = useNavigation();
   const m = selectedModel;
   const [activeTab, setActiveTab] = useState<string>("ollama");
   const [backends, setBackends] = useState<Record<string, BackendState>>({});
@@ -118,41 +133,6 @@ export default function ModelDetail() {
   const [saving, setSaving] = useState(false);
   const [providerOptions, setProviderOptions] =
     useState<{ value: number; label: string }[]>(PROVIDER_OPTIONS);
-
-  // Drag-to-scroll state for backend tabs
-  const tabsRef = useRef<HTMLDivElement>(null);
-  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
-  const dragRef = useRef<{
-    isDragging: boolean;
-    startX: number;
-    scrollLeft: number;
-    moved: boolean;
-  }>({
-    isDragging: false,
-    startX: 0,
-    scrollLeft: 0,
-    moved: false,
-  });
-
-  // Scroll active backend tab into view, keeping adjacent tabs visible
-  useEffect(() => {
-    const container = tabsRef.current;
-    const el = tabRefs.current[activeTab];
-    if (!container || !el) return;
-
-    const containerRect = container.getBoundingClientRect();
-    const elRect = el.getBoundingClientRect();
-    const target =
-      container.scrollLeft +
-      elRect.left -
-      containerRect.left -
-      (containerRect.width - elRect.width) / 2;
-    const maxScroll = container.scrollWidth - container.clientWidth;
-    container.scrollTo({
-      left: Math.max(0, Math.min(target, maxScroll)),
-      behavior: "smooth",
-    });
-  }, [activeTab]);
 
   // 运行时拉取厂家列表：后端 ProviderRegistry 新增厂家后自动出现
   useEffect(() => {
@@ -182,6 +162,20 @@ export default function ModelDetail() {
   useEffect(() => {
     if (!m) return;
     (async () => {
+      const fallback = (): Record<string, BackendState> => {
+        const state: Record<string, BackendState> = {};
+        for (const bt of BACKENDS) {
+          const isCommercial = bt.key === "commercial";
+          state[bt.key] = {
+            url: isCommercial ? "https://api.openai.com" : `http://localhost:${bt.defaultPort}`,
+            enabled: false,
+            providerType: 1,
+            apiKey: "",
+          };
+        }
+        return state;
+      };
+
       try {
         const cfg = await GetModelBackendConfig(m.name);
         const state: Record<string, BackendState> = {};
@@ -205,22 +199,12 @@ export default function ModelDetail() {
           urls[bt.key] = state[bt.key]?.url || `http://localhost:${bt.defaultPort}`;
         }
         setSavedUrls(urls);
-
         if (activeBackend) setActiveTab(activeBackend);
       } catch {
-        const state: Record<string, BackendState> = {};
+        const state = fallback();
         const urls: Record<string, string> = {};
         for (const bt of BACKENDS) {
-          const isCommercial = bt.key === "commercial";
-          state[bt.key] = {
-            url: isCommercial ? "https://api.openai.com" : `http://localhost:${bt.defaultPort}`,
-            enabled: false,
-            providerType: 1,
-            apiKey: "",
-          };
-          urls[bt.key] = isCommercial
-            ? "https://api.openai.com"
-            : `http://localhost:${bt.defaultPort}`;
+          urls[bt.key] = state[bt.key].url;
         }
         setBackends(state);
         setSavedUrls(urls);
@@ -272,11 +256,6 @@ export default function ModelDetail() {
     }));
   };
 
-  const handleBack = () => {
-    selectModel(null);
-    setCurrentPage("dashboard");
-  };
-
   const handleToggleForwarding = async () => {
     if (!m || !current) return;
     const newEnabled = !current.enabled;
@@ -302,9 +281,10 @@ export default function ModelDetail() {
 
   if (!m) {
     return (
-      <div className="flex justify-center py-20">
-        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground/50" />
-      </div>
+      <Page className="max-w-3xl">
+        <Skeleton className="h-32" />
+        <Skeleton className="h-64" />
+      </Page>
     );
   }
 
@@ -313,296 +293,265 @@ export default function ModelDetail() {
 
   if (!current) {
     return (
-      <div className="mx-auto px-6 py-6 max-w-3xl">
-        <div className="flex justify-center py-16">
-          <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-        </div>
-      </div>
+      <Page className="max-w-3xl">
+        <Skeleton className="h-64" />
+      </Page>
     );
   }
 
   return (
-    <div className="mx-auto px-6 py-4 max-w-3xl">
-      {/* Model info card */}
-      <StatCard padding="lg" className="mb-5">
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-secondary flex items-center justify-center">
-              {m.uri ? <Globe size={26} /> : <Cpu size={26} />}
-            </div>
-            <div>
-              <h2 className="text-lg font-bold text-foreground">
-                {m.providerName ? (
-                  <>
-                    <span className="text-muted-foreground font-medium">{m.providerName}</span>
-                    <span className="text-muted-foreground/30 mx-1">/</span>
-                  </>
-                ) : null}
-                {m.displayName || m.name}
-              </h2>
-              {m.inputModalities.length > 0 && (
-                <div className="flex items-center gap-1.5 mt-2">
-                  {m.inputModalities.map((mod) => (
-                    <span
-                      key={mod}
-                      className={cn(
-                        "inline-flex items-center px-2 py-0.5 rounded-lg text-[10px] font-medium border",
-                        modalityColors[mod] ||
-                          "bg-foreground/5 text-muted-foreground border-foreground/10",
-                      )}
-                    >
-                      {mod}
-                    </span>
-                  ))}
-                </div>
-              )}
-              {/* 未激活提示 */}
-              {!m.isActive && (
-                <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
-                  <span className="w-1.5 h-1.5 rounded-full bg-foreground/30 shrink-0" />
-                  {t("dashboard.modelNotActive")}
-                </div>
-              )}
-            </div>
-          </div>
-          <div className="text-right shrink-0">
-            <div className="text-xs text-muted-foreground">
-              {formatContextLength(m.contextLength)} context
-            </div>
-            <div className="text-[11px] text-muted-foreground/60 mt-1">
-              ${formatPrice(m.inPrice / 10000)} / ${formatPrice(m.outPrice / 10000)}
-            </div>
-          </div>
-        </div>
-
-        {/* 未激活：前往链上激活 */}
-        {!m.isActive && (
-          <button
-            type="button"
-            onClick={() => Browser.OpenURL(ACTIVATE_URL)}
-            className="mt-4 w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs rounded-lg bg-foreground/5 text-foreground border border-foreground/10 hover:bg-foreground/10 transition-colors"
+    <Page className="max-w-3xl">
+      <PageHeader
+        title={t("titleBar.modelDetail")}
+        description={t("modelDetail.description")}
+        eyebrow={
+          <Button
+            variant="ghost"
+            size="sm"
+            className="-ml-2 w-fit"
+            onClick={() => setCurrentPage("compute-sharing")}
           >
-            <ExternalLink size={12} />
-            {t("dashboard.activateModel")}
-          </button>
-        )}
-      </StatCard>
+            <ArrowLeftIcon data-icon="inline-start" />
+            {t("common.back")}
+          </Button>
+        }
+      />
+
+      {/* Model info card */}
+      <Card>
+        <CardHeader>
+          <div className="flex items-center gap-3">
+            <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+              {m.uri ? <GlobeIcon className="size-5" /> : <CpuIcon className="size-5" />}
+            </div>
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+              <CardTitle className="truncate">
+                {m.providerName && (
+                  <>
+                    <span className="font-normal text-muted-foreground">{m.providerName}</span>
+                    <span className="mx-1 text-muted-foreground/40">/</span>
+                  </>
+                )}
+                {m.displayName || m.name}
+              </CardTitle>
+              <CardDescription className="truncate font-mono text-xs">{m.name}</CardDescription>
+            </div>
+          </div>
+        </CardHeader>
+
+        <CardContent className="flex flex-col gap-3">
+          <div className="grid grid-cols-2 gap-2">
+            <StatTile
+              label={t("computeSharingPage.context")}
+              value={formatContextLength(m.contextLength)}
+            />
+            <StatTile
+              label={t("computeSharingPage.price")}
+              value={`$${formatPrice(m.inPrice / 10000)} / $${formatPrice(m.outPrice / 10000)}`}
+              valueClassName="font-mono text-sm font-medium"
+            />
+          </div>
+
+          {m.inputModalities.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {m.inputModalities.map((mod) => (
+                <Badge key={mod} variant="outline">
+                  {mod}
+                </Badge>
+              ))}
+            </div>
+          )}
+
+          {/* 未激活提示 */}
+          {!m.isActive && (
+            <Alert>
+              <CircleAlertIcon />
+              <AlertTitle>{t("dashboard.modelNotActive")}</AlertTitle>
+              <AlertDescription>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="mt-2"
+                  onClick={() => Browser.OpenURL(ACTIVATE_URL)}
+                >
+                  <ExternalLinkIcon data-icon="inline-end" />
+                  {t("dashboard.activateModel")}
+                </Button>
+              </AlertDescription>
+            </Alert>
+          )}
+        </CardContent>
+      </Card>
 
       {/* Floating forwarding control */}
-      <div className="fixed bottom-3 right-3 z-40">
-        <button
-          type="button"
-          onClick={handleToggleForwarding}
+      <div className="fixed right-6 bottom-6 z-40">
+        <Button
+          size="lg"
+          className="rounded-4xl shadow-lg ring-1 ring-foreground/10"
           disabled={saving}
-          className="inline-flex items-center gap-2 px-4 py-3 rounded-lg bg-primary/95 text-primary-foreground shadow-lg transition-colors disabled:opacity-50"
+          onClick={handleToggleForwarding}
         >
           {forwardingActive && forwardingAvailable ? (
             <>
-              <Square size={14} />
-              <span className="text-sm font-medium tabular-nums">{formatDuration(elapsed)}</span>
+              <SquareIcon data-icon="inline-start" />
+              <span className="tabular-nums">{formatDuration(elapsed)}</span>
             </>
           ) : forwardingActive ? (
-            <span className="text-sm font-medium">{t("modelDetail.reconnecting")}</span>
+            t("modelDetail.reconnecting")
           ) : current.enabled ? (
-            <span className="text-sm font-medium">{t("modelDetail.starting")}</span>
+            t("modelDetail.starting")
           ) : (
-            <Play size={16} />
+            <>
+              <PlayIcon data-icon="inline-start" />
+              {t("modelDetail.starting")}
+            </>
           )}
-        </button>
+        </Button>
       </div>
 
       {/* Backend config card */}
-      <StatCard padding="lg">
-        <div className="flex items-center gap-2 mb-5">
-          <Link2 size={16} className="text-muted-foreground" />
-          <span className="text-sm font-medium text-foreground">
-            {t("modelDetail.backendConfig")}
-          </span>
-        </div>
-
-        {/* Segment tabs */}
-        <div
-          ref={tabsRef}
-          className="segment-control mb-6 w-full cursor-grab"
-          onMouseDown={(e) => {
-            if (!tabsRef.current) return;
-            dragRef.current = {
-              isDragging: true,
-              startX: e.pageX - tabsRef.current.offsetLeft,
-              scrollLeft: tabsRef.current.scrollLeft,
-              moved: false,
-            };
-            tabsRef.current.style.cursor = "grabbing";
-          }}
-          onMouseMove={(e) => {
-            if (!dragRef.current.isDragging || !tabsRef.current) return;
-            const x = e.pageX - tabsRef.current.offsetLeft;
-            const walk = x - dragRef.current.startX;
-            if (Math.abs(walk) > 3) dragRef.current.moved = true;
-            tabsRef.current.scrollLeft = dragRef.current.scrollLeft - walk;
-          }}
-          onMouseUp={() => {
-            dragRef.current.isDragging = false;
-          }}
-          onMouseLeave={() => {
-            dragRef.current.isDragging = false;
-          }}
-          onTouchStart={(e) => {
-            if (!tabsRef.current) return;
-            dragRef.current = {
-              isDragging: true,
-              startX: e.touches[0].pageX - tabsRef.current.offsetLeft,
-              scrollLeft: tabsRef.current.scrollLeft,
-              moved: false,
-            };
-          }}
-          onTouchMove={(e) => {
-            if (!dragRef.current.isDragging || !tabsRef.current) return;
-            const x = e.touches[0].pageX - tabsRef.current.offsetLeft;
-            const walk = x - dragRef.current.startX;
-            if (Math.abs(walk) > 3) dragRef.current.moved = true;
-            tabsRef.current.scrollLeft = dragRef.current.scrollLeft - walk;
-          }}
-          onTouchEnd={() => {
-            dragRef.current.isDragging = false;
-          }}
-        >
-          {BACKENDS.map((bt) => (
-            <button
-              ref={(el) => {
-                tabRefs.current[bt.key] = el;
-              }}
-              key={bt.key}
-              type="button"
-              onClick={() => {
-                if (dragRef.current.moved) return;
-                if (!forwardingActive) setActiveTab(bt.key);
-              }}
-              disabled={forwardingActive && activeTab !== bt.key}
-              data-active={activeTab === bt.key}
-              className="segment-control-item py-2 disabled:opacity-40 disabled:cursor-not-allowed"
-            >
-              {bt.key === "commercial" ? t("modelDetail.commercial") : bt.label}
-              {m && runningProxies.has(m.name) && activeTab === bt.key && (
-                <span className="ml-1.5 w-1.5 h-1.5 rounded-lg bg-emerald-400 inline-block align-middle" />
-              )}
-            </button>
-          ))}
-        </div>
-
-        {/* Backend header */}
-        <div className="flex items-center justify-between mb-5">
-          <div className="text-sm font-medium text-foreground">
+      <Card>
+        <CardHeader>
+          <CardTitle>{t("modelDetail.backendConfig")}</CardTitle>
+          <CardDescription>
             {t("modelDetail.backendSuffix", {
               backend:
                 activeTab === "commercial"
                   ? t("modelDetail.commercial")
                   : BACKENDS.find((b) => b.key === activeTab)?.label,
             })}
-          </div>
-        </div>
+          </CardDescription>
+        </CardHeader>
 
-        {/* URL input */}
-        <label className="text-[11px] font-medium text-muted-foreground mb-1.5 block uppercase tracking-wider">
-          {activeTab === "commercial" ? t("modelDetail.providerBaseURL") : "Local URL"}
-        </label>
-        <Input
-          value={current.url}
-          onChange={(e) => updateBackend(activeTab, { url: e.target.value })}
-          onBlur={() => {
-            if (current.url !== savedUrls[activeTab]) {
-              handleSave(activeTab, current.url, current.enabled);
-            }
-          }}
-          placeholder={
-            activeTab === "commercial" ? "https://api.openai.com" : "http://localhost:11434"
-          }
-          aria-label={activeTab === "commercial" ? t("modelDetail.providerBaseURL") : "Local URL"}
-          className="h-10 text-sm font-mono bg-secondary/50 border-border"
-          disabled={saving || isRunning}
-        />
-
-        {/* Commercial provider options */}
-        {activeTab === "commercial" && (
-          <div className="mt-4 space-y-4">
-            <div>
-              <label className="text-[11px] font-medium text-muted-foreground mb-1.5 block uppercase tracking-wider">
-                {t("modelDetail.provider")}
-              </label>
-              <Select
-                value={String(current.providerType)}
-                onValueChange={(v) =>
-                  updateBackend(activeTab, {
-                    providerType: Number(v),
-                  })
-                }
-                disabled={isRunning}
+        <CardContent className="flex flex-col gap-4">
+          {/* Backend selector（5 个选项 → ToggleGroup） */}
+          <ToggleGroup
+            type="single"
+            variant="outline"
+            size="sm"
+            spacing={1}
+            value={activeTab}
+            onValueChange={(value) => {
+              if (!value || forwardingActive) return;
+              setActiveTab(value);
+            }}
+            className="w-full overflow-x-auto"
+          >
+            {BACKENDS.map((bt) => (
+              <ToggleGroupItem
+                key={bt.key}
+                value={bt.key}
+                disabled={forwardingActive && activeTab !== bt.key}
+                className="flex-1"
               >
-                <SelectTrigger
-                  aria-label={t("modelDetail.provider")}
-                  className="h-10 w-full bg-secondary/50 border-border"
-                >
-                  <SelectValue placeholder={t("modelDetail.provider")} />
-                </SelectTrigger>
-                <SelectContent>
-                  {providerOptions.map((opt) => (
-                    <SelectItem key={opt.value} value={String(opt.value)}>
-                      {opt.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <label className="text-[11px] font-medium text-muted-foreground mb-1.5 block uppercase tracking-wider">
-                {t("modelDetail.apiKey")}
-              </label>
-              <Input
-                type="password"
-                value={current.apiKey || ""}
-                onChange={(e) => updateBackend(activeTab, { apiKey: e.target.value })}
-                onBlur={() => handleSave(activeTab, current.url, current.enabled)}
-                placeholder={t("modelDetail.apiKeyPlaceholder")}
-                aria-label={t("modelDetail.apiKey")}
-                className="h-10 text-sm font-mono bg-secondary/50 border-border"
-                disabled={saving || isRunning}
-              />
-            </div>
-          </div>
-        )}
+                {bt.key === "commercial" ? t("modelDetail.commercial") : bt.label}
+                {m && runningProxies.has(m.name) && activeTab === bt.key && (
+                  <span className="size-1.5 rounded-full bg-success" aria-hidden />
+                )}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
 
-        {/* Status */}
-        <div className="mt-5 flex items-center gap-2 text-xs">
-          {forwardingActive && forwardingAvailable ? (
-            <>
-              <span className="status-dot status-dot-pulse bg-emerald-400" />
-              <span className="text-muted-foreground">
-                {t("modelDetail.forwardingTo", {
-                  name: m.displayName || m.name,
-                  url: current.url,
-                })}
-              </span>
-            </>
-          ) : forwardingActive ? (
-            <>
-              <span className="status-dot status-dot-pulse bg-amber-400" />
-              <span className="text-muted-foreground">
-                {t("modelDetail.proxyRunningUnavailable")}
-              </span>
-            </>
-          ) : current.enabled ? (
-            <>
-              <Loader2 size={12} className="animate-spin text-muted-foreground" />
-              <span className="text-muted-foreground">{t("modelDetail.startingProxy")}</span>
-            </>
-          ) : (
-            <>
-              <span className="status-dot bg-foreground/15" />
-              <span className="text-muted-foreground">{t("modelDetail.forwardingDisabled")}</span>
-            </>
+          {/* URL input */}
+          <Field>
+            <FieldLabel htmlFor="backend-url">
+              {activeTab === "commercial" ? t("modelDetail.providerBaseURL") : "Local URL"}
+            </FieldLabel>
+            <Input
+              id="backend-url"
+              value={current.url}
+              onChange={(e) => updateBackend(activeTab, { url: e.target.value })}
+              onBlur={() => {
+                if (current.url !== savedUrls[activeTab]) {
+                  handleSave(activeTab, current.url, current.enabled);
+                }
+              }}
+              placeholder={
+                activeTab === "commercial" ? "https://api.openai.com" : "http://localhost:11434"
+              }
+              className="font-mono"
+              disabled={saving || isRunning}
+            />
+          </Field>
+
+          {/* Commercial provider options */}
+          {activeTab === "commercial" && (
+            <FieldGroup className="gap-4">
+              <Field>
+                <FieldLabel htmlFor="backend-provider">{t("modelDetail.provider")}</FieldLabel>
+                <Select
+                  value={String(current.providerType)}
+                  onValueChange={(v) => updateBackend(activeTab, { providerType: Number(v) })}
+                  disabled={isRunning}
+                >
+                  <SelectTrigger id="backend-provider" className="w-full">
+                    <SelectValue placeholder={t("modelDetail.provider")} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      {providerOptions.map((opt) => (
+                        <SelectItem key={opt.value} value={String(opt.value)}>
+                          {opt.label}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+              </Field>
+
+              <Field>
+                <FieldLabel htmlFor="backend-api-key">{t("modelDetail.apiKey")}</FieldLabel>
+                <Input
+                  id="backend-api-key"
+                  type="password"
+                  value={current.apiKey || ""}
+                  onChange={(e) => updateBackend(activeTab, { apiKey: e.target.value })}
+                  onBlur={() => handleSave(activeTab, current.url, current.enabled)}
+                  placeholder={t("modelDetail.apiKeyPlaceholder")}
+                  className="font-mono"
+                  disabled={saving || isRunning}
+                />
+              </Field>
+            </FieldGroup>
           )}
-        </div>
-      </StatCard>
-    </div>
+
+          {/* Status */}
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            {forwardingActive && forwardingAvailable ? (
+              <>
+                <span className="size-2 shrink-0 rounded-full bg-success" aria-hidden />
+                <span>
+                  {t("modelDetail.forwardingTo", {
+                    name: m.displayName || m.name,
+                    url: current.url,
+                  })}
+                </span>
+              </>
+            ) : forwardingActive ? (
+              <>
+                <span className="size-2 shrink-0 rounded-full bg-warning" aria-hidden />
+                <span>{t("modelDetail.proxyRunningUnavailable")}</span>
+              </>
+            ) : current.enabled ? (
+              <>
+                <Spinner />
+                <span>{t("modelDetail.startingProxy")}</span>
+              </>
+            ) : (
+              <>
+                <span className="size-2 shrink-0 rounded-full bg-muted-foreground/30" aria-hidden />
+                <span>{t("modelDetail.forwardingDisabled")}</span>
+              </>
+            )}
+          </div>
+        </CardContent>
+
+        <CardFooter className="justify-end">
+          <Badge variant={isRunning ? "success" : "secondary"}>
+            {isRunning ? t("dashboard.connected") : t("modelDetail.forwardingDisabled")}
+          </Badge>
+        </CardFooter>
+      </Card>
+    </Page>
   );
 }

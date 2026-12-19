@@ -25,7 +25,6 @@
     "bindings",
     "src/components/ui",
     "src/components/theme-provider.tsx",
-    "src/components/mode-toggle.tsx",
   ],
   "exclude": ["wailsjs", "bindings"],
   "references": [

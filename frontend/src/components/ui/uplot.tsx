@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import UPlot from "uplot";
 import "uplot/dist/uPlot.min.css";
 import { cn } from "@/lib/utils";
@@ -8,57 +8,99 @@ interface UPlotChartProps {
   className?: string;
 }
 
-function padData(data: UPlot.AlignedData): UPlot.AlignedData {
-  const [xs, ...rest] = data as [number[], ...(number | null | undefined)[][]];
-  return [
-    xs,
-    ...rest.map((series) => series.map((v) => (v == null ? v : v + 10))),
-  ] as UPlot.AlignedData;
+/** Resolve any CSS color syntax (oklch, hex, named…) to sRGB bytes with a 1×1 canvas probe. */
+function probeColor(cssColor: string): [number, number, number] | null {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1;
+  canvas.height = 1;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  if (!ctx) return null;
+  ctx.clearRect(0, 0, 1, 1);
+  ctx.fillStyle = cssColor;
+  ctx.fillRect(0, 0, 1, 1);
+  const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
+  return a === 0 ? null : [r, g, b];
+}
+
+/** Read a theme token as sRGB bytes so the canvas can match the CSS palette. */
+function readToken(name: string, fallback: [number, number, number]): [number, number, number] {
+  const raw = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  if (!raw) return fallback;
+  return probeColor(raw) ?? fallback;
+}
+
+/**
+ * Increments whenever the applied theme changes. Canvas charts can't consume CSS
+ * variables directly, so they re-read the tokens instead of re-rendering on style.
+ */
+function useThemeEpoch(): number {
+  const [epoch, setEpoch] = useState(0);
+
+  useEffect(() => {
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    const bump = () => setEpoch((n) => n + 1);
+    const observer = new MutationObserver(bump);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class", "style"],
+    });
+    media.addEventListener("change", bump);
+    // The theme class can land after mount, so sample once immediately.
+    bump();
+    return () => {
+      observer.disconnect();
+      media.removeEventListener("change", bump);
+    };
+  }, []);
+
+  return epoch;
 }
 
 export function UPlotChart({ data, className }: UPlotChartProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const uplotRef = useRef<UPlot | null>(null);
+  const dataRef = useRef(data);
+  const themeEpoch = useThemeEpoch();
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: initial chart creation only; data updates via setData
+  dataRef.current = data;
+
+  // Rebuild on theme change so the series picks up the new --chart-1 value.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: data reaches the chart through setData.
   useEffect(() => {
-    if (!containerRef.current) return;
+    const container = containerRef.current;
+    if (!container) return;
 
-    const width = containerRef.current.clientWidth;
-    const height = (width * 40) / 100;
+    // Area chart styling from the shadcn showcase: text-chart-1 stroke, flat 0.28 fill.
+    const [r, g, b] = readToken("--chart-1", [144, 197, 255]);
 
     const opts: UPlot.Options = {
-      width: Math.max(width, 100),
-      height: Math.max(height, 80),
+      width: Math.max(container.clientWidth, 100),
+      height: Math.max(container.clientHeight, 80),
       pxAlign: false,
       cursor: { show: false },
       select: { show: false } as UPlot.Select,
       legend: { show: false },
       scales: {
         x: { time: true },
-        y: { auto: true },
+        y: {
+          range: (_u, _min, max) => [0, max > 0 ? max * 1.12 : 1],
+        },
       },
       axes: [{ show: false }, { show: false }],
       series: [
         { label: "Time", value: () => "" },
         {
           label: "Requests",
-          stroke: "#d7e3e5",
-          fill: (self) => {
-            const gradient = self.ctx.createLinearGradient(0, 0, 0, self.height);
-            gradient.addColorStop(0, "rgba(233, 252, 253, 0.7)");
-            gradient.addColorStop(1, "rgba(233, 252, 253, 0.08)");
-            return gradient;
-          },
-          width: 2,
+          stroke: `rgb(${r}, ${g}, ${b})`,
+          fill: `rgba(${r}, ${g}, ${b}, 0.28)`,
+          width: 1.5,
           points: { show: false },
-          paths: (UPlot.paths.spline as NonNullable<typeof UPlot.paths.spline>)(),
         },
       ],
       padding: [0, 0, 0, 0],
     };
 
-    uplotRef.current = new UPlot(opts, padData(data), containerRef.current);
+    uplotRef.current = new UPlot(opts, dataRef.current, container);
 
     const updateSize = () => {
       if (!containerRef.current || !uplotRef.current) return;
@@ -79,9 +121,7 @@ export function UPlotChart({ data, className }: UPlotChartProps) {
       }
     });
 
-    if (containerRef.current) {
-      ro.observe(containerRef.current);
-    }
+    ro.observe(container);
     window.addEventListener("resize", updateSize);
 
     return () => {
@@ -90,15 +130,13 @@ export function UPlotChart({ data, className }: UPlotChartProps) {
       uplotRef.current?.destroy();
       uplotRef.current = null;
     };
-  }, []);
+  }, [themeEpoch]);
 
   useEffect(() => {
     if (uplotRef.current) {
-      uplotRef.current.setData(padData(data));
+      uplotRef.current.setData(data);
     }
   }, [data]);
 
-  return (
-    <div ref={containerRef} className={cn("w-full h-full min-w-0 overflow-hidden", className)} />
-  );
+  return <div ref={containerRef} className={cn("w-full min-w-0 overflow-hidden", className)} />;
 }
