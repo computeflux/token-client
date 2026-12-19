@@ -119,6 +119,12 @@
     "noResultsDescription": "Try a different search or clear the filters.",
     "description": "Share models through the gateway and manage what is exposed to the network."
   },
+  "update": {
+    "availableTitle": "Update Available",
+    "availableDescription": "A new version {{version}} is available. Update now?",
+    "installNow": "Update Now",
+    "later": "Later"
+  },
   "sidebar": {
     "dashboard": "Dashboard",
     "models": "Model Configuration",

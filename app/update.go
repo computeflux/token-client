@@ -11,7 +11,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/updater/providers/github"
 )
 
-// currentVersion 在构建时通过 -ldflags "-X main.currentVersion=vX.Y.Z" 注入。
+// currentVersion 在构建时通过 -ldflags "-X token-wails/app.currentVersion=vX.Y.Z" 注入。
 // "dev" 表示开发构建（跳过自动更新检查）。
 var currentVersion = "dev"
 
@@ -20,6 +20,9 @@ const updateRepo = "computeflux/token-client"
 
 // updateCheckInterval 后台自动检查更新的间隔。
 const updateCheckInterval = 6 * time.Hour
+
+// initialUpdateCheckDelay 启动后首次静默检查更新的延迟，等待前端首屏与事件监听就绪。
+const initialUpdateCheckDelay = 5 * time.Second
 
 // matchUpdateAsset 自定义资产匹配器：
 // wails 默认匹配器要求文件名同时含 platform+arch 子串，而我们的 macOS
@@ -76,14 +79,16 @@ func InitUpdater(wailsApp *application.App, windowRef application.Window) {
 		ver = ver[1:]
 	}
 
+	// 后台检查使用静默 Check()（仅发出 updater 事件给前端提示），不主动弹窗；
+	// 用户确认更新后再调用 CheckForUpdates() 打开内置更新窗口。
 	if err := wailsApp.Updater.Init(updater.Config{
 		CurrentVersion: ver,
 		Providers:      []updater.Provider{gh},
-		CheckInterval:  updateCheckInterval,
 	}); err != nil {
 		log.Printf("[UPDATE] updater init failed: %v", err)
 		return
 	}
+	go startUpdateCheckLoop(wailsApp)
 	log.Printf("[UPDATE] auto-update enabled (current=%s, repo=%s, check every %v)",
 		currentVersion, updateRepo, updateCheckInterval)
 }
@@ -113,4 +118,32 @@ func runUpdateCheck(wailsApp *application.App) {
 		}
 		log.Printf("[UPDATE] check failed: %v", err)
 	}
+}
+
+// startUpdateCheckLoop 启动后延迟执行首次静默检查，此后按 updateCheckInterval 周期检查。
+func startUpdateCheckLoop(wailsApp *application.App) {
+	time.Sleep(initialUpdateCheckDelay)
+	for {
+		checkForUpdateSilently(wailsApp)
+		time.Sleep(updateCheckInterval)
+	}
+}
+
+// checkForUpdateSilently 调用 Updater.Check()：发现新版本时会发出
+// wails:updater:update-available 事件（前端监听并提示），不会主动弹出更新窗口。
+func checkForUpdateSilently(wailsApp *application.App) {
+	rel, err := wailsApp.Updater.Check(context.Background())
+	if err != nil {
+		if strings.Contains(err.Error(), "no asset for") {
+			log.Printf("[UPDATE] latest release has no asset for this platform, skipped")
+			return
+		}
+		log.Printf("[UPDATE] check failed: %v", err)
+		return
+	}
+	if rel == nil {
+		log.Printf("[UPDATE] up to date (current=%s)", currentVersion)
+		return
+	}
+	log.Printf("[UPDATE] update available: %s -> %s", currentVersion, rel.Version)
 }

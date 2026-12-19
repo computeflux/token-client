@@ -119,6 +119,12 @@
     "sharedModels": "{{count}} Modell(e) werden geteilt",
     "description": "Teile Modelle über das Gateway und verwalte, was im Netzwerk bereitgestellt wird."
   },
+  "update": {
+    "availableTitle": "Update verfügbar",
+    "availableDescription": "Eine neue Version {{version}} ist verfügbar. Jetzt aktualisieren?",
+    "installNow": "Jetzt aktualisieren",
+    "later": "Später"
+  },
   "sidebar": {
     "dashboard": "Dashboard",
     "models": "Modellkonfiguration",

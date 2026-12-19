@@ -119,6 +119,12 @@
     "sharedModels": "{{count}} 個のモデルを共有中",
     "description": "ゲートウェイ経由でモデルを共有し、公開するモデルを管理します。"
   },
+  "update": {
+    "availableTitle": "新しいバージョンがあります",
+    "availableDescription": "新しいバージョン {{version}} が公開されました。今すぐ更新しますか？",
+    "installNow": "今すぐ更新",
+    "later": "後で"
+  },
   "sidebar": {
     "dashboard": "ダッシュボード",
     "models": "モデル設定",

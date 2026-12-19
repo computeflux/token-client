@@ -5,7 +5,7 @@ Token Client 使用 Wails v3 内置 Updater 实现跨平台（Windows / Linux / 
 
 ## 工作流程
 
-1. **版本注入**：构建时通过 `-ldflags "-X main.currentVersion=<版本>"` 注入当前版本
+1. **版本注入**：构建时通过 `-ldflags "-X token-wails/app.currentVersion=<版本>"` 注入当前版本
    （dev 构建显示 `dev`，自动跳过更新检查）
 2. **检查更新**：
    - 手动：tray 菜单「Check for Updates…」、Dashboard 顶部「检查更新」按钮
@@ -71,4 +71,4 @@ https://v3.wails.io/tutorials/04-self-update-a-wails-app/ 的签名章节接入�
 | `.github/workflows/release.yml` | 三平台并行构建（含 dmg）+ 合并 SHA256SUMS + 发布（push tag 自动触发） |
 | `hack/bump_version.sh` | 版本递增 + commit + tag + push |
 | `hack/package_linux.sh` / `hack/package_macos.sh` | 现有 deb/dmg 打包（注入版本号） |
-| `build/{linux,darwin}/Taskfile.yml` | `-X main.currentVersion={{.APP_VERSION}}` 注入 |
+| `build/{linux,darwin}/Taskfile.yml` | `-X token-wails/app.currentVersion={{.APP_VERSION}}` 注入 |

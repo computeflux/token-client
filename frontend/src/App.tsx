@@ -1,5 +1,6 @@
 import Layout from "@/components/Layout";
 import PageRouter from "@/components/PageRouter";
+import UpdateNotifier from "@/components/UpdateNotifier";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { AuthProvider } from "@/contexts/AuthContext";
@@ -19,6 +20,7 @@ function App() {
                 {/* 登录非必须：未登录提示由各页面内的 LoginBanner 负责 */}
                 <Layout>
                   <Toaster />
+                  <UpdateNotifier />
                   <PageRouter />
                 </Layout>
               </ErrorLogProvider>

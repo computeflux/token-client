@@ -119,6 +119,12 @@
     "sharedModels": "모델 {{count}}개 공유 중",
     "description": "게이트웨이를 통해 모델을 공유하고 네트워크에 노출되는 모델을 관리하세요."
   },
+  "update": {
+    "availableTitle": "새 버전이 있습니다",
+    "availableDescription": "새 버전 {{version}}이(가) 출시되었습니다. 지금 업데이트하시겠습니까?",
+    "installNow": "지금 업데이트",
+    "later": "나중에"
+  },
   "sidebar": {
     "dashboard": "대시보드",
     "models": "모델 설정",

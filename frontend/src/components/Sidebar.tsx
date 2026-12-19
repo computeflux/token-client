@@ -3,16 +3,18 @@ import TrafficLights from "@/components/TrafficLights";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
+import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { useErrorLog } from "@/contexts/ErrorLogContext";
 import { useNavigation } from "@/contexts/NavigationContext";
 import { cn } from "@/lib/utils";
-import { AlertTriangleIcon, CpuIcon, RouteIcon, Share2Icon } from "lucide-react";
+import { AlertTriangleIcon, CpuIcon, DownloadIcon, RouteIcon, Share2Icon } from "lucide-react";
 import type React from "react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import {
+  CheckForUpdates,
   GetCurrentVersion,
   GetPlatform,
   GetPreventSleep,
@@ -50,6 +52,7 @@ const Sidebar: React.FC = () => {
   const [isMacOS, setIsMacOS] = useState(false);
   const [preventSleep, setPreventSleepState] = useState(true);
   const [version, setVersion] = useState("dev");
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
 
   useEffect(() => {
     GetPlatform().then((p) => setIsMacOS(p === "darwin"));
@@ -64,6 +67,20 @@ const Sidebar: React.FC = () => {
     }
     SetPreventSleep(enable);
     setPreventSleepState(enable);
+  };
+
+  const handleCheckUpdate = async () => {
+    setCheckingUpdate(true);
+    try {
+      const result = (await CheckForUpdates()) as { ok?: boolean; message?: string } | undefined;
+      if (result && result.ok === false) {
+        toast.info(String(result.message || ""));
+      }
+    } catch (err) {
+      toast.error(String(err));
+    } finally {
+      setTimeout(() => setCheckingUpdate(false), 3000);
+    }
   };
 
   return (
@@ -132,6 +149,25 @@ const Sidebar: React.FC = () => {
               onCheckedChange={handleSleepToggle}
             />
           </Field>
+        )}
+        {version !== "dev" && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className={cn(
+              "h-9 w-full justify-start gap-2.5 rounded-xl px-3 font-medium",
+              "hover:bg-sidebar-accent hover:text-sidebar-accent-foreground dark:hover:bg-sidebar-accent",
+            )}
+            disabled={checkingUpdate}
+            onClick={handleCheckUpdate}
+          >
+            {checkingUpdate ? (
+              <Spinner data-icon="inline-start" />
+            ) : (
+              <DownloadIcon data-icon="inline-start" />
+            )}
+            <span className="truncate">{t("dashboard.checkUpdate")}</span>
+          </Button>
         )}
         <p className="text-xs text-muted-foreground tabular-nums">v{version}</p>
       </div>

@@ -100,7 +100,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           CGO_ENABLED=1 go build -tags production -trimpath \
-            -ldflags "-X main.currentVersion=${{ steps.ver.outputs.ver }} -w -s" \
+            -ldflags "-X token-wails/app.currentVersion=${{ steps.ver.outputs.ver }} -w -s" \
             -o "bin/${{ matrix.asset }}" .
       - name: 打包 deb 安装包
         if: runner.os == 'Linux'
@@ -162,7 +162,7 @@ jobs:
         shell: bash
         run: |
           go build -tags production -trimpath \
-            -ldflags "-X main.currentVersion=${{ steps.ver.outputs.ver }} -w -s" \
+            -ldflags "-X token-wails/app.currentVersion=${{ steps.ver.outputs.ver }} -w -s" \
             -o "bin/${{ matrix.asset }}" .
 
       - name: 生成平台 SHA256SUMS
