@@ -50,6 +50,8 @@
   --destructive: #e40014;
   --destructive-foreground: #fcf3f3;
   --border: #e5e5e5;
+  /* 窗口外框：按窗口主色（--sidebar）与对比色混合，深色变淡、浅色加深 */
+  --window-border: color-mix(in oklab, var(--sidebar), var(--sidebar-foreground) 26%);
   --input: #e5e5e5;
   --ring: #a1a1a1;
   --chart-1: #90c5ff;
@@ -647,6 +649,7 @@
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-border: var(--border);
+  --color-window-border: var(--window-border);
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-chart-1: var(--chart-1);

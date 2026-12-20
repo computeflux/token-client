@@ -44,7 +44,7 @@ const AppHeader: React.FC = () => {
       className="sticky top-0 z-50 flex h-14 shrink-0 text-sidebar-foreground backdrop-blur"
       style={{ "--wails-draggable": "drag" } as React.CSSProperties}
     >
-      <div className="mx-auto flex h-full w-full max-w-5xl items-center gap-2 px-2">
+      <div className="mx-auto flex h-full w-full items-center gap-2 px-2">
         <div className="flex min-w-0 flex-1 items-center gap-2" />
 
         <div className="flex shrink-0 items-center gap-1" style={noDrag}>

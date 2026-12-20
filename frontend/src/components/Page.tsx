@@ -7,7 +7,7 @@ function Page({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="page"
       className={cn(
-        "mx-auto @container/page flex w-full max-w-5xl flex-col gap-6 px-6 py-8",
+        "mx-auto @container/page flex w-full flex-col gap-6 px-6 py-8",
         className,
       )}
       {...props}

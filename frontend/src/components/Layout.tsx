@@ -24,14 +24,17 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
 
   return (
     <div
-      className={cn("flex h-screen overflow-hidden", isLinux && "border border-border shadow-2xl")}
+      className={cn(
+        "flex h-screen overflow-hidden",
+        isLinux && "border border-window-border shadow-2xl",
+      )}
     >
       {/* 原生 resize 手柄（最小宽高由 Go 端 MinWidth/MinHeight 约束） */}
       <ResizeHandles />
       <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col">
         <AppHeader />
-        <main className="relative m-2 min-h-0 flex-1 overflow-y-auto rounded-[min(var(--radius-4xl),24px)] bg-background">
+        <main className="relative m-2 min-h-0 flex-1 overflow-y-auto rounded-[15px] bg-background">
           <div className="relative min-h-full">{children}</div>
         </main>
       </div>
