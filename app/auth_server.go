@@ -26,6 +26,8 @@ func AuthCallbackMiddleware(ins *App) application.Middleware {
 				}
 			}
 			if r.URL.Path == "/auth/callback" {
+				w.Header().Set("Cache-Control", "no-store")
+				w.Header().Set("Referrer-Policy", "no-referrer")
 				ins.handleAuthCallbackHTTP(w, r)
 				return
 			}

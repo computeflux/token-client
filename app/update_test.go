@@ -15,8 +15,11 @@ func TestMatchUpdateAssetSkipsServerAndCLI(t *testing.T) {
 		{Name: "token-client-linux-amd64"},
 		{Name: "token-client-server-linux-arm64"},
 		{Name: "token-client-linux-arm64"},
+		{Name: "token-client-server-darwin-universal"},
 		{Name: "token-client-darwin-universal.dmg"},
 		{Name: "token-client-darwin-universal.zip"},
+		{Name: "token-client-server-windows-amd64.exe"},
+		{Name: "token-client-windows-amd64.exe"},
 	}
 
 	cases := []struct {
@@ -38,6 +41,11 @@ func TestMatchUpdateAssetSkipsServerAndCLI(t *testing.T) {
 			name:   "darwin falls back to universal zip",
 			req:    updater.CheckRequest{Platform: "darwin", Arch: "arm64"},
 			expect: "token-client-darwin-universal.zip",
+		},
+		{
+			name:   "windows amd64 ignores server",
+			req:    updater.CheckRequest{Platform: "windows", Arch: "amd64"},
+			expect: "token-client-windows-amd64.exe",
 		},
 	}
 

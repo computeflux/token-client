@@ -123,6 +123,22 @@ jobs:
         if: runner.os == 'macOS'
         run: |
           APP_VERSION="${{ steps.ver.outputs.ver }}" wails3 task darwin:package
+      - name: 构建 macOS Server 二进制（universal）
+        if: runner.os == 'macOS'
+        run: |
+          CGO_ENABLED=1 GOOS=darwin GOARCH=amd64 \
+            CGO_CFLAGS="-mmacosx-version-min=12.0" CGO_LDFLAGS="-mmacosx-version-min=12.0" MACOSX_DEPLOYMENT_TARGET=12.0 \
+            go build -tags server,production -trimpath \
+            -ldflags "-X token-wails/app.currentVersion=${{ steps.ver.outputs.ver }} -w -s" \
+            -o bin/token-client-server-darwin-amd64 .
+          CGO_ENABLED=1 GOOS=darwin GOARCH=arm64 \
+            CGO_CFLAGS="-mmacosx-version-min=12.0" CGO_LDFLAGS="-mmacosx-version-min=12.0" MACOSX_DEPLOYMENT_TARGET=12.0 \
+            go build -tags server,production -trimpath \
+            -ldflags "-X token-wails/app.currentVersion=${{ steps.ver.outputs.ver }} -w -s" \
+            -o bin/token-client-server-darwin-arm64 .
+          lipo -create -output bin/token-client-server-darwin-universal \
+            bin/token-client-server-darwin-amd64 bin/token-client-server-darwin-arm64
+          rm -f bin/token-client-server-darwin-amd64 bin/token-client-server-darwin-arm64
       - name: 打包 zip（updater 资产）
         if: runner.os == 'macOS'
         working-directory: bin
@@ -164,6 +180,13 @@ jobs:
           go build -tags production -trimpath \
             -ldflags "-X token-wails/app.currentVersion=${{ steps.ver.outputs.ver }} -w -s" \
             -o "bin/${{ matrix.asset }}" .
+      - name: 构建 Windows Server 二进制
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          go build -tags server,production -trimpath \
+            -ldflags "-X token-wails/app.currentVersion=${{ steps.ver.outputs.ver }} -w -s" \
+            -o "bin/token-client-server-windows-amd64.exe" .
 
       - name: 生成平台 SHA256SUMS
         shell: bash
@@ -174,9 +197,11 @@ jobs:
           if [ -f token-client-darwin-universal.dmg ]; then
             sha256sum token-client-darwin-universal.dmg >> SHA256SUMS
           fi
-          if [ -n "${{ matrix.arch }}" ] && [ -f "token-client-server-linux-${{ matrix.arch }}" ]; then
-            sha256sum "token-client-server-linux-${{ matrix.arch }}" >> SHA256SUMS
-          fi
+          for f in token-client-server-*; do
+            if [ -f "$f" ]; then
+              sha256sum "$f" >> SHA256SUMS
+            fi
+          done
           cat SHA256SUMS
 
       - name: 上传构建产物

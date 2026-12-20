@@ -50,10 +50,14 @@ func matchUpdateAsset(req updater.CheckRequest, assets []github.ReleaseAsset) in
 		}
 	}
 
-	// 第二遍：macOS universal 资产兜底（任意架构通用；排除 dmg 安装包）
+	// 第二遍：macOS universal 资产兜底（任意架构通用；排除 dmg 安装包、
+	// CLI / server 二进制等独立分发资产）
 	if plat == "darwin" {
 		for i, a := range assets {
 			name := strings.ToLower(a.Name)
+			if strings.HasPrefix(name, "computeflux-cli") || strings.HasPrefix(name, "token-client-server") {
+				continue
+			}
 			if strings.Contains(name, "darwin") && strings.Contains(name, "universal") &&
 				!strings.HasSuffix(name, ".dmg") {
 				return i
