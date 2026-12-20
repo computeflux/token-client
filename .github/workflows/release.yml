@@ -106,12 +106,12 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           ./hack/package_deb.sh "bin/${{ matrix.asset }}" "${{ steps.ver.outputs.ver }}" build "${{ matrix.arch }}"
-      - name: 构建 CLI（computeflux-cli）
+      - name: 构建 Server 二进制
         if: runner.os == 'Linux'
         run: |
-          CGO_ENABLED=0 go build -trimpath \
-            -ldflags "-w -s" \
-            -o "bin/computeflux-cli-linux-${{ matrix.arch }}" ./cmd
+          CGO_ENABLED=1 go build -tags server,production -trimpath \
+            -ldflags "-X token-wails/app.currentVersion=${{ steps.ver.outputs.ver }} -w -s" \
+            -o "bin/token-client-server-linux-${{ matrix.arch }}" .
 
       # ── macOS ────────────────────────────────────────────
       - name: 重新生成应用图标（确保与 build/appicon.png 一致）
@@ -174,8 +174,8 @@ jobs:
           if [ -f token-client-darwin-universal.dmg ]; then
             sha256sum token-client-darwin-universal.dmg >> SHA256SUMS
           fi
-          if [ -n "${{ matrix.arch }}" ]; then
-            sha256sum "computeflux-cli-linux-${{ matrix.arch }}" >> SHA256SUMS
+          if [ -n "${{ matrix.arch }}" ] && [ -f "token-client-server-linux-${{ matrix.arch }}" ]; then
+            sha256sum "token-client-server-linux-${{ matrix.arch }}" >> SHA256SUMS
           fi
           cat SHA256SUMS
 

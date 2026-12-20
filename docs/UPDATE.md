@@ -27,7 +27,8 @@ Token Client 使用 Wails v3 内置 Updater 实现跨平台（Windows / Linux / 
 
 push 的 `v*` tag 自动触发：
 1. **三平台并行构建**（各平台独立 Runner，互不共享文件系统）：
-   - ubuntu-latest → `token-client-linux-amd64`（GTK 依赖自动安装）
+   - ubuntu-latest → `token-client-linux-amd64`（GTK 依赖自动安装）+ `token-client-server-linux-amd64`（server 模式，`-tags server,production`）
+   - ubuntu-24.04-arm → `token-client-linux-arm64` + `token-client-server-linux-arm64`
    - macos-latest → `token-client-darwin-universal.zip`（updater 资产）+ `token-client-darwin-universal.dmg`（安装包，create-dmg）
    - windows-latest → `token-client-windows-amd64.exe`
 2. **汇总合并**：下载三平台产物，按资产名合并 `SHA256SUMS`（不丢条目）
