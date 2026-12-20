@@ -156,7 +156,7 @@ const Sidebar: React.FC = () => {
       </div>
       {isMacOS ? (
         <div className="shrink-0" style={{ "--wails-draggable": "drag" } as React.CSSProperties}>
-          <div className="flex h-7 items-center px-4">
+          <div className="flex h-7 items-center px-4 mt-2">
             <TrafficLights />
           </div>
           <div className="flex h-9 min-w-0 items-center gap-2 mt-2 px-4 pb-1">
