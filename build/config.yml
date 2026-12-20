@@ -9,7 +9,7 @@ info:
   description: "AI Model Forwarding Proxy"
   copyright: "(c) 2024, Token Client"
   comments: ""
-  version: "0.0.19"
+  version: "0.0.20"
 
 dev_mode:
   root_path: .
