@@ -11,15 +11,40 @@
 
 Клиент-прокси для пересылки запросов к AI-моделям: поддерживает настольное приложение (окно Wails) и режим Server (HTTP-сервис без GUI); пересылает запросы к моделям на локальные или удалённые бэкенды через расширение Chrome или API.
 
-## Однострочная установка серверного режима
+## Установка
 
-### Linux / macOS
+Выберите один из режимов: **Desktop-клиент** (GUI) или **Server** (HTTP-сервис без интерфейса).
+
+### Вариант 1: Desktop-клиент (GUI)
+
+Скачайте установщик для вашей платформы со страницы [GitHub Releases](https://github.com/computeflux/token-client/releases):
+
+- **Linux (Debian / Ubuntu)**: скачайте `token-client_<version>_amd64.deb` (или `arm64.deb`) и установите:
+  ```bash
+  sudo apt install ./token-client_<version>_amd64.deb
+  ```
+- **Linux (портативная версия)**: скачайте `token-client-linux-amd64` (или `arm64`) и запустите:
+  ```bash
+  chmod +x token-client-linux-amd64
+  ./token-client-linux-amd64
+  ```
+- **macOS**: скачайте `token-client-darwin-universal.dmg`, откройте и перетащите `token-client.app` в
+  Applications (или используйте `.zip`).
+- **Windows**: скачайте `token-client-windows-amd64.exe` и запустите.
+
+Настольные сборки поддерживают автоматическое обновление внутри приложения.
+
+### Вариант 2: Server-режим (HTTP-сервис без интерфейса)
+
+#### Однострочная установка
+
+Linux / macOS:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/computeflux/token-client/main/hack/install-server.sh | sh
 ```
 
-### Windows (PowerShell)
+Windows (PowerShell):
 
 ```powershell
 irm https://raw.githubusercontent.com/computeflux/token-client/main/hack/install-server.ps1 | iex
@@ -38,7 +63,7 @@ token-client-server
 
 Больше параметров (конкретная версия, каталог установки, пользовательский источник загрузки) и инструкция по удалению — в [docs/SERVER.md](./docs/SERVER.md).
 
-### Однострочное удаление
+#### Однострочное удаление
 
 Linux / macOS:
 
@@ -51,10 +76,6 @@ Windows (PowerShell):
 ```powershell
 irm https://raw.githubusercontent.com/computeflux/token-client/main/hack/uninstall-server.ps1 | iex
 ```
-
-## Настольный клиент
-
-Установщики и исполняемые файлы для настольного клиента доступны в [GitHub Releases](https://github.com/computeflux/token-client/releases).
 
 ## Документация
 

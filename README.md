@@ -13,15 +13,41 @@ AI model forwarding proxy client: supports a desktop app (Wails window) and a he
 (HTTP service), forwarding model requests to local or remote model backends via the browser extension
 or API.
 
-## Server Mode One-Line Install
+## Installation
 
-### Linux / macOS
+Choose either **Desktop Client** (GUI) or **Server Mode** (headless HTTP service).
+
+### Option 1: Desktop Client (GUI)
+
+Download the installer for your platform from
+[GitHub Releases](https://github.com/computeflux/token-client/releases):
+
+- **Linux (Debian / Ubuntu)**: download `token-client_<version>_amd64.deb` (or `arm64.deb`) and install:
+  ```bash
+  sudo apt install ./token-client_<version>_amd64.deb
+  ```
+- **Linux (portable)**: download `token-client-linux-amd64` (or `arm64`), then run:
+  ```bash
+  chmod +x token-client-linux-amd64
+  ./token-client-linux-amd64
+  ```
+- **macOS**: download `token-client-darwin-universal.dmg`, open it and drag `token-client.app` to
+  Applications (or use the `.zip`).
+- **Windows**: download `token-client-windows-amd64.exe` and run it.
+
+Desktop builds include in-app auto-update.
+
+### Option 2: Server Mode (headless HTTP service)
+
+#### One-Line Install
+
+Linux / macOS:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/computeflux/token-client/main/hack/install-server.sh | sh
 ```
 
-### Windows (PowerShell)
+Windows (PowerShell):
 
 ```powershell
 irm https://raw.githubusercontent.com/computeflux/token-client/main/hack/install-server.ps1 | iex
@@ -42,7 +68,7 @@ The installer detects your OS/architecture, downloads the matching release asset
 For more options (specific version, install directory, custom download mirror) and uninstall
 instructions, see [docs/SERVER.md](./docs/SERVER.md).
 
-### One-Line Uninstall
+#### One-Line Uninstall
 
 Linux / macOS:
 
@@ -55,11 +81,6 @@ Windows (PowerShell):
 ```powershell
 irm https://raw.githubusercontent.com/computeflux/token-client/main/hack/uninstall-server.ps1 | iex
 ```
-
-## Desktop Client
-
-Desktop installers and binaries are available in
-[GitHub Releases](https://github.com/computeflux/token-client/releases).
 
 ## Documentation
 

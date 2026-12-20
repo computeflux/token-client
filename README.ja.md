@@ -11,15 +11,40 @@
 
 AI モデル転送プロキシクライアント：デスクトップ版（Wails ウィンドウ）と Server モード（GUI なしの HTTP サービス）をサポートし、Chrome 拡張機能または API 経由でモデルリクエストをローカル／リモートのモデルバックエンドへ転送します。
 
-## Server モードのワンラインインストール
+## インストール
 
-### Linux / macOS
+**デスクトップクライアント**（GUI）と **Server モード**（ヘッドレス HTTP サービス）のいずれかを選択してインストールできます。
+
+### 方法 1：デスクトップクライアント（GUI）
+
+[GitHub Releases](https://github.com/computeflux/token-client/releases) からお使いのプラットフォーム向けのインストーラーをダウンロードしてください：
+
+- **Linux（Debian / Ubuntu）**：`token-client_<version>_amd64.deb`（または `arm64.deb`）をダウンロードしてインストール：
+  ```bash
+  sudo apt install ./token-client_<version>_amd64.deb
+  ```
+- **Linux（ポータブル版）**：`token-client-linux-amd64`（または `arm64`）をダウンロードして実行：
+  ```bash
+  chmod +x token-client-linux-amd64
+  ./token-client-linux-amd64
+  ```
+- **macOS**：`token-client-darwin-universal.dmg` をダウンロードし、開いて `token-client.app` を
+  Applications にドラッグ（または `.zip` を使用）。
+- **Windows**：`token-client-windows-amd64.exe` をダウンロードして実行。
+
+デスクトップ版はアプリ内自動アップデートに対応しています。
+
+### 方法 2：Server モード（ヘッドレス HTTP サービス）
+
+#### ワンラインインストール
+
+Linux / macOS：
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/computeflux/token-client/main/hack/install-server.sh | sh
 ```
 
-### Windows（PowerShell）
+Windows（PowerShell）：
 
 ```powershell
 irm https://raw.githubusercontent.com/computeflux/token-client/main/hack/install-server.ps1 | iex
@@ -38,7 +63,7 @@ token-client-server
 
 その他のオプション（バージョン指定、インストール先ディレクトリ、カスタムダウンロード先）やアンインストール方法は [docs/SERVER.md](./docs/SERVER.md) を参照してください。
 
-### ワンラインアンインストール
+#### ワンラインアンインストール
 
 Linux / macOS：
 
@@ -51,10 +76,6 @@ Windows（PowerShell）：
 ```powershell
 irm https://raw.githubusercontent.com/computeflux/token-client/main/hack/uninstall-server.ps1 | iex
 ```
-
-## デスクトップクライアント
-
-デスクトップ版のインストーラーと実行ファイルは [GitHub Releases](https://github.com/computeflux/token-client/releases) から入手できます。
 
 ## ドキュメント
 
