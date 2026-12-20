@@ -1,6 +1,7 @@
 import { Events } from "@wailsio/runtime";
 import type React from "react";
 import { type ReactNode, createContext, useCallback, useContext, useEffect, useState } from "react";
+import { toast } from "sonner";
 import { GetAuthStatus, Logout, StartLogin } from "../../bindings/token-wails/app/app.js";
 
 // ── Types ───────────────────────────────────────────────────
@@ -23,7 +24,8 @@ interface AuthState {
 }
 
 interface AuthContextType extends AuthState {
-  startLogin: (authUrl?: string) => void;
+  /** 返回 true 表示当前页面已被重定向到 dapp 登录页（server 模式） */
+  startLogin: (authUrl?: string) => Promise<boolean>;
   logout: () => void;
   getAuthStatus: () => void;
 }
@@ -81,17 +83,24 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     setState((prev) => ({ ...prev, loading: true, error: null }));
     try {
       const result = await StartLogin(authUrl || "");
+      const loginUrl = result.loginUrl || "";
+      if (result.redirect && loginUrl) {
+        window.location.assign(loginUrl);
+        return true;
+      }
       setState((prev) => ({
         ...prev,
-        loginUrl: result.loginUrl || "",
+        loginUrl,
         loading: false,
       }));
+      return false;
     } catch (err) {
       setState((prev) => ({
         ...prev,
         loading: false,
         error: String(err),
       }));
+      return false;
     }
   }, []);
 
@@ -104,6 +113,18 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       console.error("Logout error:", err);
       setState((prev) => ({ ...prev, loading: false }));
     }
+  }, []);
+
+  // server 模式授权回调失败时，Go 侧会重定向到 /?auth_error=...，这里提示并清理参数
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const authError = params.get("auth_error");
+    if (!authError) return;
+    toast.error(authError);
+    params.delete("auth_error");
+    const query = params.toString();
+    const nextUrl = `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`;
+    window.history.replaceState({}, "", nextUrl);
   }, []);
 
   // 轮询登录状态（避免 Events.On 竞态）

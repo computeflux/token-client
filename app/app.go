@@ -34,6 +34,8 @@ type App struct {
 	accessToken  string
 	refreshToken string
 	user         *UserInfo
+	authState    string
+	serverOrigin string
 	mu           sync.Mutex
 
 	// models cache for dashboard stats

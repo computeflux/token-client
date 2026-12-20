@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 type UserInfo struct {
@@ -92,7 +93,32 @@ func (a *App) clearAuth() {
 	os.Remove(authFilePath())
 }
 
-// ── StartLogin — 打开浏览器，用自定义协议回调 ──────────────────
+func (a *App) loginRedirectURI() string {
+	if !isServerMode() {
+		return "compute-flux-token-client://callback"
+	}
+	a.mu.Lock()
+	origin := a.serverOrigin
+	a.mu.Unlock()
+	if origin == "" {
+		origin = "http://localhost:8080"
+	}
+	return strings.TrimRight(origin, "/") + "/auth/callback"
+}
+
+func buildLoginURL(authURL, redirectURI, state string) string {
+	u, err := url.Parse(authURL)
+	if err != nil {
+		return authURL
+	}
+	q := u.Query()
+	q.Set("redirect_uri", redirectURI)
+	q.Set("state", state)
+	u.RawQuery = q.Encode()
+	return u.String()
+}
+
+// ── StartLogin — 桌面端打开浏览器（自定义协议回调）；server 模式由前端跳转 dapp ──
 
 func (a *App) StartLogin(providedURL string) map[string]interface{} {
 	authURL := defaultLoginURL
@@ -100,35 +126,22 @@ func (a *App) StartLogin(providedURL string) map[string]interface{} {
 		authURL = providedURL
 	}
 
-	loginURL := fmt.Sprintf("%s%credirect_uri=%s&state=%s",
-		authURL,
-		separator(authURL),
-		"compute-flux-token-client://callback",
-		generateState(),
-	)
+	state := generateState()
+	a.mu.Lock()
+	a.authState = state
+	a.mu.Unlock()
 
-	a.wailsApp.Browser.OpenURL(loginURL)
+	loginURL := buildLoginURL(authURL, a.loginRedirectURI(), state)
+
+	if !isServerMode() {
+		a.wailsApp.Browser.OpenURL(loginURL)
+	}
 
 	return map[string]interface{}{
 		"loggedIn": false,
 		"loginUrl": loginURL,
+		"redirect": isServerMode(),
 	}
-}
-
-func separator(u string) byte {
-	if contains(u, '?') {
-		return '&'
-	}
-	return '?'
-}
-
-func contains(s string, c byte) bool {
-	for i := 0; i < len(s); i++ {
-		if s[i] == c {
-			return true
-		}
-	}
-	return false
 }
 
 // TestAuthCallback 开发调试用：手动传入回调 URL 模拟协议唤醒
@@ -136,16 +149,38 @@ func (a *App) TestAuthCallback(rawURL string) {
 	a.HandleAuthCallback(rawURL)
 }
 
-// ── handleAuthCallback — 处理自定义协议回调 ──────────────────
+// ── handleAuthCallback — 处理自定义协议 / HTTP 回调 ──────────────────
 
+// HandleAuthCallback 处理桌面端自定义协议回调及测试回调。
 func (a *App) HandleAuthCallback(rawURL string) {
+	if err := a.processAuthCallback(rawURL); err != nil {
+		log.Printf("[AUTH] callback failed: %v", err)
+	}
+}
+
+// processAuthCallback 解析授权回调并保存登录态；供桌面自定义协议与 server HTTP 回调共用。
+func (a *App) processAuthCallback(rawURL string) error {
 	parsed, err := url.Parse(rawURL)
 	if err != nil {
-		log.Printf("[AUTH] invalid callback URL: %v", err)
-		return
+		return fmt.Errorf("invalid callback URL: %w", err)
 	}
 
 	q := parsed.Query()
+
+	if errCode := qval2(q, "error"); errCode != "" {
+		desc := qval2(q, "error_description")
+		if desc != "" {
+			return fmt.Errorf("%s: %s", errCode, desc)
+		}
+		return fmt.Errorf("%s", errCode)
+	}
+
+	a.mu.Lock()
+	expectedState := a.authState
+	a.mu.Unlock()
+	if expectedState != "" && qval2(q, "state") != expectedState {
+		return fmt.Errorf("invalid state")
+	}
 
 	accessToken := qval2(q, "access_token", "accessToken")
 	refreshToken := qval2(q, "refresh_token", "refreshToken")
@@ -155,8 +190,7 @@ func (a *App) HandleAuthCallback(rawURL string) {
 	walletAddress := qval2(q, "wallet_address", "walletAddress")
 
 	if accessToken == "" {
-		log.Printf("[AUTH] missing access_token in callback")
-		return
+		return fmt.Errorf("missing access_token in callback")
 	}
 
 	// 解析成功，清除旧账户数据
@@ -171,6 +205,7 @@ func (a *App) HandleAuthCallback(rawURL string) {
 	}
 
 	a.mu.Lock()
+	a.authState = ""
 	a.accessToken = accessToken
 	a.refreshToken = refreshToken
 	a.user = user
@@ -190,8 +225,11 @@ func (a *App) HandleAuthCallback(rawURL string) {
 		},
 	})
 
-	a.windowRef.Show()
+	if !isServerMode() && a.windowRef != nil {
+		a.windowRef.Show()
+	}
 	log.Printf("[AUTH] login success, token saved")
+	return nil
 }
 
 // qval2 从 url.Values 中取第一个非空值
@@ -268,6 +306,9 @@ func (a *App) Logout() {
 	a.resetModelProxies()
 	a.clearAuth()
 	a.InvalidateModelsCache()
+	a.mu.Lock()
+	a.authState = ""
+	a.mu.Unlock()
 
 	a.emit("auth:logout", struct{}{})
 }

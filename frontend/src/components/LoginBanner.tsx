@@ -16,8 +16,10 @@ export default function LoginBanner() {
 
   const handleLogin = async () => {
     try {
-      await startLogin("");
-      toast.info(t("loginGuard.loginOpened"), { duration: 5000 });
+      const redirecting = await startLogin("");
+      if (!redirecting) {
+        toast.info(t("loginGuard.loginOpened"), { duration: 5000 });
+      }
     } catch (err) {
       toast.error(`Failed: ${String(err)}`);
     }

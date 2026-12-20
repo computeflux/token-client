@@ -40,7 +40,8 @@ func main() {
 			application.NewService(ins),
 		},
 		Assets: application.AssetOptions{
-			Handler: application.AssetFileServerFS(assets),
+			Handler:    application.AssetFileServerFS(assets),
+			Middleware: app.AuthCallbackMiddleware(ins),
 		},
 		Mac: application.MacOptions{
 			// 将应用设置为“附件/后台”模式，不依赖传统前台主窗口
