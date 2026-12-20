@@ -21,6 +21,9 @@ var (
 var appIcon []byte
 
 func main() {
+	// Linux 系统安装（如 deb 的 /usr/bin）不可写时，迁移到用户目录后 exec 启动。
+	app.EnsureWritableExecutable()
+
 	// Disable WebKitGTK sandbox in development to avoid bubblewrap permission issues.
 	// See: https://wiki.gnome.org/Projects/WebKitGTK/Sandboxing
 	if os.Getenv("WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS") == "" {

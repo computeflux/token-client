@@ -10,7 +10,7 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { Events } from "@wailsio/runtime";
 import { DownloadIcon } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { CheckForUpdates } from "../../bindings/token-wails/app/app.js";
@@ -26,10 +26,14 @@ export default function UpdateNotifier() {
   const { t } = useTranslation();
   const [release, setRelease] = useState<UpdateRelease | null>(null);
   const [updating, setUpdating] = useState(false);
+  // 用户确认更新后，updater 打开内置更新窗口时会再次 Check 并重新发出
+  // update-available 事件，这里忽略该事件，避免主窗口对话框又被重新打开。
+  const installRequestedRef = useRef(false);
 
   useEffect(() => {
     // @ts-ignore v3 custom event types
     const unlisten = Events.On("wails:updater:update-available", (event: unknown) => {
+      if (installRequestedRef.current) return;
       const raw = event as { data?: UpdateRelease } | UpdateRelease | null;
       const data =
         raw && typeof raw === "object" && "data" in raw && (raw as { data?: UpdateRelease }).data
@@ -49,11 +53,14 @@ export default function UpdateNotifier() {
     try {
       const result = (await CheckForUpdates()) as { ok?: boolean; message?: string } | undefined;
       if (result && result.ok === false) {
+        installRequestedRef.current = false;
         toast.info(String(result.message || ""));
       } else {
+        installRequestedRef.current = true;
         setRelease(null);
       }
     } catch (err) {
+      installRequestedRef.current = false;
       toast.error(String(err));
     } finally {
       setUpdating(false);

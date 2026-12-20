@@ -45,8 +45,12 @@ push 的 `v*` tag 自动触发：
 ### 安装方式与二进制替换
 Updater 替换的是**当前运行的可执行文件**，要求目标位置可写：
 
-- **Linux**：deb 安装到 `/usr/bin`（root 所有）时替换会失败。
-  自动升级适用于**便携分发**（用户目录运行，如 `~/.local/bin` 或 release 资产直接运行）。
+- **Linux**：deb 安装到 `/usr/bin`（root 所有）时内置 updater 无法直接替换。
+  应用启动时检测到可执行文件目录不可写，会自动把自身复制到
+  `~/.local/bin/token-client` 并 `exec` 启动；之后自动升级替换/重启的是用户目录副本，
+  从系统路径启动时也会自动转交到用户副本（用户副本更新时会覆盖旧的用户副本）。
+  若迁移失败（例如 `HOME` 不可写），自动更新会被禁用，不会在点击升级后退出。
+- **其他平台**：可执行文件所在目录不可写时同样禁用自动更新，避免 helper 替换失败后应用消失。
 - **macOS**：Gatekeeper 要求替换后的二进制仍然签名且公证。生产发布前必须
   **先签名再打包 zip**（`wails3 task darwin:package` 已处理签名配置）。
 - **Windows**：未签名的 exe 可能触发 SmartScreen 警告，建议 Authenticode 签名。
@@ -66,7 +70,8 @@ https://v3.wails.io/tutorials/04-self-update-a-wails-app/ 的签名章节接入�
 | 文件 | 作用 |
 |------|------|
 | `update.go` | Updater 初始化、检查方法、版本注入变量、自定义资产匹配器 |
-| `main.go` | 启动时调用 `initUpdater()` |
+| `main.go` | 启动时调用 `EnsureWritableExecutable()`，创建窗口并调用 `InitUpdater()` |
+| `app/exec_install_linux.go` | Linux 系统安装不可写时迁移至 `~/.local/bin/token-client` 并 exec 启动 |
 | `tray.go` | tray 菜单「Check for Updates…」 |
 | `.github/workflows/release.yml` | 三平台并行构建（含 dmg）+ 合并 SHA256SUMS + 发布（push tag 自动触发） |
 | `hack/bump_version.sh` | 版本递增 + commit + tag + push |

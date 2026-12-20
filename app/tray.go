@@ -25,7 +25,7 @@ func StartTray(wailsApp *application.App, windowRef application.Window) {
 	menu.Add("Show Window").OnClick(func(ctx *application.Context) {
 		windowRef.Show()
 	})
-	if currentVersion != "dev" {
+	if updaterEnabled.Load() {
 		menu.Add("Check for Updates…").OnClick(func(ctx *application.Context) {
 			go runUpdateCheck(wailsApp)
 		})

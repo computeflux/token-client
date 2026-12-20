@@ -3,7 +3,10 @@ package app
 import (
 	"context"
 	"log"
+	"os"
+	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -14,6 +17,9 @@ import (
 // currentVersion 在构建时通过 -ldflags "-X token-wails/app.currentVersion=vX.Y.Z" 注入。
 // "dev" 表示开发构建（跳过自动更新检查）。
 var currentVersion = "dev"
+
+// updaterEnabled 表示自动更新已初始化且当前运行位置可写（可安装更新）。
+var updaterEnabled atomic.Bool
 
 // updateRepo 是 GitHub Releases 更新源（owner/repo）。
 const updateRepo = "computeflux/token-client"
@@ -79,6 +85,13 @@ func InitUpdater(wailsApp *application.App, windowRef application.Window) {
 		ver = ver[1:]
 	}
 
+	// 更新安装依赖替换当前可执行文件所在目录；不可写时直接禁用自动更新，
+	// 避免用户点击升级后 helper 无法替换二进制、主程序已退出导致“崩溃”。
+	if !executableDirWritable() {
+		log.Printf("[UPDATE] executable directory is not writable, auto-update disabled")
+		return
+	}
+
 	// 后台检查使用静默 Check()（仅发出 updater 事件给前端提示），不主动弹窗；
 	// 用户确认更新后再调用 CheckForUpdates() 打开内置更新窗口。
 	if err := wailsApp.Updater.Init(updater.Config{
@@ -88,6 +101,7 @@ func InitUpdater(wailsApp *application.App, windowRef application.Window) {
 		log.Printf("[UPDATE] updater init failed: %v", err)
 		return
 	}
+	updaterEnabled.Store(true)
 	go startUpdateCheckLoop(wailsApp)
 	log.Printf("[UPDATE] auto-update enabled (current=%s, repo=%s, check every %v)",
 		currentVersion, updateRepo, updateCheckInterval)
@@ -104,6 +118,9 @@ func (a *App) CheckForUpdates() map[string]any {
 	if currentVersion == "dev" {
 		return map[string]any{"ok": false, "message": "dev build"}
 	}
+	if !updaterEnabled.Load() {
+		return map[string]any{"ok": false, "message": "update not supported for this install location"}
+	}
 	go runUpdateCheck(a.wailsApp)
 	return map[string]any{"ok": true, "message": "checking"}
 }
@@ -111,6 +128,10 @@ func (a *App) CheckForUpdates() map[string]any {
 // runUpdateCheck 执行更新检查。
 // 单平台发布场景下，其他平台无匹配资产（"no asset for"）不算错误，静默跳过。
 func runUpdateCheck(wailsApp *application.App) {
+	if !updaterEnabled.Load() {
+		log.Printf("[UPDATE] updater disabled for this install location")
+		return
+	}
 	if err := wailsApp.Updater.CheckAndInstall(context.Background()); err != nil {
 		if strings.Contains(err.Error(), "no asset for") {
 			log.Printf("[UPDATE] latest release has no asset for this platform, skipped")
@@ -146,4 +167,24 @@ func checkForUpdateSilently(wailsApp *application.App) {
 		return
 	}
 	log.Printf("[UPDATE] update available: %s -> %s", currentVersion, rel.Version)
+}
+
+// executableDirWritable 报告当前可执行文件所在目录是否可写。
+// Wails updater 的 helper 需要在该目录创建备份并改名替换二进制。
+func executableDirWritable() bool {
+	exe, err := os.Executable()
+	if err != nil {
+		return false
+	}
+	if resolved, err := filepath.EvalSymlinks(exe); err == nil {
+		exe = resolved
+	}
+	f, err := os.CreateTemp(filepath.Dir(exe), ".token-client-write-check-*")
+	if err != nil {
+		return false
+	}
+	name := f.Name()
+	_ = f.Close()
+	_ = os.Remove(name)
+	return true
 }
