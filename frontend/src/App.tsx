@@ -11,7 +11,7 @@ import { SettingsProvider } from "@/contexts/SettingsContext";
 
 function App() {
   return (
-    <ThemeProvider defaultTheme="dark" storageKey="token-client-theme">
+    <ThemeProvider defaultTheme="dark" defaultPalette="aubergine" storageKey="token-client-theme">
       <AuthProvider>
         <ModelsProvider>
           <SettingsProvider>

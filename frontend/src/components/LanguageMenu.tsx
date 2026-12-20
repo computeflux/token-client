@@ -26,7 +26,12 @@ export function LanguageMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="sm" className="gap-1.5 px-2" aria-label="Language">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="gap-1.5 px-2 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground dark:hover:bg-sidebar-accent"
+          aria-label="Language"
+        >
           <GlobeIcon />
           <span className="text-xs font-medium">{shortLabels[current] ?? current}</span>
         </Button>

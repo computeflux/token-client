@@ -107,7 +107,6 @@
     "sourceGateway": "게이트웨이",
     "sourceProvider": "제공업체",
     "sourceLocal": "로컬",
-
     "resultCount": "전체 {{total}}개 중 {{shown}}개 표시",
     "clearFilters": "필터 지우기",
     "loadMore": "더 불러오기 ({{count}}개 남음)",
@@ -282,6 +281,23 @@
     "toggle": "테마",
     "light": "라이트",
     "dark": "다크",
-    "system": "시스템"
+    "system": "시스템",
+    "palette": "Slack 테마",
+    "paletteDefault": "뉴트럴(기본)",
+    "paletteAubergine": "오베르진",
+    "paletteCobalt": "코발트",
+    "paletteEggplant": "에그플랜트",
+    "paletteHaze": "헤이즈",
+    "paletteMonument": "모뉴먼트",
+    "paletteOriginal": "오리지널",
+    "paletteOchre": "오커",
+    "paletteOllie": "올리",
+    "palettePrussian": "프러시안",
+    "paletteQuartz": "쿼츠",
+    "paletteSquidInk": "스퀴드 잉크",
+    "paletteSunrise": "선라이즈",
+    "paletteTangerine": "탠저린",
+    "paletteTawny": "토니",
+    "paletteWorkHardPlayHard": "워크 하드 플레이 하드"
   }
 }

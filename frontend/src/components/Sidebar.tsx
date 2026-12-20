@@ -90,8 +90,8 @@ const Sidebar: React.FC = () => {
         style={{ "--wails-draggable": "drag" } as React.CSSProperties}
       >
         {isMacOS && <TrafficLights />}
-        <Logo className="size-5 shrink-0" />
-        <span className="truncate text-sm font-semibold tracking-tight">Token Client</span>
+        <Logo className="size-6 shrink-0" />
+        <span className="truncate text-base font-semibold tracking-tight">Token Client</span>
       </div>
 
       <nav className="flex flex-1 flex-col gap-1 overflow-y-auto p-3" aria-label="Main">
@@ -101,11 +101,12 @@ const Sidebar: React.FC = () => {
           return (
             <Button
               key={item.key}
-              variant={active ? "secondary" : "ghost"}
+              variant="ghost"
               className={cn(
                 "h-9 w-full justify-start gap-2.5 rounded-xl px-3 font-medium",
-                !active &&
-                  "hover:bg-sidebar-accent hover:text-sidebar-accent-foreground dark:hover:bg-sidebar-accent",
+                active
+                  ? "bg-sidebar-accent text-sidebar-accent-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground dark:bg-sidebar-accent dark:text-sidebar-accent-foreground dark:hover:bg-sidebar-accent"
+                  : "hover:bg-sidebar-accent hover:text-sidebar-accent-foreground dark:hover:bg-sidebar-accent",
               )}
               aria-current={active ? "page" : undefined}
               onClick={() => setCurrentPage(item.page)}
@@ -117,11 +118,12 @@ const Sidebar: React.FC = () => {
         })}
 
         <Button
-          variant={currentPage === "error-log" ? "secondary" : "ghost"}
+          variant="ghost"
           className={cn(
             "h-9 w-full justify-start gap-2.5 rounded-xl px-3 font-medium",
-            currentPage !== "error-log" &&
-              "hover:bg-sidebar-accent hover:text-sidebar-accent-foreground dark:hover:bg-sidebar-accent",
+            currentPage === "error-log"
+              ? "bg-sidebar-accent text-sidebar-accent-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground dark:bg-sidebar-accent dark:text-sidebar-accent-foreground dark:hover:bg-sidebar-accent"
+              : "hover:bg-sidebar-accent hover:text-sidebar-accent-foreground dark:hover:bg-sidebar-accent",
           )}
           aria-current={currentPage === "error-log" ? "page" : undefined}
           onClick={() => setCurrentPage("error-log")}
@@ -153,7 +155,7 @@ const Sidebar: React.FC = () => {
         <div className="flex items-center justify-between gap-2">
           <Badge
             variant="outline"
-            className="h-6 rounded-md border-border/60 px-1.5 font-mono text-[11px] font-normal text-muted-foreground"
+            className="h-6 rounded-md border-sidebar-border/60 px-1.5 font-mono text-[11px] font-normal text-sidebar-foreground/70"
           >
             v{version}
           </Badge>
@@ -161,7 +163,7 @@ const Sidebar: React.FC = () => {
             <Button
               variant="ghost"
               size="sm"
-              className="h-6 shrink-0 gap-1 rounded-md px-1.5 text-[11px] font-normal text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground dark:hover:bg-sidebar-accent has-[>svg]:px-1.5"
+              className="h-6 shrink-0 gap-1 rounded-md px-1.5 text-[11px] font-normal text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground dark:hover:bg-sidebar-accent has-[>svg]:px-1.5"
               disabled={checkingUpdate}
               onClick={handleCheckUpdate}
             >

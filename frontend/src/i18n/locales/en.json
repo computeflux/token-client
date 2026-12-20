@@ -111,7 +111,6 @@
     "sourceGateway": "Gateway",
     "sourceProvider": "Provider",
     "sourceLocal": "Local",
-
     "resultCount": "Showing {{shown}} of {{total}} models",
     "clearFilters": "Clear filters",
     "loadMore": "Load more ({{count}})",
@@ -322,6 +321,23 @@
     "toggle": "Theme",
     "light": "Light",
     "dark": "Dark",
-    "system": "System"
+    "system": "System",
+    "palette": "Slack theme",
+    "paletteDefault": "Neutral (default)",
+    "paletteAubergine": "Aubergine",
+    "paletteCobalt": "Cobalt",
+    "paletteEggplant": "Eggplant",
+    "paletteHaze": "Haze",
+    "paletteMonument": "Monument",
+    "paletteOriginal": "Original",
+    "paletteOchre": "Ochre",
+    "paletteOllie": "Ollie",
+    "palettePrussian": "Prussian",
+    "paletteQuartz": "Quartz",
+    "paletteSquidInk": "Squid Ink",
+    "paletteSunrise": "Sunrise",
+    "paletteTangerine": "Tangerine",
+    "paletteTawny": "Tawny",
+    "paletteWorkHardPlayHard": "Work Hard Play Hard"
   }
 }

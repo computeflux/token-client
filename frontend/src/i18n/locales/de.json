@@ -107,7 +107,6 @@
     "sourceGateway": "Gateway",
     "sourceProvider": "Anbieter",
     "sourceLocal": "Lokal",
-
     "resultCount": "{{shown}} von {{total}} Modellen angezeigt",
     "clearFilters": "Filter zurücksetzen",
     "loadMore": "Mehr laden ({{count}} übrig)",
@@ -282,6 +281,23 @@
     "toggle": "Design",
     "light": "Hell",
     "dark": "Dunkel",
-    "system": "System"
+    "system": "System",
+    "palette": "Slack-Design",
+    "paletteDefault": "Neutral (Standard)",
+    "paletteAubergine": "Aubergine",
+    "paletteCobalt": "Kobalt",
+    "paletteEggplant": "Dunkelviolett",
+    "paletteHaze": "Dunst",
+    "paletteMonument": "Monument",
+    "paletteOriginal": "Original",
+    "paletteOchre": "Ocker",
+    "paletteOllie": "Ollie",
+    "palettePrussian": "Preußischblau",
+    "paletteQuartz": "Quarz",
+    "paletteSquidInk": "Tintenfisch",
+    "paletteSunrise": "Sonnenaufgang",
+    "paletteTangerine": "Mandarine",
+    "paletteTawny": "Braun",
+    "paletteWorkHardPlayHard": "Work Hard Play Hard"
   }
 }

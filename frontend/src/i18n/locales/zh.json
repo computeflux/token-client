@@ -111,7 +111,6 @@
     "sourceGateway": "网关",
     "sourceProvider": "厂商",
     "sourceLocal": "本地",
-
     "resultCount": "显示 {{shown}} / {{total}} 个模型",
     "clearFilters": "清除筛选",
     "loadMore": "加载更多（剩余 {{count}}）",
@@ -322,6 +321,23 @@
     "toggle": "主题",
     "light": "浅色",
     "dark": "深色",
-    "system": "跟随系统"
+    "system": "跟随系统",
+    "palette": "Slack 主题",
+    "paletteDefault": "中性（默认）",
+    "paletteAubergine": "茄紫",
+    "paletteCobalt": "钴蓝",
+    "paletteEggplant": "深紫",
+    "paletteHaze": "薄雾",
+    "paletteMonument": "石墨",
+    "paletteOriginal": "经典",
+    "paletteOchre": "赭石",
+    "paletteOllie": "奥利",
+    "palettePrussian": "普鲁士蓝",
+    "paletteQuartz": "石英",
+    "paletteSquidInk": "墨鱼汁",
+    "paletteSunrise": "日出",
+    "paletteTangerine": "橘橙",
+    "paletteTawny": "棕褐",
+    "paletteWorkHardPlayHard": "拼搏"
   }
 }

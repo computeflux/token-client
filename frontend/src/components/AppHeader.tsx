@@ -41,7 +41,7 @@ const AppHeader: React.FC = () => {
 
   return (
     <header
-      className="sticky top-0 z-50 flex h-14 shrink-0 backdrop-blur"
+      className="sticky top-0 z-50 flex h-14 shrink-0 text-sidebar-foreground backdrop-blur"
       style={{ "--wails-draggable": "drag" } as React.CSSProperties}
     >
       <div className="mx-auto flex h-full w-full max-w-5xl items-center gap-2 px-2">
@@ -54,7 +54,11 @@ const AppHeader: React.FC = () => {
           {loggedIn && user ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="sm" className="max-w-28 truncate">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="max-w-28 truncate hover:bg-sidebar-accent hover:text-sidebar-accent-foreground dark:hover:bg-sidebar-accent"
+                >
                   {user.username || t("titleBar.userFallback")}
                 </Button>
               </DropdownMenuTrigger>
@@ -85,6 +89,7 @@ const AppHeader: React.FC = () => {
               <Button
                 variant="ghost"
                 size="icon-sm"
+                className="hover:bg-sidebar-accent hover:text-sidebar-accent-foreground dark:hover:bg-sidebar-accent"
                 onClick={() => Window.Minimise()}
                 aria-label="Minimize"
               >
@@ -93,6 +98,7 @@ const AppHeader: React.FC = () => {
               <Button
                 variant="ghost"
                 size="icon-sm"
+                className="hover:bg-sidebar-accent hover:text-sidebar-accent-foreground dark:hover:bg-sidebar-accent"
                 onClick={() => Window.Hide()}
                 aria-label="Close to tray"
               >

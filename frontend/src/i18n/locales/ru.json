@@ -107,7 +107,6 @@
     "sourceGateway": "Шлюз",
     "sourceProvider": "Провайдер",
     "sourceLocal": "Локальные",
-
     "resultCount": "Показано {{shown}} из {{total}} моделей",
     "clearFilters": "Сбросить фильтры",
     "loadMore": "Загрузить ещё (осталось {{count}})",
@@ -282,6 +281,23 @@
     "toggle": "Тема",
     "light": "Светлая",
     "dark": "Тёмная",
-    "system": "Системная"
+    "system": "Системная",
+    "palette": "Тема Slack",
+    "paletteDefault": "Нейтральная (по умолчанию)",
+    "paletteAubergine": "Баклажан",
+    "paletteCobalt": "Кобальт",
+    "paletteEggplant": "Тёмный фиолетовый",
+    "paletteHaze": "Дымка",
+    "paletteMonument": "Монумент",
+    "paletteOriginal": "Оригинал",
+    "paletteOchre": "Охра",
+    "paletteOllie": "Олли",
+    "palettePrussian": "Прусский синий",
+    "paletteQuartz": "Кварц",
+    "paletteSquidInk": "Чернила кальмара",
+    "paletteSunrise": "Рассвет",
+    "paletteTangerine": "Мандарин",
+    "paletteTawny": "Коричневый",
+    "paletteWorkHardPlayHard": "Work Hard Play Hard"
   }
 }

@@ -107,7 +107,6 @@
     "sourceGateway": "ゲートウェイ",
     "sourceProvider": "プロバイダー",
     "sourceLocal": "ローカル",
-
     "resultCount": "{{total}} 件中 {{shown}} 件を表示",
     "clearFilters": "フィルターをクリア",
     "loadMore": "もっと読み込む（残り {{count}} 件）",
@@ -282,6 +281,23 @@
     "toggle": "テーマ",
     "light": "ライト",
     "dark": "ダーク",
-    "system": "システム"
+    "system": "システム",
+    "palette": "Slack テーマ",
+    "paletteDefault": "ニュートラル（既定）",
+    "paletteAubergine": "オーベルジーヌ",
+    "paletteCobalt": "コバルト",
+    "paletteEggplant": "エッグプラント",
+    "paletteHaze": "ヘイズ",
+    "paletteMonument": "モニュメント",
+    "paletteOriginal": "オリジナル",
+    "paletteOchre": "オーカー",
+    "paletteOllie": "オリー",
+    "palettePrussian": "プルシアン",
+    "paletteQuartz": "クオーツ",
+    "paletteSquidInk": "スキッドインク",
+    "paletteSunrise": "サンライズ",
+    "paletteTangerine": "タンジェリン",
+    "paletteTawny": "トーニー",
+    "paletteWorkHardPlayHard": "ワークハードプレイハード"
   }
 }

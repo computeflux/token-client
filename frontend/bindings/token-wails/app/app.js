@@ -318,6 +318,7 @@ export function GetUserInfo() {
 }
 
 /**
+ * HandleAuthCallback 处理桌面端自定义协议回调及测试回调。
  * @param {string} rawURL
  * @returns {$CancellablePromise<void>}
  */

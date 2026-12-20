@@ -124,6 +124,502 @@
   --selection-foreground: #171717;
 }
 
+/* Slack 风格主题（可选，默认 aubergine）：共 15 套 Slack 主题，仅 default 保持原有中性配色 */
+:root[data-palette]:not([data-palette="default"]):not(.dark) {
+  --chart-1: #36c5f0;
+  --chart-2: #2eb67d;
+  --chart-3: #ecb22e;
+  --chart-4: #e01e5a;
+  --chart-5: #4a154b;
+}
+.dark[data-palette]:not([data-palette="default"]) {
+  --chart-1: #36c5f0;
+  --chart-2: #2eb67d;
+  --chart-3: #ecb22e;
+  --chart-4: #e01e5a;
+  --chart-5: #c4b5fd;
+}
+
+/* Slack Aubergine */
+:root[data-palette="aubergine"]:not(.dark) {
+  --sidebar: #4a154b;
+  --sidebar-foreground: #ffffff;
+  --sidebar-primary: #36c5f0;
+  --sidebar-primary-foreground: #0b1a20;
+  --sidebar-accent: #7a2e7d;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #ffffff1f;
+  --sidebar-ring: #36c5f0;
+  --primary: #4a154b;
+  --primary-foreground: #ffffff;
+  --ring: #1164a3;
+  --accent: #f4edf5;
+  --accent-foreground: #1d1c1d;
+}
+.dark[data-palette="aubergine"] {
+  --sidebar: #2b0b2e;
+  --sidebar-foreground: #f8f5fa;
+  --sidebar-primary: #36c5f0;
+  --sidebar-primary-foreground: #0b1a20;
+  --sidebar-accent: #5a2560;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #ffffff1f;
+  --sidebar-ring: #36c5f0;
+  --primary: #f2e8f5;
+  --primary-foreground: #2b0b2e;
+  --ring: #36c5f0;
+  --accent: #34243a;
+  --accent-foreground: #f8f5fa;
+}
+
+/* Slack Original */
+:root[data-palette="original"]:not(.dark) {
+  --sidebar: #3f0e40;
+  --sidebar-foreground: #ffffff;
+  --sidebar-primary: #36c5f0;
+  --sidebar-primary-foreground: #0b1a20;
+  --sidebar-accent: #6c236e;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #ffffff1f;
+  --sidebar-ring: #36c5f0;
+  --primary: #3f0e40;
+  --primary-foreground: #ffffff;
+  --ring: #1164a3;
+  --accent: #f4edf5;
+  --accent-foreground: #1d1c1d;
+}
+.dark[data-palette="original"] {
+  --sidebar: #2a0a2c;
+  --sidebar-foreground: #f8f5fa;
+  --sidebar-primary: #36c5f0;
+  --sidebar-primary-foreground: #0b1a20;
+  --sidebar-accent: #562358;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #ffffff1f;
+  --sidebar-ring: #36c5f0;
+  --primary: #eadff0;
+  --primary-foreground: #2a0a2c;
+  --ring: #36c5f0;
+  --accent: #33203a;
+  --accent-foreground: #f8f5fa;
+}
+
+/* Slack Cobalt */
+:root[data-palette="cobalt"]:not(.dark) {
+  --sidebar: #1f3a93;
+  --sidebar-foreground: #ffffff;
+  --sidebar-primary: #36c5f0;
+  --sidebar-primary-foreground: #0b1a20;
+  --sidebar-accent: #3157c7;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #ffffff1f;
+  --sidebar-ring: #36c5f0;
+  --primary: #1f3a93;
+  --primary-foreground: #ffffff;
+  --ring: #1164a3;
+  --accent: #eef2ff;
+  --accent-foreground: #1e1b4b;
+}
+.dark[data-palette="cobalt"] {
+  --sidebar: #14264f;
+  --sidebar-foreground: #f5f8ff;
+  --sidebar-primary: #36c5f0;
+  --sidebar-primary-foreground: #0b1a20;
+  --sidebar-accent: #2a4f8f;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #ffffff1f;
+  --sidebar-ring: #36c5f0;
+  --primary: #dbeafe;
+  --primary-foreground: #14264f;
+  --ring: #36c5f0;
+  --accent: #24314f;
+  --accent-foreground: #f5f8ff;
+}
+
+/* Slack Eggplant */
+:root[data-palette="eggplant"]:not(.dark) {
+  --sidebar: #2d1b4e;
+  --sidebar-foreground: #ffffff;
+  --sidebar-primary: #36c5f0;
+  --sidebar-primary-foreground: #0b1a20;
+  --sidebar-accent: #513681;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #ffffff1f;
+  --sidebar-ring: #36c5f0;
+  --primary: #2d1b4e;
+  --primary-foreground: #ffffff;
+  --ring: #1164a3;
+  --accent: #f1ecfa;
+  --accent-foreground: #2d1b4e;
+}
+.dark[data-palette="eggplant"] {
+  --sidebar: #211138;
+  --sidebar-foreground: #f5f0ff;
+  --sidebar-primary: #36c5f0;
+  --sidebar-primary-foreground: #0b1a20;
+  --sidebar-accent: #423072;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #ffffff1f;
+  --sidebar-ring: #36c5f0;
+  --primary: #e9d5ff;
+  --primary-foreground: #211138;
+  --ring: #36c5f0;
+  --accent: #2f2348;
+  --accent-foreground: #f5f0ff;
+}
+
+/* Slack Haze */
+:root[data-palette="haze"]:not(.dark) {
+  --sidebar: #f4f1f7;
+  --sidebar-foreground: #1d1c1d;
+  --sidebar-primary: #36c5f0;
+  --sidebar-primary-foreground: #0b1a20;
+  --sidebar-accent: #d9cde7;
+  --sidebar-accent-foreground: #1d1c1d;
+  --sidebar-border: #0000001a;
+  --sidebar-ring: #36c5f0;
+  --primary: #1264a3;
+  --primary-foreground: #ffffff;
+  --ring: #1164a3;
+  --accent: #efeaf5;
+  --accent-foreground: #1d1c1d;
+}
+.dark[data-palette="haze"] {
+  --sidebar: #2b2738;
+  --sidebar-foreground: #f5f3f7;
+  --sidebar-primary: #36c5f0;
+  --sidebar-primary-foreground: #0b1a20;
+  --sidebar-accent: #463f5e;
+  --sidebar-accent-foreground: #f5f3f7;
+  --sidebar-border: #ffffff1f;
+  --sidebar-ring: #36c5f0;
+  --primary: #e8e0f0;
+  --primary-foreground: #2b2738;
+  --ring: #36c5f0;
+  --accent: #352f47;
+  --accent-foreground: #f5f3f7;
+}
+
+/* Slack Monument */
+:root[data-palette="monument"]:not(.dark) {
+  --sidebar: #1d1c1d;
+  --sidebar-foreground: #ffffff;
+  --sidebar-primary: #36c5f0;
+  --sidebar-primary-foreground: #0b1a20;
+  --sidebar-accent: #3d3b3d;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #ffffff1f;
+  --sidebar-ring: #36c5f0;
+  --primary: #1d1c1d;
+  --primary-foreground: #ffffff;
+  --ring: #1164a3;
+  --accent: #f2f2f2;
+  --accent-foreground: #1d1c1d;
+}
+.dark[data-palette="monument"] {
+  --sidebar: #111111;
+  --sidebar-foreground: #f5f5f5;
+  --sidebar-primary: #36c5f0;
+  --sidebar-primary-foreground: #0b1a20;
+  --sidebar-accent: #303030;
+  --sidebar-accent-foreground: #f5f5f5;
+  --sidebar-border: #ffffff1f;
+  --sidebar-ring: #36c5f0;
+  --primary: #f5f5f5;
+  --primary-foreground: #1d1c1d;
+  --ring: #36c5f0;
+  --accent: #2a2a2a;
+  --accent-foreground: #f5f5f5;
+}
+
+/* Slack Ochre */
+:root[data-palette="ochre"]:not(.dark) {
+  --sidebar: #8a5a00;
+  --sidebar-foreground: #ffffff;
+  --sidebar-primary: #36c5f0;
+  --sidebar-primary-foreground: #0b1a20;
+  --sidebar-accent: #a96f08;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #ffffff1f;
+  --sidebar-ring: #36c5f0;
+  --primary: #8a5a00;
+  --primary-foreground: #ffffff;
+  --ring: #1164a3;
+  --accent: #fdf3e1;
+  --accent-foreground: #3b2a13;
+}
+.dark[data-palette="ochre"] {
+  --sidebar: #3a2607;
+  --sidebar-foreground: #fff8ed;
+  --sidebar-primary: #36c5f0;
+  --sidebar-primary-foreground: #0b1a20;
+  --sidebar-accent: #6b4712;
+  --sidebar-accent-foreground: #fff8ed;
+  --sidebar-border: #ffffff1f;
+  --sidebar-ring: #36c5f0;
+  --primary: #f6dfb8;
+  --primary-foreground: #3a2607;
+  --ring: #36c5f0;
+  --accent: #4a3413;
+  --accent-foreground: #fff8ed;
+}
+
+/* Slack Ollie */
+:root[data-palette="ollie"]:not(.dark) {
+  --sidebar: #1f6f78;
+  --sidebar-foreground: #ffffff;
+  --sidebar-primary: #36c5f0;
+  --sidebar-primary-foreground: #0b1a20;
+  --sidebar-accent: #267f89;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #ffffff1f;
+  --sidebar-ring: #36c5f0;
+  --primary: #1f6f78;
+  --primary-foreground: #ffffff;
+  --ring: #1164a3;
+  --accent: #e6f5f6;
+  --accent-foreground: #12333a;
+}
+.dark[data-palette="ollie"] {
+  --sidebar: #113a40;
+  --sidebar-foreground: #effafa;
+  --sidebar-primary: #36c5f0;
+  --sidebar-primary-foreground: #0b1a20;
+  --sidebar-accent: #1e6068;
+  --sidebar-accent-foreground: #effafa;
+  --sidebar-border: #ffffff1f;
+  --sidebar-ring: #36c5f0;
+  --primary: #c8f0f2;
+  --primary-foreground: #113a40;
+  --ring: #36c5f0;
+  --accent: #1c4c52;
+  --accent-foreground: #effafa;
+}
+
+/* Slack Prussian */
+:root[data-palette="prussian"]:not(.dark) {
+  --sidebar: #0b2a4a;
+  --sidebar-foreground: #ffffff;
+  --sidebar-primary: #36c5f0;
+  --sidebar-primary-foreground: #0b1a20;
+  --sidebar-accent: #1b4f85;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #ffffff1f;
+  --sidebar-ring: #36c5f0;
+  --primary: #0b2a4a;
+  --primary-foreground: #ffffff;
+  --ring: #1164a3;
+  --accent: #e8f1fb;
+  --accent-foreground: #0b2a4a;
+}
+.dark[data-palette="prussian"] {
+  --sidebar: #071c33;
+  --sidebar-foreground: #eef5fc;
+  --sidebar-primary: #36c5f0;
+  --sidebar-primary-foreground: #0b1a20;
+  --sidebar-accent: #18375a;
+  --sidebar-accent-foreground: #eef5fc;
+  --sidebar-border: #ffffff1f;
+  --sidebar-ring: #36c5f0;
+  --primary: #cfe2f6;
+  --primary-foreground: #071c33;
+  --ring: #36c5f0;
+  --accent: #15304f;
+  --accent-foreground: #eef5fc;
+}
+
+/* Slack Quartz */
+:root[data-palette="quartz"]:not(.dark) {
+  --sidebar: #efe7f5;
+  --sidebar-foreground: #231a2b;
+  --sidebar-primary: #36c5f0;
+  --sidebar-primary-foreground: #0b1a20;
+  --sidebar-accent: #cdb5e6;
+  --sidebar-accent-foreground: #231a2b;
+  --sidebar-border: #0000001a;
+  --sidebar-ring: #36c5f0;
+  --primary: #5b3a7a;
+  --primary-foreground: #ffffff;
+  --ring: #1164a3;
+  --accent: #f3edf8;
+  --accent-foreground: #231a2b;
+}
+.dark[data-palette="quartz"] {
+  --sidebar: #2b2335;
+  --sidebar-foreground: #f6f1fa;
+  --sidebar-primary: #36c5f0;
+  --sidebar-primary-foreground: #0b1a20;
+  --sidebar-accent: #4c3c60;
+  --sidebar-accent-foreground: #f6f1fa;
+  --sidebar-border: #ffffff1f;
+  --sidebar-ring: #36c5f0;
+  --primary: #e9dcf5;
+  --primary-foreground: #2b2335;
+  --ring: #36c5f0;
+  --accent: #3b3048;
+  --accent-foreground: #f6f1fa;
+}
+
+/* Slack Squid Ink */
+:root[data-palette="squid_ink"]:not(.dark) {
+  --sidebar: #0f1b2d;
+  --sidebar-foreground: #ffffff;
+  --sidebar-primary: #36c5f0;
+  --sidebar-primary-foreground: #0b1a20;
+  --sidebar-accent: #253c5e;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #ffffff1f;
+  --sidebar-ring: #36c5f0;
+  --primary: #0f1b2d;
+  --primary-foreground: #ffffff;
+  --ring: #1164a3;
+  --accent: #e9eef5;
+  --accent-foreground: #0f1b2d;
+}
+.dark[data-palette="squid_ink"] {
+  --sidebar: #080f1a;
+  --sidebar-foreground: #f0f4fa;
+  --sidebar-primary: #36c5f0;
+  --sidebar-primary-foreground: #0b1a20;
+  --sidebar-accent: #1c2d47;
+  --sidebar-accent-foreground: #f0f4fa;
+  --sidebar-border: #ffffff1f;
+  --sidebar-ring: #36c5f0;
+  --primary: #d5e0ef;
+  --primary-foreground: #080f1a;
+  --ring: #36c5f0;
+  --accent: #1a2738;
+  --accent-foreground: #f0f4fa;
+}
+
+/* Slack Sunrise */
+:root[data-palette="sunrise"]:not(.dark) {
+  --sidebar: #c2412d;
+  --sidebar-foreground: #ffffff;
+  --sidebar-primary: #36c5f0;
+  --sidebar-primary-foreground: #0b1a20;
+  --sidebar-accent: #a83220;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #ffffff1f;
+  --sidebar-ring: #36c5f0;
+  --primary: #b83a26;
+  --primary-foreground: #ffffff;
+  --ring: #1164a3;
+  --accent: #fdf0ec;
+  --accent-foreground: #4a1b12;
+}
+.dark[data-palette="sunrise"] {
+  --sidebar: #4a1a12;
+  --sidebar-foreground: #fff5f2;
+  --sidebar-primary: #36c5f0;
+  --sidebar-primary-foreground: #0b1a20;
+  --sidebar-accent: #7a2e20;
+  --sidebar-accent-foreground: #fff5f2;
+  --sidebar-border: #ffffff1f;
+  --sidebar-ring: #36c5f0;
+  --primary: #f8d3c7;
+  --primary-foreground: #4a1a12;
+  --ring: #36c5f0;
+  --accent: #5c261c;
+  --accent-foreground: #fff5f2;
+}
+
+/* Slack Tangerine */
+:root[data-palette="tangerine"]:not(.dark) {
+  --sidebar: #d9620a;
+  --sidebar-foreground: #ffffff;
+  --sidebar-primary: #36c5f0;
+  --sidebar-primary-foreground: #0b1a20;
+  --sidebar-accent: #b85405;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #ffffff1f;
+  --sidebar-ring: #36c5f0;
+  --primary: #c05600;
+  --primary-foreground: #ffffff;
+  --ring: #1164a3;
+  --accent: #fff2e3;
+  --accent-foreground: #4a2a0a;
+}
+.dark[data-palette="tangerine"] {
+  --sidebar: #4a2203;
+  --sidebar-foreground: #fff8ee;
+  --sidebar-primary: #36c5f0;
+  --sidebar-primary-foreground: #0b1a20;
+  --sidebar-accent: #7a3a0a;
+  --sidebar-accent-foreground: #fff8ee;
+  --sidebar-border: #ffffff1f;
+  --sidebar-ring: #36c5f0;
+  --primary: #f6d9b3;
+  --primary-foreground: #4a2203;
+  --ring: #36c5f0;
+  --accent: #5c2f0b;
+  --accent-foreground: #fff8ee;
+}
+
+/* Slack Tawny */
+:root[data-palette="tawny"]:not(.dark) {
+  --sidebar: #7a4a1e;
+  --sidebar-foreground: #ffffff;
+  --sidebar-primary: #36c5f0;
+  --sidebar-primary-foreground: #0b1a20;
+  --sidebar-accent: #9c6531;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #ffffff1f;
+  --sidebar-ring: #36c5f0;
+  --primary: #7a4a1e;
+  --primary-foreground: #ffffff;
+  --ring: #1164a3;
+  --accent: #faf0e4;
+  --accent-foreground: #3a2410;
+}
+.dark[data-palette="tawny"] {
+  --sidebar: #3a2410;
+  --sidebar-foreground: #fdf6ec;
+  --sidebar-primary: #36c5f0;
+  --sidebar-primary-foreground: #0b1a20;
+  --sidebar-accent: #5c3c1f;
+  --sidebar-accent-foreground: #fdf6ec;
+  --sidebar-border: #ffffff1f;
+  --sidebar-ring: #36c5f0;
+  --primary: #efd9be;
+  --primary-foreground: #3a2410;
+  --ring: #36c5f0;
+  --accent: #4b3119;
+  --accent-foreground: #fdf6ec;
+}
+
+/* Slack Work Hard Play Hard */
+:root[data-palette="work_hard_play_hard"]:not(.dark) {
+  --sidebar: #1f6f5c;
+  --sidebar-foreground: #ffffff;
+  --sidebar-primary: #36c5f0;
+  --sidebar-primary-foreground: #0b1a20;
+  --sidebar-accent: #23745f;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #ffffff1f;
+  --sidebar-ring: #36c5f0;
+  --primary: #1f6f5c;
+  --primary-foreground: #ffffff;
+  --ring: #1164a3;
+  --accent: #e6f6f1;
+  --accent-foreground: #0f3a2f;
+}
+.dark[data-palette="work_hard_play_hard"] {
+  --sidebar: #0f3a2f;
+  --sidebar-foreground: #effaf6;
+  --sidebar-primary: #36c5f0;
+  --sidebar-primary-foreground: #0b1a20;
+  --sidebar-accent: #1e5c4a;
+  --sidebar-accent-foreground: #effaf6;
+  --sidebar-border: #ffffff1f;
+  --sidebar-ring: #36c5f0;
+  --primary: #c9efe2;
+  --primary-foreground: #0f3a2f;
+  --ring: #36c5f0;
+  --accent: #1a4a3e;
+  --accent-foreground: #effaf6;
+}
+
 @theme inline {
   --font-sans:
     "Geist Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,

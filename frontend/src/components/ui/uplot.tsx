@@ -42,7 +42,7 @@ function useThemeEpoch(): number {
     const observer = new MutationObserver(bump);
     observer.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ["class", "style"],
+      attributeFilter: ["class", "style", "data-palette"],
     });
     media.addEventListener("change", bump);
     // The theme class can land after mount, so sample once immediately.

@@ -4,22 +4,65 @@ type Theme = "dark" | "light" | "system";
 
 type ResolvedTheme = "dark" | "light";
 
+export type Palette =
+  | "default"
+  | "aubergine"
+  | "original"
+  | "cobalt"
+  | "eggplant"
+  | "haze"
+  | "monument"
+  | "ochre"
+  | "ollie"
+  | "prussian"
+  | "quartz"
+  | "squid_ink"
+  | "sunrise"
+  | "tangerine"
+  | "tawny"
+  | "work_hard_play_hard";
+
+const PALETTES: Palette[] = [
+  "default",
+  "aubergine",
+  "original",
+  "cobalt",
+  "eggplant",
+  "haze",
+  "monument",
+  "ochre",
+  "ollie",
+  "prussian",
+  "quartz",
+  "squid_ink",
+  "sunrise",
+  "tangerine",
+  "tawny",
+  "work_hard_play_hard",
+];
+
 type ThemeProviderProps = {
   children: React.ReactNode;
   defaultTheme?: Theme;
+  defaultPalette?: Palette;
   storageKey?: string;
+  paletteStorageKey?: string;
 };
 
 type ThemeProviderState = {
   theme: Theme;
   setTheme: (theme: Theme) => void;
   resolvedTheme: ResolvedTheme;
+  palette: Palette;
+  setPalette: (palette: Palette) => void;
 };
 
 const initialState: ThemeProviderState = {
   theme: "system",
   setTheme: () => null,
   resolvedTheme: "dark",
+  palette: "aubergine",
+  setPalette: () => null,
 };
 
 const ThemeProviderContext = createContext<ThemeProviderState>(initialState);
@@ -28,14 +71,24 @@ function systemPrefersDark(): boolean {
   return window.matchMedia("(prefers-color-scheme: dark)").matches;
 }
 
+function readStoredPalette(storageKey: string, fallback: Palette): Palette {
+  const stored = localStorage.getItem(storageKey) as Palette | null;
+  return stored && PALETTES.includes(stored) ? stored : fallback;
+}
+
 export function ThemeProvider({
   children,
   defaultTheme = "system",
+  defaultPalette = "aubergine",
   storageKey = "mockwails-theme",
+  paletteStorageKey = "token-client-palette",
   ...props
 }: ThemeProviderProps) {
   const [theme, setTheme] = useState<Theme>(
     () => (localStorage.getItem(storageKey) as Theme) || defaultTheme,
+  );
+  const [palette, setPaletteState] = useState<Palette>(() =>
+    readStoredPalette(paletteStorageKey, defaultPalette),
   );
   const [systemTheme, setSystemTheme] = useState<ResolvedTheme>(() =>
     systemPrefersDark() ? "dark" : "light",
@@ -58,12 +111,21 @@ export function ThemeProvider({
     root.classList.add(resolvedTheme);
   }, [resolvedTheme]);
 
+  useLayoutEffect(() => {
+    window.document.documentElement.dataset.palette = palette;
+  }, [palette]);
+
   const value = {
     theme,
     resolvedTheme,
     setTheme: (next: Theme) => {
       localStorage.setItem(storageKey, next);
       setTheme(next);
+    },
+    palette,
+    setPalette: (next: Palette) => {
+      localStorage.setItem(paletteStorageKey, next);
+      setPaletteState(next);
     },
   };
 
