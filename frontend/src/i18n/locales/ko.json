@@ -271,7 +271,9 @@
     "saved": "저장됨",
     "selectProvider": "프로바이더",
     "selectProviderHint": "프로바이더 유형을 선택하세요",
-    "title": "프로바이더 API 키"
+    "title": "프로바이더 API 키",
+    "resultCount": "{{total}}개 중 {{shown}}개 표시",
+    "loadMore": "더 불러오기 (남은 {{count}}개)"
   },
   "system": {
     "preventSleep": "시스템 절전 방지",

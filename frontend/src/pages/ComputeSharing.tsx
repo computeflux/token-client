@@ -20,14 +20,7 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemMedia,
-  ItemTitle,
-} from "@/components/ui/item";
+import { Item, ItemActions, ItemContent, ItemMedia, ItemTitle } from "@/components/ui/item";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { type ModelItem, useModels } from "@/contexts/ModelsContext";
@@ -40,14 +33,12 @@ import {
   GlobeIcon,
   RefreshCwIcon,
   SearchIcon,
-  ServerIcon,
   Share2Icon,
   XIcon,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { GetGatewayStatus } from "../../bindings/token-wails/app/app.js";
 
 // 链上激活页面地址
 const ACTIVATE_URL = "https://test.computeflux.ai/dashboard";
@@ -56,14 +47,7 @@ const DAPP_SHARE_URL = "https://test.computeflux.ai/share-model";
 // ComputeFlux 自身模型不允许再共享（避免网关循环调用）
 const COMPUTEFLUX_PROVIDER_TYPE = 65535;
 const PAGE_SIZE = 30;
-type SourceFilter = "all" | "gateway" | "provider" | "local";
 type ScopeFilter = "shared" | "all";
-const SOURCE_FILTERS: { key: SourceFilter; labelKey: string }[] = [
-  { key: "all", labelKey: "computeSharingPage.sourceAll" },
-  { key: "gateway", labelKey: "computeSharingPage.sourceGateway" },
-  { key: "provider", labelKey: "computeSharingPage.sourceProvider" },
-  { key: "local", labelKey: "computeSharingPage.sourceLocal" },
-];
 const MODALITY_MASK: Record<string, number> = {
   Text: 0x01,
   Image: 0x02,
@@ -98,7 +82,6 @@ function buildShareUrl(model: ModelItem): string {
   if (model.displayName && model.displayName !== model.name) {
     sp.set("displayName", model.displayName);
   }
-  if (model.providerName) sp.set("providerName", model.providerName);
   if (model.modelID && model.modelID !== model.name) sp.set("upstreamName", model.modelID);
   if (model.source) sp.set("source", model.source);
   const colon = model.name.indexOf(":");
@@ -130,13 +113,6 @@ function formatPrice(n: number): string {
   return n.toFixed(0);
 }
 
-interface GatewayStatusShape {
-  connected: boolean;
-  address: string;
-  reconnecting: boolean;
-  modelCount: number;
-}
-
 /** 运行状态 → 语义色点（不使用原始 Tailwind 颜色） */
 function statusDotClass(active: boolean, running: boolean, available: boolean): string {
   if (!active) return "bg-muted-foreground/30";
@@ -150,33 +126,12 @@ export default function ComputeSharing() {
   const { setCurrentPage } = useNavigation();
   const { models, refresh, runningProxies, proxyAvailable, selectModel } = useModels();
   const [refreshing, setRefreshing] = useState(false);
-  const [gatewayStatus, setGatewayStatus] = useState<GatewayStatusShape | null>(null);
   // 模型详情弹窗：当前展示的模型
   const [detailModel, setDetailModel] = useState<ModelItem | null>(null);
   // 列表筛选（默认只看已分享，模型较多时避免一屏铺开）
   const [query, setQuery] = useState("");
   const [scopeFilter, setScopeFilter] = useState<ScopeFilter>("shared");
-  const [sourceFilter, setSourceFilter] = useState<SourceFilter>("all");
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
-
-  // 页面内轮询网关/分享状态（仅在算力共享页显示，不再全局 toast）
-  useEffect(() => {
-    let mounted = true;
-    const poll = async () => {
-      try {
-        const status = (await GetGatewayStatus()) as unknown as GatewayStatusShape;
-        if (mounted) setGatewayStatus(status);
-      } catch {
-        // ignore
-      }
-    };
-    poll();
-    const interval = setInterval(poll, 5000);
-    return () => {
-      mounted = false;
-      clearInterval(interval);
-    };
-  }, []);
 
   const handleRefresh = async () => {
     setRefreshing(true);
@@ -196,10 +151,7 @@ export default function ComputeSharing() {
     toast.info(t("computeSharingPage.shareToDappHint"));
   };
 
-  const sharing = gatewayStatus?.modelCount ?? 0;
-  const connected = !!gatewayStatus?.connected;
-
-  // 算力共享可分享除 ComputeFlux 以外的任意模型（网关 / 厂商 key / 本地），避免循环调用
+  // 算力共享可分享除 ComputeFlux 以外的任意模型，避免循环调用
   const shareableModels = useMemo(() => models.filter((m) => !isComputeFluxModel(m)), [models]);
 
   // 已分享：代理运行中或已可用（注册到网关隧道）
@@ -210,25 +162,9 @@ export default function ComputeSharing() {
 
   const scopedModels = scopeFilter === "shared" ? sharedModels : shareableModels;
 
-  const sourceCounts = useMemo<Record<SourceFilter, number>>(() => {
-    const counts: Record<SourceFilter, number> = {
-      all: scopedModels.length,
-      gateway: 0,
-      provider: 0,
-      local: 0,
-    };
-    for (const m of scopedModels) {
-      if (m.source === "gateway") counts.gateway++;
-      else if (m.source === "provider") counts.provider++;
-      else if (m.source === "local") counts.local++;
-    }
-    return counts;
-  }, [scopedModels]);
-
   const filteredModels = useMemo(() => {
     const q = query.trim().toLowerCase();
     return scopedModels
-      .filter((m) => sourceFilter === "all" || m.source === sourceFilter)
       .filter((m) => {
         if (!q) return true;
         return [m.name, m.displayName, m.providerName, m.modelID].some((v) =>
@@ -244,13 +180,11 @@ export default function ComputeSharing() {
         if (aActive !== bActive) return aActive - bActive;
         return a.name.localeCompare(b.name);
       });
-  }, [scopedModels, sourceFilter, query, runningProxies, proxyAvailable]);
+  }, [scopedModels, query, runningProxies, proxyAvailable]);
 
   const visibleModels = filteredModels.slice(0, visibleCount);
-  const hasActiveFilters = query.trim() !== "" || sourceFilter !== "all";
   const clearFilters = () => {
     setQuery("");
-    setSourceFilter("all");
     setVisibleCount(PAGE_SIZE);
   };
 
@@ -276,121 +210,67 @@ export default function ComputeSharing() {
 
       <LoginBanner />
 
-      {/* 网关 / 分享状态条（仅在算力共享页显示） */}
-      <Item variant="outline">
-        <ItemMedia variant="icon">
-          <ServerIcon />
-        </ItemMedia>
-        <ItemContent>
-          <ItemTitle>{t("computeSharingPage.shareStatus")}</ItemTitle>
-          <ItemDescription>
-            {t("computeSharingPage.sharedModels", { count: sharing })}
-          </ItemDescription>
-        </ItemContent>
-        <ItemActions>
-          <Badge variant={connected ? "success" : "warning"} className="border-none bg-[none]">
-            {connected ? t("dashboard.connected") : t("computeSharingPage.gatewayIdle")}
-          </Badge>
-        </ItemActions>
-      </Item>
-
-      {/* 搜索 / 筛选工具栏 */}
+      {/* 搜索 / 范围工具栏 */}
       {shareableModels.length > 0 && (
-        <div className="flex flex-col gap-3">
-          <div className="flex flex-col gap-2 @xl/page:flex-row @xl/page:items-center">
-            <div className="flex shrink-0 items-center gap-1.5">
-              <Button
-                size="sm"
-                variant={scopeFilter === "shared" ? "secondary" : "ghost"}
-                aria-pressed={scopeFilter === "shared"}
-                onClick={() => {
-                  setScopeFilter("shared");
-                  setVisibleCount(PAGE_SIZE);
-                }}
-              >
-                <Share2Icon data-icon="inline-start" />
-                {t("computeSharingPage.scopeShared")}
-                <span className="font-mono text-xs text-muted-foreground">
-                  {sharedModels.length}
-                </span>
-              </Button>
-              <Button
-                size="sm"
-                variant={scopeFilter === "all" ? "secondary" : "ghost"}
-                aria-pressed={scopeFilter === "all"}
-                onClick={() => {
-                  setScopeFilter("all");
-                  setVisibleCount(PAGE_SIZE);
-                }}
-              >
-                <CpuIcon data-icon="inline-start" />
-                {t("computeSharingPage.scopeAll")}
-                <span className="font-mono text-xs text-muted-foreground">
-                  {shareableModels.length}
-                </span>
-              </Button>
-            </div>
-            <div className="relative min-w-0 flex-1">
-              <SearchIcon className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                value={query}
-                onChange={(e) => {
-                  setQuery(e.target.value);
-                  setVisibleCount(PAGE_SIZE);
-                }}
-                placeholder={t("computeSharingPage.searchPlaceholder")}
-                className="pl-8 pr-8"
-              />
-              {query && (
-                <button
-                  type="button"
-                  aria-label={t("computeSharingPage.clearSearch")}
-                  onClick={() => {
-                    setQuery("");
-                    setVisibleCount(PAGE_SIZE);
-                  }}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-                >
-                  <XIcon className="size-3.5" />
-                </button>
-              )}
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-1.5">
-              {SOURCE_FILTERS.map(({ key, labelKey }) => (
-                <Button
-                  key={key}
-                  size="sm"
-                  variant={sourceFilter === key ? "secondary" : "ghost"}
-                  aria-pressed={sourceFilter === key}
-                  onClick={() => {
-                    setSourceFilter(key);
-                    setVisibleCount(PAGE_SIZE);
-                  }}
-                >
-                  {t(labelKey)}
-                  <span className="font-mono text-xs text-muted-foreground">
-                    {sourceCounts[key]}
-                  </span>
-                </Button>
-              ))}
-            </div>
-            <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-              <span>
-                {t("computeSharingPage.resultCount", {
-                  shown: visibleModels.length,
-                  total: filteredModels.length,
-                })}
+        <div className="flex flex-col gap-2 @xl/page:flex-row @xl/page:items-center">
+          <div className="flex shrink-0 items-center gap-1.5">
+            <Button
+              size="sm"
+              variant={scopeFilter === "shared" ? "secondary" : "ghost"}
+              aria-pressed={scopeFilter === "shared"}
+              onClick={() => {
+                setScopeFilter("shared");
+                setVisibleCount(PAGE_SIZE);
+              }}
+            >
+              <Share2Icon data-icon="inline-start" />
+              {t("computeSharingPage.scopeShared")}
+              <span className="font-mono text-xs text-muted-foreground">{sharedModels.length}</span>
+            </Button>
+            <Button
+              size="sm"
+              variant={scopeFilter === "all" ? "secondary" : "ghost"}
+              aria-pressed={scopeFilter === "all"}
+              onClick={() => {
+                setScopeFilter("all");
+                setVisibleCount(PAGE_SIZE);
+              }}
+            >
+              <CpuIcon data-icon="inline-start" />
+              {t("computeSharingPage.scopeAll")}
+              <span className="font-mono text-xs text-muted-foreground">
+                {shareableModels.length}
               </span>
-              {hasActiveFilters && (
-                <Button size="sm" variant="ghost" onClick={clearFilters}>
-                  <XIcon data-icon="inline-start" />
-                  {t("computeSharingPage.clearFilters")}
-                </Button>
-              )}
-            </div>
+            </Button>
           </div>
+          <div className="relative min-w-0 flex-1">
+            <SearchIcon className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setVisibleCount(PAGE_SIZE);
+              }}
+              placeholder={t("computeSharingPage.searchPlaceholder")}
+              className="pl-8 pr-8"
+            />
+            {query && (
+              <button
+                type="button"
+                aria-label={t("computeSharingPage.clearSearch")}
+                onClick={clearFilters}
+                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              >
+                <XIcon className="size-3.5" />
+              </button>
+            )}
+          </div>
+          <span className="shrink-0 text-xs text-muted-foreground">
+            {t("computeSharingPage.resultCount", {
+              shown: visibleModels.length,
+              total: filteredModels.length,
+            })}
+          </span>
         </div>
       )}
 
@@ -481,8 +361,6 @@ export default function ComputeSharing() {
                       )}
                     </div>
                     <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
-                      <span>{model.isActive ? model.source : "inactive"}</span>
-                      <span aria-hidden>·</span>
                       <span>{formatContextLength(model.contextLength)}</span>
                       <span aria-hidden>·</span>
                       <span className="font-mono">
@@ -550,9 +428,6 @@ export default function ComputeSharing() {
                 </ItemMedia>
                 <ItemContent>
                   <ItemTitle className="truncate">{detailModel.displayName}</ItemTitle>
-                  <ItemDescription className="text-xs">
-                    {detailModel.isActive ? detailModel.source : "inactive"}
-                  </ItemDescription>
                 </ItemContent>
                 <ItemActions>
                   <span

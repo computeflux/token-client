@@ -1,6 +1,4 @@
-import LoginBanner from "@/components/LoginBanner";
 import { Page, PageHeader } from "@/components/Page";
-import { StatTile } from "@/components/StatTile";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -14,14 +12,6 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -84,6 +74,8 @@ interface SaveResult {
 }
 
 const FALLBACK_SPECS: ProviderSpec[] = [];
+const PAGE_SIZE = 30;
+const SKELETON_ROWS = [0, 1, 2, 3, 4, 5];
 
 function maskApiKey(key: string): string {
   if (!key) return "";
@@ -105,6 +97,7 @@ export default function Models() {
   const [providerList, setProviderList] = useState<ProviderSpec[]>(FALLBACK_SPECS);
   const [keys, setKeys] = useState<ProviderKeyItem[]>([]);
   const [loading, setLoading] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   // 弹窗状态（添加 / 编辑）
   const [showModal, setShowModal] = useState(false);
@@ -209,6 +202,8 @@ export default function Models() {
     }
   };
 
+  const visibleKeys = keys.slice(0, visibleCount);
+
   const confirmRemove = async () => {
     if (!removeTarget) return;
     setRemoving(true);
@@ -237,14 +232,20 @@ export default function Models() {
         </Button>
       </PageHeader>
 
-      <LoginBanner />
-
       {loading ? (
-        <div className="grid grid-cols-1 gap-3 @xl/page:grid-cols-2">
-          <Skeleton className="h-64" />
-          <Skeleton className="h-64" />
-          <Skeleton className="h-64" />
-          <Skeleton className="h-64" />
+        <div className="flex flex-col overflow-hidden rounded-2xl bg-card ring-1 ring-foreground/5 dark:ring-foreground/10">
+          {SKELETON_ROWS.map((row) => (
+            <div
+              key={row}
+              className="flex items-center gap-3 border-b border-border/60 px-4 py-2.5 last:border-b-0"
+            >
+              <Skeleton className="size-8 shrink-0 rounded-xl" />
+              <div className="flex flex-1 flex-col gap-1.5">
+                <Skeleton className="h-4 w-40" />
+                <Skeleton className="h-3 w-64" />
+              </div>
+            </div>
+          ))}
         </div>
       ) : keys.length === 0 ? (
         <Empty className="border border-dashed bg-muted/30">
@@ -263,49 +264,77 @@ export default function Models() {
           </EmptyContent>
         </Empty>
       ) : (
-        <div className="grid grid-cols-1 gap-3 @xl/page:grid-cols-2">
-          {keys.map((p) => (
-            <Card key={p.id} size="sm">
-              <CardHeader>
-                <CardTitle className="flex min-w-0 items-center gap-2.5">
-                  <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground [&_svg]:size-4">
-                    <KeyRoundIcon />
-                  </span>
-                  <span className="truncate">{p.name}</span>
-                </CardTitle>
-                <CardAction>
-                  <Badge variant="success">{t("providers.keyConfigured")}</Badge>
-                </CardAction>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-2">
-                <div className="flex h-5 items-center">
-                  {p.label ? <Badge variant="secondary">{p.label}</Badge> : null}
+        <div className="flex flex-col gap-3">
+          <div className="flex items-center justify-end text-xs text-muted-foreground">
+            <span>
+              {t("providers.resultCount", {
+                shown: visibleKeys.length,
+                total: keys.length,
+              })}
+            </span>
+          </div>
+          {/* 紧凑列表展示，和算力共享页样式一致，一屏可展示更多配置 */}
+          <div className="flex flex-col overflow-hidden rounded-2xl bg-card text-sm text-card-foreground ring-1 ring-foreground/5 dark:ring-foreground/10">
+            {visibleKeys.map((p) => (
+              <div
+                key={p.id}
+                className="flex items-center gap-3 border-b border-border/60 px-4 py-2.5 transition-colors last:border-b-0 hover:bg-muted/40"
+              >
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground [&_svg]:size-4">
+                  <KeyRoundIcon />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span className="truncate font-medium text-foreground">{p.name}</span>
+                    {p.label ? (
+                      <Badge variant="secondary" className="shrink-0 text-[10px]">
+                        {p.label}
+                      </Badge>
+                    ) : null}
+                  </div>
+                  <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
+                    <span className="truncate font-mono">{hostOf(p.baseURL) || "—"}</span>
+                    <span aria-hidden>·</span>
+                    <span className="font-mono">{maskApiKey(p.apiKey)}</span>
+                  </div>
                 </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <StatTile
-                    label={t("modelDetail.providerBaseURL")}
-                    value={hostOf(p.baseURL) || "—"}
-                    valueClassName="font-mono text-xs font-medium"
-                  />
-                  <StatTile
-                    label={t("modelDetail.apiKey")}
-                    value={maskApiKey(p.apiKey)}
-                    valueClassName="font-mono text-xs font-medium"
-                  />
+                <Badge variant="success" className="shrink-0 border-none bg-[none] text-[10px]">
+                  {t("providers.keyConfigured")}
+                </Badge>
+                <div className="flex shrink-0 items-center gap-1">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    aria-label={t("providers.edit")}
+                    onClick={() => openEdit(p)}
+                  >
+                    <PencilIcon data-icon="inline-start" />
+                    <span className="hidden @md/page:inline">{t("providers.edit")}</span>
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    aria-label={t("providers.remove")}
+                    onClick={() => setRemoveTarget(p)}
+                  >
+                    <Trash2Icon data-icon="inline-start" />
+                    <span className="hidden @md/page:inline">{t("providers.remove")}</span>
+                  </Button>
                 </div>
-              </CardContent>
-              <CardFooter className="mt-auto justify-end gap-2 border-t">
-                <Button variant="outline" size="sm" onClick={() => openEdit(p)}>
-                  <PencilIcon data-icon="inline-start" />
-                  {t("providers.edit")}
-                </Button>
-                <Button variant="outline" size="sm" onClick={() => setRemoveTarget(p)}>
-                  <Trash2Icon data-icon="inline-start" />
-                  {t("providers.remove")}
-                </Button>
-              </CardFooter>
-            </Card>
-          ))}
+              </div>
+            ))}
+          </div>
+          {keys.length > visibleKeys.length && (
+            <div className="flex justify-center">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
+              >
+                {t("providers.loadMore", { count: keys.length - visibleKeys.length })}
+              </Button>
+            </div>
+          )}
         </div>
       )}
 

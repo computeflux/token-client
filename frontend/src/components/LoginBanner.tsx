@@ -6,7 +6,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
-// LoginBanner 未登录时的软提示横幅（登录非必须，仅算力共享需要登录）
+// LoginBanner 未登录时的软提示横幅（登录非必须，仅算力共享页需要登录，故只在 ComputeSharing 展示）
 export default function LoginBanner() {
   const { t } = useTranslation();
   const { loggedIn, loading, startLogin } = useAuth();

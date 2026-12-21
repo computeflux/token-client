@@ -271,7 +271,9 @@
     "saved": "保存しました",
     "selectProvider": "プロバイダー",
     "selectProviderHint": "プロバイダータイプを選択してください",
-    "title": "プロバイダー API キー"
+    "title": "プロバイダー API キー",
+    "resultCount": "{{total}} 件中 {{shown}} 件を表示",
+    "loadMore": "さらに読み込む（残り {{count}} 件）"
   },
   "system": {
     "preventSleep": "システムのスリープを防止",

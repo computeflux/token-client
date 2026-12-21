@@ -271,7 +271,9 @@
     "saved": "Сохранено",
     "selectProvider": "Провайдер",
     "selectProviderHint": "Выберите тип провайдера",
-    "title": "API-ключи провайдеров"
+    "title": "API-ключи провайдеров",
+    "resultCount": "Показано {{shown}} из {{total}}",
+    "loadMore": "Загрузить ещё ({{count}})"
   },
   "system": {
     "preventSleep": "Предотвращать спящий режим системы",

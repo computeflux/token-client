@@ -153,7 +153,9 @@
     "removeConfirm": "Confirm?",
     "removed": "Removed",
     "removeTitle": "Remove API key?",
-    "removeDescription": "This key will be deleted from local storage."
+    "removeDescription": "This key will be deleted from local storage.",
+    "resultCount": "Showing {{shown}} of {{total}}",
+    "loadMore": "Load more ({{count}})"
   },
   "smartRouting": {
     "title": "Smart Routing",

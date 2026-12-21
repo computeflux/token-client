@@ -271,7 +271,9 @@
     "saved": "Gespeichert",
     "selectProvider": "Provider",
     "selectProviderHint": "Bitte wählen Sie einen Providertyp",
-    "title": "API-Schlüssel der Provider"
+    "title": "API-Schlüssel der Provider",
+    "resultCount": "{{shown}} von {{total}} angezeigt",
+    "loadMore": "Mehr laden ({{count}})"
   },
   "system": {
     "preventSleep": "Ruhezustand verhindern",

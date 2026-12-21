@@ -153,7 +153,9 @@
     "removeConfirm": "确认删除？",
     "removed": "已删除",
     "removeTitle": "移除 API Key？",
-    "removeDescription": "该密钥将从本地存储中删除。"
+    "removeDescription": "该密钥将从本地存储中删除。",
+    "resultCount": "显示 {{shown}} / {{total}} 个",
+    "loadMore": "加载更多（剩余 {{count}}）"
   },
   "smartRouting": {
     "title": "智能路由",

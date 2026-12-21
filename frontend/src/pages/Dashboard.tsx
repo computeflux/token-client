@@ -1,4 +1,3 @@
-import LoginBanner from "@/components/LoginBanner";
 import { Page, PageHeader } from "@/components/Page";
 import { TrafficChart } from "@/components/TrafficChart";
 import type { TrafficStats } from "@/components/TrafficChart";
@@ -197,9 +196,6 @@ export default function Dashboard() {
           {t("dashboard.refresh")}
         </Button>
       </PageHeader>
-
-      {/* 未登录软提示横幅 */}
-      <LoginBanner />
 
       {/* Activity line chart（置顶） */}
       <Card>
