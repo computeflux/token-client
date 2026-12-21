@@ -231,14 +231,7 @@ export default function Models() {
       <PageHeader
         title={t("providers.configTitle")}
         description={t("providers.configDescription")}
-      >
-        {modelKind === "provider" ? (
-          <Button size="sm" onClick={openAdd}>
-            <PlusIcon data-icon="inline-start" />
-            {t("providers.addButton")}
-          </Button>
-        ) : null}
-      </PageHeader>
+      />
 
       <ToggleGroup
         type="single"
@@ -255,113 +248,114 @@ export default function Models() {
       </ToggleGroup>
 
       {modelKind === "provider" ? (
-        <>
-      {loading ? (
-        <div className="flex flex-col overflow-hidden rounded-2xl bg-card ring-1 ring-foreground/5 dark:ring-foreground/10">
-          {SKELETON_ROWS.map((row) => (
-            <div
-              key={row}
-              className="flex items-center gap-3 border-b border-border/60 px-4 py-2.5 last:border-b-0"
-            >
-              <Skeleton className="size-8 shrink-0 rounded-xl" />
-              <div className="flex flex-1 flex-col gap-1.5">
-                <Skeleton className="h-4 w-40" />
-                <Skeleton className="h-3 w-64" />
-              </div>
-            </div>
-          ))}
-        </div>
-      ) : keys.length === 0 ? (
-        <Empty className="border border-dashed bg-muted/30">
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <KeyRoundIcon />
-            </EmptyMedia>
-            <EmptyTitle>{t("providers.empty")}</EmptyTitle>
-            <EmptyDescription>{t("providers.description")}</EmptyDescription>
-          </EmptyHeader>
-          <EmptyContent>
-            <Button onClick={openAdd}>
+        <div className="flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-3">
+            <span className="min-w-0 text-xs text-muted-foreground">
+              {t("providers.description")}
+            </span>
+            <Button size="sm" className="shrink-0" onClick={openAdd}>
               <PlusIcon data-icon="inline-start" />
               {t("providers.addButton")}
             </Button>
-          </EmptyContent>
-        </Empty>
-      ) : (
-        <div className="flex flex-col gap-3">
-          <div className="flex items-center justify-end text-xs text-muted-foreground">
-            <span>
-              {t("providers.resultCount", {
-                shown: visibleKeys.length,
-                total: keys.length,
-              })}
-            </span>
           </div>
-          {/* 紧凑列表展示，和算力共享页样式一致，一屏可展示更多配置 */}
-          <div className="flex flex-col overflow-hidden rounded-2xl bg-card text-sm text-card-foreground ring-1 ring-foreground/5 dark:ring-foreground/10">
-            {visibleKeys.map((p) => (
-              <div
-                key={p.id}
-                className="flex items-center gap-3 border-b border-border/60 px-4 py-2.5 transition-colors last:border-b-0 hover:bg-muted/40"
-              >
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground [&_svg]:size-4">
+          {loading ? (
+            <div className="flex flex-col overflow-hidden rounded-2xl bg-card ring-1 ring-foreground/5 dark:ring-foreground/10">
+              {SKELETON_ROWS.map((row) => (
+                <div
+                  key={row}
+                  className="flex items-center gap-3 border-b border-border/60 px-4 py-2.5 last:border-b-0"
+                >
+                  <Skeleton className="size-8 shrink-0 rounded-xl" />
+                  <div className="flex flex-1 flex-col gap-1.5">
+                    <Skeleton className="h-4 w-40" />
+                    <Skeleton className="h-3 w-64" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : keys.length === 0 ? (
+            <Empty className="border border-dashed bg-muted/30">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
                   <KeyRoundIcon />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className="flex min-w-0 items-center gap-2">
-                    <span className="truncate font-medium text-foreground">{p.name}</span>
-                    {p.label ? (
-                      <Badge variant="secondary" className="shrink-0 text-[10px]">
-                        {p.label}
-                      </Badge>
-                    ) : null}
-                  </div>
-                  <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
-                    <span className="truncate font-mono">{hostOf(p.baseURL) || "—"}</span>
-                    <span aria-hidden>·</span>
-                    <span className="font-mono">{maskApiKey(p.apiKey)}</span>
-                  </div>
-                </div>
-                <Badge variant="success" className="shrink-0 border-none bg-[none] text-[10px]">
-                  {t("providers.keyConfigured")}
-                </Badge>
-                <div className="flex shrink-0 items-center gap-1">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    aria-label={t("providers.edit")}
-                    onClick={() => openEdit(p)}
+                </EmptyMedia>
+                <EmptyTitle>{t("providers.empty")}</EmptyTitle>
+                <EmptyDescription>{t("providers.description")}</EmptyDescription>
+              </EmptyHeader>
+              <EmptyContent>
+                <Button onClick={openAdd}>
+                  <PlusIcon data-icon="inline-start" />
+                  {t("providers.addButton")}
+                </Button>
+              </EmptyContent>
+            </Empty>
+          ) : (
+            <div className="flex flex-col gap-3">
+              {/* 紧凑列表展示，和算力共享页样式一致，一屏可展示更多配置 */}
+              <div className="flex flex-col overflow-hidden rounded-2xl bg-card text-sm text-card-foreground ring-1 ring-foreground/5 dark:ring-foreground/10">
+                {visibleKeys.map((p) => (
+                  <div
+                    key={p.id}
+                    className="flex items-center gap-3 border-b border-border/60 px-4 py-2.5 transition-colors last:border-b-0 hover:bg-muted/40"
                   >
-                    <PencilIcon data-icon="inline-start" />
-                    <span className="hidden @md/page:inline">{t("providers.edit")}</span>
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    aria-label={t("providers.remove")}
-                    onClick={() => setRemoveTarget(p)}
-                  >
-                    <Trash2Icon data-icon="inline-start" />
-                    <span className="hidden @md/page:inline">{t("providers.remove")}</span>
-                  </Button>
-                </div>
+                    <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground [&_svg]:size-4">
+                      <KeyRoundIcon />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex min-w-0 items-center gap-2">
+                        <span className="truncate font-medium text-foreground">{p.name}</span>
+                        {p.label ? (
+                          <Badge variant="secondary" className="shrink-0 text-[10px]">
+                            {p.label}
+                          </Badge>
+                        ) : null}
+                      </div>
+                      <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
+                        <span className="truncate font-mono">{hostOf(p.baseURL) || "—"}</span>
+                        <span aria-hidden>·</span>
+                        <span className="font-mono">{maskApiKey(p.apiKey)}</span>
+                      </div>
+                    </div>
+                    <Badge variant="success" className="shrink-0 border-none bg-[none] text-[10px]">
+                      {t("providers.keyConfigured")}
+                    </Badge>
+                    <div className="flex shrink-0 items-center gap-1">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        aria-label={t("providers.edit")}
+                        onClick={() => openEdit(p)}
+                      >
+                        <PencilIcon data-icon="inline-start" />
+                        <span className="hidden @md/page:inline">{t("providers.edit")}</span>
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        aria-label={t("providers.remove")}
+                        onClick={() => setRemoveTarget(p)}
+                      >
+                        <Trash2Icon data-icon="inline-start" />
+                        <span className="hidden @md/page:inline">{t("providers.remove")}</span>
+                      </Button>
+                    </div>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-          {keys.length > visibleKeys.length && (
-            <div className="flex justify-center">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
-              >
-                {t("providers.loadMore", { count: keys.length - visibleKeys.length })}
-              </Button>
+              {keys.length > visibleKeys.length && (
+                <div className="flex justify-center">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
+                  >
+                    {t("providers.loadMore", { count: keys.length - visibleKeys.length })}
+                  </Button>
+                </div>
+              )}
             </div>
           )}
         </div>
-      )}
-        </>
       ) : (
         <LocalModelsPanel />
       )}

@@ -144,7 +144,7 @@
     "models": "Model Configuration",
     "errorLog": "Error Log",
     "computeSharing": "Compute Sharing",
-    "smartRouting": "Smart Routing"
+    "smartRouting": "Model Routing"
   },
   "providers": {
     "title": "Provider API Keys",
@@ -201,7 +201,7 @@
     "localConfigured": "Configured"
   },
   "smartRouting": {
-    "title": "Smart Routing",
+    "title": "Model Routing",
     "relayEntry": "Relay Entry",
     "relayRunning": "Running",
     "relayStopped": "Stopped",

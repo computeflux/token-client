@@ -179,6 +179,16 @@ export function GetGatewayStatus() {
 }
 
 /**
+ * GetLocalModels 返回已配置的本地模型（按 model + backend 列出）。
+ * @returns {$CancellablePromise<{ [_ in string]?: any }[]>}
+ */
+export function GetLocalModels() {
+    return $Call.ByID(474502991).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType9($result);
+    }));
+}
+
+/**
  * @returns {$CancellablePromise<string>}
  */
 export function GetLoginURL() {
@@ -205,7 +215,7 @@ export function GetMiningTasks() {
  */
 export function GetModelBackendConfig(modelName) {
     return $Call.ByID(1412029223, modelName).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType9($result);
+        return $$createType10($result);
     }));
 }
 
@@ -253,7 +263,7 @@ export function GetPreventSleep() {
  */
 export function GetProviderKeys() {
     return $Call.ByID(206122407).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType11($result);
+        return $$createType12($result);
     }));
 }
 
@@ -263,7 +273,7 @@ export function GetProviderKeys() {
  */
 export function GetProxyStatus() {
     return $Call.ByID(1539339352).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType12($result);
+        return $$createType9($result);
     }));
 }
 
@@ -370,6 +380,19 @@ export function Logout() {
 }
 
 /**
+ * RemoveLocalModel 移除指定模型的本地后端配置；指定 backend 时仅移除该后端，
+ * 留空时移除该模型的全部本地后端。
+ * @param {string} modelName
+ * @param {string} backend
+ * @returns {$CancellablePromise<{ [_ in string]?: any }>}
+ */
+export function RemoveLocalModel(modelName, backend) {
+    return $Call.ByID(14173014, modelName, backend).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType0($result);
+    }));
+}
+
+/**
  * RemoveProviderKey 删除指定 ID 的 key 配置。
  * @param {string} id
  * @returns {$CancellablePromise<{ [_ in string]?: any }>}
@@ -417,6 +440,20 @@ export function RevokeShareLink(modelName) {
 }
 
 /**
+ * SaveLocalModel 保存扫描发现的本地模型到一个本地后端配置（model_backends.json）。
+ * 默认不自动启动转发；后续可在算力共享页绑定到 DApp 模型并启用。
+ * @param {string} modelName
+ * @param {string} backend
+ * @param {string} baseURL
+ * @returns {$CancellablePromise<{ [_ in string]?: any }>}
+ */
+export function SaveLocalModel(modelName, backend, baseURL) {
+    return $Call.ByID(2990326967, modelName, backend, baseURL).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType0($result);
+    }));
+}
+
+/**
  * SaveProviderKey 保存或更新某个厂商的 key 配置（支持同厂商多 key）
  * @param {string} id
  * @param {number} providerType
@@ -427,6 +464,22 @@ export function RevokeShareLink(modelName) {
  */
 export function SaveProviderKey(id, providerType, label, baseURL, apiKey) {
     return $Call.ByID(860488337, id, providerType, label, baseURL, apiKey).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType0($result);
+    }));
+}
+
+/**
+ * ScanLocalModels 自动扫描本机或指定 IP/端口上的本地推理服务
+ * （Ollama / vLLM / llama.cpp / LM Studio / SGLang / 其他 OpenAI 兼容服务），
+ * 返回发现的模型列表供前端展示与添加。
+ * backend: auto（默认）| ollama | vllm | llamacpp | lmstudio | sglang | openai-compatible
+ * address: 留空默认 127.0.0.1；支持 host、host:port、完整 URL。
+ * @param {string} backend
+ * @param {string} address
+ * @returns {$CancellablePromise<{ [_ in string]?: any }>}
+ */
+export function ScanLocalModels(backend, address) {
+    return $Call.ByID(4260508924, backend, address).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType0($result);
     }));
 }
@@ -637,58 +690,6 @@ export function ToggleRelay() {
     }));
 }
 
-
-/**
- * GetLocalModels 返回已配置的本地模型（按 model + backend 列出）。
- * @returns {$CancellablePromise<Array<{ [_ in string]?: any }>>}
- */
-export function GetLocalModels() {
-    return $Call.ByID(474502991).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType12($result);
-    }));
-}
-
-/**
- * RemoveLocalModel 移除指定模型的本地后端配置；指定 backend 时仅移除该后端，
- * 留空时移除该模型的全部本地后端。
- * @param {string} modelName
- * @param {string} backend
- * @returns {$CancellablePromise<{ [_ in string]?: any }>}
- */
-export function RemoveLocalModel(modelName, backend) {
-    return $Call.ByID(14173014, modelName, backend).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType0($result);
-    }));
-}
-
-/**
- * SaveLocalModel 保存扫描发现的本地模型到一个本地后端配置（model_backends.json）。
- * 默认不自动启动转发；后续可在算力共享页绑定到 DApp 模型并启用。
- * @param {string} modelName
- * @param {string} backend
- * @param {string} baseURL
- * @returns {$CancellablePromise<{ [_ in string]?: any }>}
- */
-export function SaveLocalModel(modelName, backend, baseURL) {
-    return $Call.ByID(2990326967, modelName, backend, baseURL).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType0($result);
-    }));
-}
-
-/**
- * ScanLocalModels 自动扫描本机或指定 IP/端口上的本地推理服务
- * （Ollama / vLLM / llama.cpp / LM Studio / SGLang / 其他 OpenAI 兼容服务），
- * 返回发现的模型列表供前端展示与添加。
- * @param {string} backend
- * @param {string} address
- * @returns {$CancellablePromise<{ [_ in string]?: any }>}
- */
-export function ScanLocalModels(backend, address) {
-    return $Call.ByID(4260508924, backend, address).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType0($result);
-    }));
-}
-
 // Private type creation functions
 const $$createType0 = $Create.Map($Create.Any, $Create.Any);
 const $$createType1 = $models.ModelInfo.createFrom;
@@ -699,10 +700,10 @@ const $$createType5 = $models.DashboardStats.createFrom;
 const $$createType6 = errlog$0.Entry.createFrom;
 const $$createType7 = $Create.Array($$createType6);
 const $$createType8 = proxy$0.GatewayStatus.createFrom;
-const $$createType9 = proxy$0.ModelBackendConfig.createFrom;
-const $$createType10 = $models.ProviderKeyConfig.createFrom;
-const $$createType11 = $Create.Array($$createType10);
-const $$createType12 = $Create.Array($$createType0);
+const $$createType9 = $Create.Array($$createType0);
+const $$createType10 = proxy$0.ModelBackendConfig.createFrom;
+const $$createType11 = $models.ProviderKeyConfig.createFrom;
+const $$createType12 = $Create.Array($$createType11);
 const $$createType13 = proxy$0.TrafficPoint.createFrom;
 const $$createType14 = $Create.Array($$createType13);
 const $$createType15 = $Create.Map($Create.Any, $$createType14);

@@ -223,16 +223,16 @@ export default function LocalModelsPanel() {
 
   const scannedModels = scanResult?.models ?? [];
   const scanErrors =
-    scanResult?.endpoints?.filter((e) => e?.error && !scannedModels.some((m) => m.baseURL === e.baseURL)) ??
-    [];
+    scanResult?.endpoints?.filter(
+      (e) => e?.error && !scannedModels.some((m) => m.baseURL === e.baseURL),
+    ) ?? [];
 
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-3">
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <span className="text-sm font-medium">{t("providers.localTitle")}</span>
-          <span className="text-xs text-muted-foreground">{t("providers.localDescription")}</span>
-        </div>
+        <span className="min-w-0 text-xs text-muted-foreground">
+          {t("providers.localDescription")}
+        </span>
         <Button size="sm" className="shrink-0" onClick={openAddDialog}>
           <PlusIcon data-icon="inline-start" />
           {t("providers.localAddButton")}
@@ -339,11 +339,7 @@ export default function LocalModelsPanel() {
             <div className="grid gap-4 @md:grid-cols-[minmax(0,180px)_minmax(0,1fr)]">
               <Field>
                 <FieldLabel htmlFor="local-scan-backend">{t("providers.localBackend")}</FieldLabel>
-                <Select
-                  value={scanBackend}
-                  onValueChange={setScanBackend}
-                  disabled={scanning}
-                >
+                <Select value={scanBackend} onValueChange={setScanBackend} disabled={scanning}>
                   <SelectTrigger id="local-scan-backend" className="w-full">
                     <SelectValue />
                   </SelectTrigger>
@@ -448,11 +444,7 @@ export default function LocalModelsPanel() {
           </FieldGroup>
 
           <DialogFooter>
-            <Button
-              variant="outline"
-              disabled={scanning}
-              onClick={() => setDialogOpen(false)}
-            >
+            <Button variant="outline" disabled={scanning} onClick={() => setDialogOpen(false)}>
               {t("common.close")}
             </Button>
           </DialogFooter>
