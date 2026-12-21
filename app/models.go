@@ -14,6 +14,7 @@ import (
 type ModelInfo struct {
 	ID              int64    `json:"id"`
 	Name            string   `json:"name"`
+	UpstreamName    string   `json:"upstreamName"`
 	DisplayName     string   `json:"displayName"`
 	ProviderName    string   `json:"providerName"`
 	ModelID         string   `json:"modelID"`
@@ -27,6 +28,7 @@ type ModelInfo struct {
 	IsActive        bool     `json:"isActive"`
 	CreatedAt       int64    `json:"createdAt"`
 	ProviderType    int64    `json:"providerType"`
+	ModelType       int64    `json:"modelType"`
 	URI             string   `json:"uri"`
 	ApiKeys         []string `json:"apiKeys"`
 	Source          string   `json:"source"` // "gateway" | "local"
@@ -51,6 +53,26 @@ func getGqlURL() string {
 // GetModels 获取模型列表：网关模型（登录时）+ 已配置厂商 key 拉取的模型 + 本地配置模型合并结果。
 // 合并顺序网关 > provider > 本地，按名称去重。
 func (a *App) GetModels() []ModelInfo {
+	all := a.getAllModels()
+	merged := make([]ModelInfo, 0, len(all))
+	seen := make(map[string]bool, len(all))
+	for _, m := range all {
+		if seen[m.Name] {
+			continue
+		}
+		seen[m.Name] = true
+		merged = append(merged, m)
+	}
+	return merged
+}
+
+// GetAllModels 返回未按名称去重的全部模型（网关 + 已配置厂商 key + 本地配置），
+// 供算力共享页“绑定同名模型”弹窗使用（避免同名本地/厂商模型被网关模型遮挡）。
+func (a *App) GetAllModels() []ModelInfo {
+	return a.getAllModels()
+}
+
+func (a *App) getAllModels() []ModelInfo {
 	a.mu.Lock()
 	token := a.accessToken
 	a.mu.Unlock()
@@ -64,18 +86,11 @@ func (a *App) GetModels() []ModelInfo {
 		gatewayModels = a.fetchGatewayModels(token)
 	}
 
-	merged := make([]ModelInfo, 0, len(gatewayModels)+len(providerModels)+len(localModels))
-	seen := make(map[string]bool, len(gatewayModels)+len(providerModels)+len(localModels))
-	for _, src := range [][]ModelInfo{gatewayModels, providerModels, localModels} {
-		for _, m := range src {
-			if seen[m.Name] {
-				continue
-			}
-			seen[m.Name] = true
-			merged = append(merged, m)
-		}
-	}
-	return merged
+	all := make([]ModelInfo, 0, len(gatewayModels)+len(providerModels)+len(localModels))
+	all = append(all, gatewayModels...)
+	all = append(all, providerModels...)
+	all = append(all, localModels...)
+	return all
 }
 
 // localModels 从本地配置（model_backends.json）构建模型列表
@@ -119,7 +134,9 @@ func (a *App) fetchGatewayModels(token string) []ModelInfo {
 	query := `query {
 		edge_models {
 			name
+			upstreamName
 			providerId
+			modelType
 			modelId
 			inputModalities
 			contextLength
@@ -162,8 +179,10 @@ func (a *App) fetchGatewayModels(token string) []ModelInfo {
 		Data struct {
 			EdgeModels []struct {
 				Name            string `json:"name"`
+				UpstreamName    string `json:"upstreamName"`
 				ProviderID      int64  `json:"providerId"`
 				ProviderType    int64  `json:"providerType"`
+				ModelType       int64  `json:"modelType"`
 				ModelID         string `json:"modelId"`
 				URI             string `json:"uri"`
 				InputModalities int64  `json:"inputModalities"`
@@ -200,6 +219,7 @@ func (a *App) fetchGatewayModels(token string) []ModelInfo {
 		models = append(models, ModelInfo{
 			ID:              int64(i + 1),
 			Name:            name,
+			UpstreamName:    raw.UpstreamName,
 			DisplayName:     displayName,
 			ProviderName:    providerName,
 			ModelID:         raw.ModelID,
@@ -213,6 +233,7 @@ func (a *App) fetchGatewayModels(token string) []ModelInfo {
 			IsActive:        raw.IsActive,
 			CreatedAt:       raw.CreatedAt,
 			ProviderType:    raw.ProviderType,
+			ModelType:       raw.ModelType,
 			URI:             raw.URI,
 			ApiKeys:         nil,
 			Source:          "gateway",

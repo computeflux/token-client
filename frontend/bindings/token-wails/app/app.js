@@ -110,6 +110,17 @@ export function CreateShareLink(modelName) {
 }
 
 /**
+ * GetAllModels 返回未按名称去重的全部模型（网关 + 已配置厂商 key + 本地配置），
+ * 供算力共享页“绑定同名模型”弹窗使用（避免同名本地/厂商模型被网关模型遮挡）。
+ * @returns {$CancellablePromise<$models.ModelInfo[]>}
+ */
+export function GetAllModels() {
+    return $Call.ByID(1927105535).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType2($result);
+    }));
+}
+
+/**
  * @returns {$CancellablePromise<{ [_ in string]?: any }>}
  */
 export function GetAuthStatus() {
@@ -125,7 +136,7 @@ export function GetAuthStatus() {
  */
 export function GetAvailableProviders() {
     return $Call.ByID(2795374841).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType2($result);
+        return $$createType4($result);
     }));
 }
 
@@ -143,7 +154,7 @@ export function GetCurrentVersion() {
  */
 export function GetDashboardStats() {
     return $Call.ByID(3456324473).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType3($result);
+        return $$createType5($result);
     }));
 }
 
@@ -153,7 +164,7 @@ export function GetDashboardStats() {
  */
 export function GetErrorLogs() {
     return $Call.ByID(1106432183).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType5($result);
+        return $$createType7($result);
     }));
 }
 
@@ -163,7 +174,7 @@ export function GetErrorLogs() {
  */
 export function GetGatewayStatus() {
     return $Call.ByID(3420813918).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType6($result);
+        return $$createType8($result);
     }));
 }
 
@@ -194,7 +205,7 @@ export function GetMiningTasks() {
  */
 export function GetModelBackendConfig(modelName) {
     return $Call.ByID(1412029223, modelName).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType7($result);
+        return $$createType9($result);
     }));
 }
 
@@ -205,7 +216,7 @@ export function GetModelBackendConfig(modelName) {
  */
 export function GetModels() {
     return $Call.ByID(3416310284).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType9($result);
+        return $$createType2($result);
     }));
 }
 
@@ -215,7 +226,7 @@ export function GetModels() {
  */
 export function GetModelsCached() {
     return $Call.ByID(679539430).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType9($result);
+        return $$createType2($result);
     }));
 }
 
@@ -628,15 +639,15 @@ export function ToggleRelay() {
 
 // Private type creation functions
 const $$createType0 = $Create.Map($Create.Any, $Create.Any);
-const $$createType1 = proxy$0.ProviderSpec.createFrom;
+const $$createType1 = $models.ModelInfo.createFrom;
 const $$createType2 = $Create.Array($$createType1);
-const $$createType3 = $models.DashboardStats.createFrom;
-const $$createType4 = errlog$0.Entry.createFrom;
-const $$createType5 = $Create.Array($$createType4);
-const $$createType6 = proxy$0.GatewayStatus.createFrom;
-const $$createType7 = proxy$0.ModelBackendConfig.createFrom;
-const $$createType8 = $models.ModelInfo.createFrom;
-const $$createType9 = $Create.Array($$createType8);
+const $$createType3 = proxy$0.ProviderSpec.createFrom;
+const $$createType4 = $Create.Array($$createType3);
+const $$createType5 = $models.DashboardStats.createFrom;
+const $$createType6 = errlog$0.Entry.createFrom;
+const $$createType7 = $Create.Array($$createType6);
+const $$createType8 = proxy$0.GatewayStatus.createFrom;
+const $$createType9 = proxy$0.ModelBackendConfig.createFrom;
 const $$createType10 = $models.ProviderKeyConfig.createFrom;
 const $$createType11 = $Create.Array($$createType10);
 const $$createType12 = $Create.Array($$createType0);

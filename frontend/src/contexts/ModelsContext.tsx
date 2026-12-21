@@ -14,6 +14,7 @@ import { GetModels, GetProxyStatus } from "../../bindings/token-wails/app/app.js
 export interface ModelItem {
   id: number;
   name: string;
+  upstreamName: string;
   displayName: string;
   providerName: string;
   modelID: string;
@@ -27,6 +28,7 @@ export interface ModelItem {
   isActive: boolean;
   createdAt: number;
   providerType: number;
+  modelType: number;
   uri: string;
   apiKeys: string[];
   source: string; // "gateway" | "local"

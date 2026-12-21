@@ -218,7 +218,20 @@ func (a *App) restoreProxies() {
 
 	for modelName, cfg := range modelConfigs.Models {
 		for backend, bc := range cfg.Backends {
-			if !bc.Enabled || bc.URL == "" {
+			if !bc.Enabled {
+				continue
+			}
+			url := bc.URL
+			apiKey := bc.APIKey
+			if bc.ProviderType != 0 {
+				if apiKey == "" {
+					apiKey = providerApiKey(bc.ProviderType)
+				}
+				if url == "" {
+					url = providerBaseURL(bc.ProviderType)
+				}
+			}
+			if url == "" {
 				continue
 			}
 			// 本地模型：已登录且未激活时跳过，避免握手被拒
@@ -226,8 +239,8 @@ func (a *App) restoreProxies() {
 				log.Printf("[RESTORE] skip %s: not registered or inactive on gateway", modelName)
 				continue
 			}
-			log.Printf("[RESTORE] restarting proxy: %s (%s) → %s", modelName, backend, bc.URL)
-			go proxyManager.StartProxy(modelName, string(backend), bc.URL, bc.ProviderType, bc.APIKey)
+			log.Printf("[RESTORE] restarting proxy: %s (%s) → %s", modelName, backend, url)
+			go proxyManager.StartProxy(modelName, string(backend), url, bc.ProviderType, apiKey)
 		}
 	}
 }
