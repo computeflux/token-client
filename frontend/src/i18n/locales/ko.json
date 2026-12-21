@@ -109,7 +109,7 @@
     "sourceLocal": "로컬",
     "resultCount": "전체 {{total}}개 중 {{shown}}개 표시",
     "clearFilters": "필터 지우기",
-    "createModel": "새 모델",
+    "createModel": "새 공유 컴퓨트",
     "bind": "바인딩",
     "bindTitle": "모델 바인딩",
     "bindDescription": "모든 모델에서 같은 이름의 모델을 선택하여 {{name}}의 전달을 완료하세요.",

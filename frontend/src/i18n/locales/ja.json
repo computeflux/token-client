@@ -109,7 +109,7 @@
     "sourceLocal": "ローカル",
     "resultCount": "{{total}} 件中 {{shown}} 件を表示",
     "clearFilters": "フィルターをクリア",
-    "createModel": "新しいモデル",
+    "createModel": "新しい共有コンピュート",
     "bind": "バインド",
     "bindTitle": "モデルをバインド",
     "bindDescription": "すべてのモデルから同名モデルを選択し、{{name}} の転送を完了してください。",

@@ -113,7 +113,7 @@
     "sourceLocal": "Local",
     "resultCount": "Showing {{shown}} of {{total}} models",
     "clearFilters": "Clear filters",
-    "createModel": "New Model",
+    "createModel": "New Shared Compute",
     "bind": "Bind",
     "bindTitle": "Bind Model",
     "bindDescription": "Choose a same-name model from all models to complete forwarding for {{name}}.",

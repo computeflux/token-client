@@ -109,7 +109,7 @@
     "sourceLocal": "Lokal",
     "resultCount": "{{shown}} von {{total}} Modellen angezeigt",
     "clearFilters": "Filter zurücksetzen",
-    "createModel": "Neues Modell",
+    "createModel": "Neue geteilte Rechenleistung",
     "bind": "Binden",
     "bindTitle": "Modell binden",
     "bindDescription": "Wähle ein gleichnamiges Modell aus allen Modellen aus, um die Weiterleitung für {{name}} abzuschließen.",

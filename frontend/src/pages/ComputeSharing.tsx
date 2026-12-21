@@ -50,8 +50,8 @@ import {
 
 // 链上激活页面地址
 const ACTIVATE_URL = "https://test.computeflux.ai/dashboard";
-// DApp 新建模型页（new=1 自动打开新建模型弹窗，type=edge 预选个人/边缘模型）
-const DAPP_CREATE_MODEL_URL = "https://test.computeflux.ai/dashboard/models?new=1&type=edge";
+// DApp 共享算力创建页（直接创建边缘算力模型）
+const DAPP_CREATE_MODEL_URL = "https://test.computeflux.ai/share-model";
 // ComputeFlux 自身模型不允许再共享（避免网关循环调用）
 const COMPUTEFLUX_PROVIDER_TYPE = 65535;
 const PAGE_SIZE = 30;
