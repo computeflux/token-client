@@ -113,7 +113,7 @@
     "sourceLocal": "本地",
     "resultCount": "显示 {{shown}} / {{total}} 个模型",
     "clearFilters": "清除筛选",
-    "createModel": "新建模型",
+    "createModel": "新建共享算力",
     "bind": "绑定",
     "bindTitle": "绑定模型",
     "bindDescription": "从全部模型中选择同名模型，为 {{name}} 完成转发。",
