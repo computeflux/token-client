@@ -157,6 +157,13 @@ export class ModelInfo {
              */
             this["name"] = "";
         }
+        if (!("upstreamName" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["upstreamName"] = "";
+        }
         if (!("displayName" in $$source)) {
             /**
              * @member
@@ -248,6 +255,13 @@ export class ModelInfo {
              */
             this["providerType"] = 0;
         }
+        if (!("modelType" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["modelType"] = 0;
+        }
         if (!("uri" in $$source)) {
             /**
              * @member
@@ -280,14 +294,14 @@ export class ModelInfo {
      * @returns {ModelInfo}
      */
     static createFrom($$source = {}) {
-        const $$createField7_0 = $$createType1;
-        const $$createField16_0 = $$createType1;
+        const $$createField8_0 = $$createType1;
+        const $$createField18_0 = $$createType1;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("inputModalities" in $$parsedSource) {
-            $$parsedSource["inputModalities"] = $$createField7_0($$parsedSource["inputModalities"]);
+            $$parsedSource["inputModalities"] = $$createField8_0($$parsedSource["inputModalities"]);
         }
         if ("apiKeys" in $$parsedSource) {
-            $$parsedSource["apiKeys"] = $$createField16_0($$parsedSource["apiKeys"]);
+            $$parsedSource["apiKeys"] = $$createField18_0($$parsedSource["apiKeys"]);
         }
         return new ModelInfo(/** @type {Partial<ModelInfo>} */($$parsedSource));
     }

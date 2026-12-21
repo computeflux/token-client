@@ -17,7 +17,7 @@ function App() {
           <SettingsProvider>
             <NavigationProvider>
               <ErrorLogProvider>
-                {/* 登录非必须：未登录提示由各页面内的 LoginBanner 负责 */}
+                {/* 登录非必须：仅算力共享页内展示 LoginBanner 登录提醒 */}
                 <Layout>
                   <Toaster />
                   <UpdateNotifier />
