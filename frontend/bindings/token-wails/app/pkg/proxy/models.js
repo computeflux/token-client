@@ -138,6 +138,8 @@ export const BackendType = {
     BackendVLLM: "vllm",
     BackendLMStudio: "lmstudio",
     BackendLlamaCpp: "llamacpp",
+    BackendSGLang: "sglang",
+    BackendOpenAICompatible: "openai-compatible",
     BackendCommercial: "commercial",
 };
 

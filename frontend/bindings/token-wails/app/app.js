@@ -637,6 +637,58 @@ export function ToggleRelay() {
     }));
 }
 
+
+/**
+ * GetLocalModels 返回已配置的本地模型（按 model + backend 列出）。
+ * @returns {$CancellablePromise<Array<{ [_ in string]?: any }>>}
+ */
+export function GetLocalModels() {
+    return $Call.ByID(474502991).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType12($result);
+    }));
+}
+
+/**
+ * RemoveLocalModel 移除指定模型的本地后端配置；指定 backend 时仅移除该后端，
+ * 留空时移除该模型的全部本地后端。
+ * @param {string} modelName
+ * @param {string} backend
+ * @returns {$CancellablePromise<{ [_ in string]?: any }>}
+ */
+export function RemoveLocalModel(modelName, backend) {
+    return $Call.ByID(14173014, modelName, backend).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType0($result);
+    }));
+}
+
+/**
+ * SaveLocalModel 保存扫描发现的本地模型到一个本地后端配置（model_backends.json）。
+ * 默认不自动启动转发；后续可在算力共享页绑定到 DApp 模型并启用。
+ * @param {string} modelName
+ * @param {string} backend
+ * @param {string} baseURL
+ * @returns {$CancellablePromise<{ [_ in string]?: any }>}
+ */
+export function SaveLocalModel(modelName, backend, baseURL) {
+    return $Call.ByID(2990326967, modelName, backend, baseURL).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType0($result);
+    }));
+}
+
+/**
+ * ScanLocalModels 自动扫描本机或指定 IP/端口上的本地推理服务
+ * （Ollama / vLLM / llama.cpp / LM Studio / SGLang / 其他 OpenAI 兼容服务），
+ * 返回发现的模型列表供前端展示与添加。
+ * @param {string} backend
+ * @param {string} address
+ * @returns {$CancellablePromise<{ [_ in string]?: any }>}
+ */
+export function ScanLocalModels(backend, address) {
+    return $Call.ByID(4260508924, backend, address).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType0($result);
+    }));
+}
+
 // Private type creation functions
 const $$createType0 = $Create.Map($Create.Any, $Create.Any);
 const $$createType1 = $models.ModelInfo.createFrom;

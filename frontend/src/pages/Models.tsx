@@ -40,6 +40,7 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { KeyRoundIcon, PencilIcon, PlusIcon, SaveIcon, Trash2Icon } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -50,6 +51,7 @@ import {
   RemoveProviderKey,
   SaveProviderKey,
 } from "../../bindings/token-wails/app/app.js";
+import LocalModelsPanel from "./LocalModelsPanel";
 
 interface ProviderSpec {
   ID: number;
@@ -98,6 +100,7 @@ export default function Models() {
   const [keys, setKeys] = useState<ProviderKeyItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const [modelKind, setModelKind] = useState<"provider" | "local">("provider");
 
   // 弹窗状态（添加 / 编辑）
   const [showModal, setShowModal] = useState(false);
@@ -225,13 +228,34 @@ export default function Models() {
 
   return (
     <Page>
-      <PageHeader title={t("providers.title")} description={t("providers.description")}>
-        <Button size="sm" onClick={openAdd}>
-          <PlusIcon data-icon="inline-start" />
-          {t("providers.addButton")}
-        </Button>
+      <PageHeader
+        title={t("providers.configTitle")}
+        description={t("providers.configDescription")}
+      >
+        {modelKind === "provider" ? (
+          <Button size="sm" onClick={openAdd}>
+            <PlusIcon data-icon="inline-start" />
+            {t("providers.addButton")}
+          </Button>
+        ) : null}
       </PageHeader>
 
+      <ToggleGroup
+        type="single"
+        variant="outline"
+        size="sm"
+        value={modelKind}
+        onValueChange={(value) => {
+          if (value === "provider" || value === "local") setModelKind(value);
+        }}
+        className="self-start"
+      >
+        <ToggleGroupItem value="provider">{t("providers.tabProvider")}</ToggleGroupItem>
+        <ToggleGroupItem value="local">{t("providers.tabLocal")}</ToggleGroupItem>
+      </ToggleGroup>
+
+      {modelKind === "provider" ? (
+        <>
       {loading ? (
         <div className="flex flex-col overflow-hidden rounded-2xl bg-card ring-1 ring-foreground/5 dark:ring-foreground/10">
           {SKELETON_ROWS.map((row) => (
@@ -336,6 +360,10 @@ export default function Models() {
             </div>
           )}
         </div>
+      )}
+        </>
+      ) : (
+        <LocalModelsPanel />
       )}
 
       {/* 添加 / 编辑 Provider Key 弹窗 */}

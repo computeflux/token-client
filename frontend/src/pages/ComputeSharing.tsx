@@ -55,7 +55,15 @@ const DAPP_CREATE_MODEL_URL = "https://test.computeflux.ai/dashboard/models?new=
 // ComputeFlux 自身模型不允许再共享（避免网关循环调用）
 const COMPUTEFLUX_PROVIDER_TYPE = 65535;
 const PAGE_SIZE = 30;
-const BACKEND_KEYS = ["ollama", "vllm", "lmstudio", "llamacpp", "commercial"] as const;
+const BACKEND_KEYS = [
+  "ollama",
+  "vllm",
+  "lmstudio",
+  "llamacpp",
+  "sglang",
+  "openai-compatible",
+  "commercial",
+] as const;
 
 type LocalBackend = {
   key: (typeof BACKEND_KEYS)[number];

@@ -4,14 +4,16 @@ package proxy
 type BackendType string
 
 const (
-	BackendOllama     BackendType = "ollama"
-	BackendVLLM       BackendType = "vllm"
-	BackendLMStudio   BackendType = "lmstudio"
-	BackendLlamaCpp   BackendType = "llamacpp"
-	BackendCommercial BackendType = "commercial"
+	BackendOllama           BackendType = "ollama"
+	BackendVLLM             BackendType = "vllm"
+	BackendLMStudio         BackendType = "lmstudio"
+	BackendLlamaCpp         BackendType = "llamacpp"
+	BackendSGLang           BackendType = "sglang"
+	BackendOpenAICompatible BackendType = "openai-compatible"
+	BackendCommercial       BackendType = "commercial"
 )
 
-var AllBackends = []BackendType{BackendOllama, BackendVLLM, BackendLMStudio, BackendLlamaCpp, BackendCommercial}
+var AllBackends = []BackendType{BackendOllama, BackendVLLM, BackendLMStudio, BackendLlamaCpp, BackendSGLang, BackendOpenAICompatible, BackendCommercial}
 
 // BackendConfig 单个后端配置
 type BackendConfig struct {

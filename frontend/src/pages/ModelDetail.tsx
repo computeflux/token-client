@@ -54,6 +54,8 @@ const BACKENDS = [
   { key: "vllm", label: "vLLM", defaultPort: "8000" },
   { key: "lmstudio", label: "LM Studio", defaultPort: "1234" },
   { key: "llamacpp", label: "llama.cpp", defaultPort: "8080" },
+  { key: "sglang", label: "SGLang", defaultPort: "30000" },
+  { key: "openai-compatible", label: "OpenAI Compatible", defaultPort: "8000" },
   { key: "commercial", label: "Forwarding", defaultPort: "" },
 ] as const;
 
