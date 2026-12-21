@@ -144,7 +144,7 @@
     "models": "模型配置",
     "errorLog": "错误日志",
     "computeSharing": "算力共享",
-    "smartRouting": "智能路由"
+    "smartRouting": "模型路由"
   },
   "providers": {
     "title": "厂商 API Key 配置",
@@ -201,7 +201,7 @@
     "localConfigured": "已配置"
   },
   "smartRouting": {
-    "title": "智能路由",
+    "title": "模型路由",
     "relayEntry": "统一入口",
     "relayRunning": "运行中",
     "relayStopped": "已停止",

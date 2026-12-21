@@ -144,10 +144,10 @@
     "models": "Настройка моделей",
     "errorLog": "Журнал ошибок",
     "computeSharing": "Обмен мощностью",
-    "smartRouting": "Умная маршрутизация"
+    "smartRouting": "Маршрутизация моделей"
   },
   "smartRouting": {
-    "title": "Умная маршрутизация",
+    "title": "Маршрутизация моделей",
     "relayEntry": "Единая точка входа",
     "relayRunning": "Запущено",
     "relayStopped": "Остановлено",

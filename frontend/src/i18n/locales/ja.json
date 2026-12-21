@@ -144,10 +144,10 @@
     "models": "モデル設定",
     "errorLog": "エラーログ",
     "computeSharing": "コンピューティング共有",
-    "smartRouting": "スマートルーティング"
+    "smartRouting": "モデルルーティング"
   },
   "smartRouting": {
-    "title": "スマートルーティング",
+    "title": "モデルルーティング",
     "relayEntry": "統一エントリー",
     "relayRunning": "実行中",
     "relayStopped": "停止中",

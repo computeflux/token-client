@@ -144,10 +144,10 @@
     "models": "모델 설정",
     "errorLog": "오류 로그",
     "computeSharing": "컴퓨팅 공유",
-    "smartRouting": "스마트 라우팅"
+    "smartRouting": "모델 라우팅"
   },
   "smartRouting": {
-    "title": "스마트 라우팅",
+    "title": "모델 라우팅",
     "relayEntry": "통합 엔트리",
     "relayRunning": "실행 중",
     "relayStopped": "중지됨",

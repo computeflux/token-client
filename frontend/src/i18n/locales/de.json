@@ -144,10 +144,10 @@
     "models": "Modellkonfiguration",
     "errorLog": "Fehlerprotokoll",
     "computeSharing": "Compute-Sharing",
-    "smartRouting": "Smart Routing"
+    "smartRouting": "Modell-Routing"
   },
   "smartRouting": {
-    "title": "Smart Routing",
+    "title": "Modell-Routing",
     "relayEntry": "Einheitlicher Einstieg",
     "relayRunning": "Läuft",
     "relayStopped": "Gestoppt",
