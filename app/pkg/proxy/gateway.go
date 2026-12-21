@@ -30,6 +30,9 @@ type GatewayClient struct {
 	models        map[string]string // modelName -> localURL
 	reconnecting  bool
 	TokenProvider func() string // 获取登录 token（可选）
+
+	p2pCancel context.CancelFunc
+	direct    *directState
 }
 
 // NewGatewayClient 创建新的 GatewayClient
@@ -83,8 +86,22 @@ func (gc *GatewayClient) Connect() error {
 		return fmt.Errorf("no shared models, gateway connect skipped")
 	}
 
+	// 清理旧连接（relay + 直连）
+	if gc.p2pCancel != nil {
+		gc.p2pCancel()
+		gc.p2pCancel = nil
+	}
+	if gc.direct != nil {
+		gc.direct.close()
+		gc.direct = nil
+	}
+	if gc.session != nil {
+		gc.session.Close()
+		gc.session = nil
+	}
 	if gc.conn != nil {
 		gc.conn.Close()
+		gc.conn = nil
 	}
 
 	dialer := net.Dialer{Timeout: 10 * time.Second}
@@ -122,8 +139,10 @@ func (gc *GatewayClient) Connect() error {
 
 	// 创建 yamux client session
 	config := yamux.DefaultConfig()
-	config.KeepAliveInterval = 10 * time.Second
-	config.ConnectionWriteTimeout = 5 * time.Second
+	// 经 VPS 转发（可能叠加跨网抖动/大流拥塞）时，5s 的 keepalive 超时
+	// 会把健康连接误判为死连接；放宽到 15s 间隔 / 30s 写与 Pong 超时。
+	config.KeepAliveInterval = 15 * time.Second
+	config.ConnectionWriteTimeout = 30 * time.Second
 	config.MaxStreamWindowSize = 1024 * 1024
 	config.AcceptBacklog = 256
 
@@ -139,27 +158,26 @@ func (gc *GatewayClient) Connect() error {
 
 	log.Printf("[GATEWAY] connected to %s, registered %d models", gc.addr, len(modelIDs))
 
-	// 启动 stream 处理循环
-	go gc.acceptStreams()
+	// 启动 relay stream 处理循环
+	go gc.acceptStreams(session)
+
+	// 后台尝试 P2P 直连（失败自动回退 relay，不影响现有链路）
+	p2pCtx, p2pCancel := context.WithCancel(context.Background())
+	gc.p2pCancel = p2pCancel
+	go gc.p2pLoop(p2pCtx, session)
 
 	return nil
 }
 
-func (gc *GatewayClient) acceptStreams() {
+func (gc *GatewayClient) acceptStreams(session *yamux.Session) {
 	for {
-		gc.mu.Lock()
-		session := gc.session
-		gc.mu.Unlock()
-
-		if session == nil {
-			return
-		}
-
 		stream, err := session.AcceptStream()
 		if err != nil {
 			log.Printf("[GATEWAY] accept stream error: %v", err)
-			gc.Disconnect()
-			go gc.reconnect()
+			if gc.isCurrentSession(session) {
+				gc.Disconnect()
+				go gc.reconnect()
+			}
 			return
 		}
 
@@ -167,7 +185,7 @@ func (gc *GatewayClient) acceptStreams() {
 	}
 }
 
-func (gc *GatewayClient) handleStream(stream net.Conn) {
+func (gc *GatewayClient) handleStream(stream localtunnel.Stream) {
 	defer stream.Close()
 
 	ft, payload, err := localtunnel.ReadTypedFrame(stream)
@@ -190,7 +208,7 @@ func (gc *GatewayClient) handleStream(stream net.Conn) {
 	gc.forwardRequest(stream, req)
 }
 
-func (gc *GatewayClient) forwardRequest(stream net.Conn, req localtunnel.RequestFrame) {
+func (gc *GatewayClient) forwardRequest(stream localtunnel.Stream, req localtunnel.RequestFrame) {
 	modelName := req.ModelID
 	path := req.Path
 	method := req.Method
@@ -361,15 +379,27 @@ func (gc *GatewayClient) sendModelControl(modelName, baseURL string, ft localtun
 // Disconnect 断开网关连接
 func (gc *GatewayClient) Disconnect() {
 	gc.mu.Lock()
-	defer gc.mu.Unlock()
+	cancel := gc.p2pCancel
+	gc.p2pCancel = nil
+	direct := gc.direct
+	gc.direct = nil
+	session := gc.session
+	gc.session = nil
+	conn := gc.conn
+	gc.conn = nil
+	gc.mu.Unlock()
 
-	if gc.session != nil {
-		gc.session.Close()
-		gc.session = nil
+	if cancel != nil {
+		cancel()
 	}
-	if gc.conn != nil {
-		gc.conn.Close()
-		gc.conn = nil
+	if direct != nil {
+		direct.close()
+	}
+	if session != nil {
+		session.Close()
+	}
+	if conn != nil {
+		conn.Close()
 	}
 	log.Printf("[GATEWAY] disconnected")
 }
