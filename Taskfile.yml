@@ -32,6 +32,11 @@ tasks:
     cmds:
       - wails3 dev -config ./build/config.yml -port {{.VITE_PORT}}
 
+  dev:server:
+    summary: Runs the application in development mode (server mode, auto rebuild)
+    cmds:
+      - ./hack/dev-server.sh
+
   setup:docker:
     summary: Builds Docker image for cross-compilation (~800MB download)
     cmds:

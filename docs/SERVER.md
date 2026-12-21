@@ -89,3 +89,33 @@ WAILS_SERVER_HOST=0.0.0.0 WAILS_SERVER_PORT=8080 token-client-server
 > 注意：server 模式当前登录回调只允许本机 / 局域网地址（`localhost`、`127.0.0.0/8`、
 > `10.0.0.0/8`、`172.16.0.0/12`、`192.168.0.0/16`、`169.254.0.0/16`、`::1`、`fc00::/7`、`fe80::/10`）。
 > 如暴露到公网，请放在带鉴权的反向代理后面。
+
+## 开发模式（本地调试）
+
+本地开发可使用启动脚本 `hack/dev-server.sh`（Linux / macOS），构建方式与发布一致
+（`go build -tags server,production -trimpath ...`），并默认监听源码变更，自动重新构建并重启服务：
+
+```bash
+./hack/dev-server.sh
+# 或
+task dev:server
+```
+
+常用参数：
+
+```bash
+./hack/dev-server.sh --no-watch     # 只构建并运行一次，不监听变更
+./hack/dev-server.sh --no-frontend  # 跳过前端构建，复用已有 frontend/dist
+./hack/dev-server.sh --port 8081    # 指定监听端口
+./hack/dev-server.sh --host 0.0.0.0 # 指定监听地址
+./hack/dev-server.sh --help
+```
+
+环境变量：`WAILS_SERVER_HOST`（默认 `127.0.0.1`）、`WAILS_SERVER_PORT`（默认 `8080`）。
+
+说明：
+
+- 需要 Go 与 Node.js / npm；Linux 上需安装 Wails 的 CGO/GTK 构建依赖（同桌面端构建）。
+- 监听源码变更：前端源码变化时重新构建前端；Go 变更时重新编译并重启 server
+  （如已安装 `wails3` CLI，还会自动重新生成前端 bindings，bindings 变化时一并重建前端）。
+  编译失败时保持旧服务运行，等待下次修改。
