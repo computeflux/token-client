@@ -1,5 +1,6 @@
 import Layout from "@/components/Layout";
 import PageRouter from "@/components/PageRouter";
+import ServerApiKeyDialog from "@/components/ServerApiKeyDialog";
 import UpdateNotifier from "@/components/UpdateNotifier";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
@@ -21,6 +22,7 @@ function App() {
                 <Layout>
                   <Toaster />
                   <UpdateNotifier />
+                  <ServerApiKeyDialog />
                   <PageRouter />
                 </Layout>
               </ErrorLogProvider>

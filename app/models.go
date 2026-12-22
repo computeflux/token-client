@@ -84,6 +84,10 @@ func (a *App) getAllModels() []ModelInfo {
 	var gatewayModels []ModelInfo
 	if token != "" {
 		gatewayModels = a.fetchGatewayModels(token)
+		if len(gatewayModels) == 0 && a.getAuthMode() == authModeAPIKey {
+			// API Key 模式下 GQL edge_models 可能不接受平台 API Key，兜底走 /v1/models
+			gatewayModels = a.fetchGatewayModelsWithAPIKey(token)
+		}
 	}
 
 	all := make([]ModelInfo, 0, len(gatewayModels)+len(providerModels)+len(localModels))
@@ -121,14 +125,16 @@ func (a *App) localModels() []ModelInfo {
 
 // fetchGatewayModels 从网关拉取模型列表（token 有效时调用）
 func (a *App) fetchGatewayModels(token string) []ModelInfo {
-	// 先检查 token 是否有效
-	if !a.checkSession(token) {
-		newToken := a.tryRefreshToken()
-		if newToken == "" {
-			a.wailsApp.Logger.Error("GetModels: session expired and refresh failed")
-			return nil
+	// 先检查 token 是否有效（API Key 模式不需要 session 校验/刷新）
+	if a.getAuthMode() != authModeAPIKey {
+		if !a.checkSession(token) {
+			newToken := a.tryRefreshToken()
+			if newToken == "" {
+				a.wailsApp.Logger.Error("GetModels: session expired and refresh failed")
+				return nil
+			}
+			token = newToken
 		}
-		token = newToken
 	}
 
 	query := `query {
@@ -397,6 +403,7 @@ func (a *App) tryRefreshToken() string {
 	a.emit("auth:login", map[string]any{
 		"accessToken":  rt.Token,
 		"refreshToken": a.refreshToken,
+		"authMode":     authModeSession,
 		"user":         a.user,
 	})
 
@@ -408,11 +415,18 @@ func (a *App) tryRefreshToken() string {
 func (a *App) CheckAuth() map[string]any {
 	a.mu.Lock()
 	token := a.accessToken
-	fmt.Print("TOKEN  ", token)
+	mode := a.authMode
 	a.mu.Unlock()
 
 	if token == "" {
 		return map[string]any{"valid": false, "reason": "not logged in"}
+	}
+
+	if mode == authModeAPIKey {
+		if err := validateAPIKeyFunc(token); err != nil {
+			return map[string]any{"valid": false, "reason": err.Error()}
+		}
+		return map[string]any{"valid": true}
 	}
 
 	if !a.checkSession(token) {

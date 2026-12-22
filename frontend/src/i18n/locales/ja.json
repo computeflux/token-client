@@ -73,6 +73,19 @@
     "notLoggedIn": "ログインするとコンピューティング共有機能が使えます",
     "login": "ログイン"
   },
+  "apiKeyLogin": {
+    "title": "API キーでログイン",
+    "description": "現在、localhost/LAN 以外のアドレスからアクセスしているため、リダイレクトログインは利用できません。ComputeFlux API キーを入力すると、すべての機能を直接利用できます。",
+    "label": "ComputeFlux API キー",
+    "placeholder": "API キーを入力",
+    "submit": "ログイン",
+    "submitting": "確認中...",
+    "skip": "後で",
+    "required": "API キーを入力してください",
+    "invalid": "無効な API キー",
+    "success": "API キーでログインしました",
+    "hint": "API キーは ComputeFlux ダッシュボードで作成できます"
+  },
   "computeSharingPage": {
     "title": "コンピューティング共有",
     "notLoggedIn": "ログインしてマイニングリストを表示しモデルを共有",

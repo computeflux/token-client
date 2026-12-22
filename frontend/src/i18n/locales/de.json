@@ -73,6 +73,19 @@
     "notLoggedIn": "Anmelden, um Compute-Sharing freizuschalten",
     "login": "Anmelden"
   },
+  "apiKeyLogin": {
+    "title": "Mit API-Schlüssel anmelden",
+    "description": "Sie greifen nicht über localhost/LAN auf diesen Server zu; die Weiterleitung zur Anmeldung wird dort nicht unterstützt. Geben Sie einen ComputeFlux-API-Schlüssel ein, um alle Funktionen direkt zu nutzen.",
+    "label": "ComputeFlux API-Schlüssel",
+    "placeholder": "API-Schlüssel eingeben",
+    "submit": "Anmelden",
+    "submitting": "Wird geprüft...",
+    "skip": "Später",
+    "required": "Bitte API-Schlüssel eingeben",
+    "invalid": "Ungültiger API-Schlüssel",
+    "success": "Mit API-Schlüssel angemeldet",
+    "hint": "API-Schlüssel im ComputeFlux-Dashboard erstellen"
+  },
   "computeSharingPage": {
     "title": "Compute-Sharing",
     "notLoggedIn": "Anmelden, um Mining-Aufgaben zu sehen und Modelle zu teilen",

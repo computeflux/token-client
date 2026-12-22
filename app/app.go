@@ -34,6 +34,7 @@ type App struct {
 	accessToken  string
 	refreshToken string
 	user         *UserInfo
+	authMode     string
 	authState    string
 	serverOrigin string
 	mu           sync.Mutex
@@ -140,7 +141,7 @@ func (a *App) Startup(wailsApp *application.App, windowRef application.Window) {
 		a.emit("proxy:error", e)
 	}
 
-	if a.accessToken != "" && !a.checkSession(a.accessToken) {
+	if a.accessToken != "" && a.getAuthMode() != authModeAPIKey && !a.checkSession(a.accessToken) {
 		if a.tryRefreshToken() == "" {
 			log.Printf("[AUTH] token expired and refresh failed, clearing state")
 			a.Logout()

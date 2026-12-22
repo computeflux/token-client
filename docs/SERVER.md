@@ -86,8 +86,11 @@ token-client-server
 WAILS_SERVER_HOST=0.0.0.0 WAILS_SERVER_PORT=8080 token-client-server
 ```
 
-> 注意：server 模式当前登录回调只允许本机 / 局域网地址（`localhost`、`127.0.0.0/8`、
+> 注意：server 模式当前跳转登录回调只允许本机 / 局域网地址（`localhost`、`127.0.0.0/8`、
 > `10.0.0.0/8`、`172.16.0.0/12`、`192.168.0.0/16`、`169.254.0.0/16`、`::1`、`fc00::/7`、`fe80::/10`）。
+> 通过非本机 / 非局域网地址访问时，页面会自动弹出 API Key 登录弹窗：填写 ComputeFlux 平台 API Key
+> 即可使用全部功能（校验通过后以 `authMode: apikey` 保存）。弹窗可关闭，关闭后本地模型、厂商 Key 等功能不受影响；
+> 之后可在「算力共享」页的登录横幅重新打开弹窗。
 > 如暴露到公网，请放在带鉴权的反向代理后面。
 
 ## 开发模式（本地调试）
@@ -115,7 +118,8 @@ task dev:server
 
 说明：
 
-- 需要 Go 与 Node.js / npm；Linux 上需安装 Wails 的 CGO/GTK 构建依赖（同桌面端构建）。
+- 需要 Go 与 Node.js / npm；Linux 上需安装 Wails 的 CGO/GTK 构建依赖（同桌面端构建），
+  缺失时脚本会提示安装命令（如 `sudo apt-get install -y libgtk-4-dev libwebkitgtk-6.0-dev libsoup-3.0-dev libglib2.0-dev libadwaita-1-dev pkg-config`）。
 - 监听源码变更：前端源码变化时重新构建前端；Go 变更时重新编译并重启 server
   （如已安装 `wails3` CLI，还会自动重新生成前端 bindings，bindings 变化时一并重建前端）。
   编译失败时保持旧服务运行，等待下次修改。

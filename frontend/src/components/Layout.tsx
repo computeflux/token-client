@@ -1,6 +1,7 @@
 import AppHeader from "@/components/AppHeader";
 import ResizeHandles from "@/components/ResizeHandles";
 import Sidebar from "@/components/Sidebar";
+import { useAuth } from "@/contexts/AuthContext";
 import { cn } from "@/lib/utils";
 import type React from "react";
 import { useEffect, useState } from "react";
@@ -11,6 +12,7 @@ interface LayoutProps {
 }
 
 const Layout: React.FC<LayoutProps> = ({ children }) => {
+  const { serverMode } = useAuth();
   const [isLinux, setIsLinux] = useState(false);
 
   useEffect(() => {
@@ -26,7 +28,8 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
     <div
       className={cn(
         "flex h-screen overflow-hidden",
-        isLinux && "border border-window-border shadow-2xl",
+        isLinux && "shadow-2xl",
+        isLinux && !serverMode && "border border-window-border",
       )}
     >
       {/* 原生 resize 手柄（最小宽高由 Go 端 MinWidth/MinHeight 约束） */}

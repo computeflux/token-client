@@ -5,6 +5,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 
 	"token-wails/app/pkg/proxy"
@@ -161,11 +162,14 @@ func (a *App) SetModelBackend(modelName string, backend BackendType, url string,
 		if providerType == 0 {
 			// 本地模型：已登录时必须已在网关注册且激活，未激活注册进握手会导致整条连接被拒；
 			// 未登录（免登录模式）时跳过该检查，仅本地转发可用。
-			if a.getAccessToken() != "" && !a.fetchActiveModels()[modelName] {
-				msg := "model not registered or inactive on gateway"
-				log.Printf("[CONFIG] %s: %s", modelName, msg)
-				result["error"] = msg
-				return result
+			if a.getAccessToken() != "" {
+				activeModels := a.fetchActiveModels()
+				if activeModels != nil && !activeModels[modelName] {
+					msg := "model not registered or inactive on gateway"
+					log.Printf("[CONFIG] %s: %s", modelName, msg)
+					result["error"] = msg
+					return result
+				}
 			}
 			// 本地模型：再检查可用性
 			available, err := proxy.CheckModelAvailable(modelName, string(backend), url)
@@ -245,14 +249,80 @@ func (a *App) restoreProxies() {
 	}
 }
 
+// fetchGatewayModelsWithAPIKey 在 API Key 模式下通过平台 /v1/models 获取可用模型，
+// 作为 GQL edge_models 不接受平台 API Key 时的兜底。
+func (a *App) fetchGatewayModelsWithAPIKey(apiKey string) []ModelInfo {
+	spec, ok := proxy.GetProviderSpec(computeFluxProviderID)
+	if !ok {
+		return nil
+	}
+	names, err := proxy.FetchProviderModelNames(spec, apiKey)
+	if err != nil {
+		if a.wailsApp != nil {
+			a.wailsApp.Logger.Error("GetModels (API key) fetch error: " + err.Error())
+		}
+		return nil
+	}
+	models := make([]ModelInfo, 0, len(names))
+	for _, raw := range names {
+		name := strings.TrimSpace(raw)
+		if name == "" {
+			continue
+		}
+		if !strings.HasPrefix(name, spec.Prefix) {
+			name = spec.Prefix + name
+		}
+		displayName := strings.TrimPrefix(name, spec.Prefix)
+		models = append(models, ModelInfo{
+			ID:           int64(len(models) + 1),
+			Name:         name,
+			DisplayName:  displayName,
+			ProviderName: spec.Name,
+			ModelID:      displayName,
+			ProviderID:   int64(spec.ID),
+			IsActive:     true,
+			ProviderType: int64(spec.ID),
+			URI:          spec.DefaultBaseURL,
+			Source:       "gateway",
+		})
+	}
+	return models
+}
+
 // fetchActiveModels 从网关拉取已激活的模型集合（name / modelId / displayName）。
 // 拉取失败时返回空集合，此时所有本地模型都会被跳过。
 func (a *App) fetchActiveModels() map[string]bool {
 	a.mu.Lock()
 	token := a.accessToken
+	mode := a.authMode
 	a.mu.Unlock()
 	if token == "" {
 		return nil
+	}
+	if mode == authModeAPIKey {
+		models := a.fetchGatewayModelsWithAPIKey(token)
+		if len(models) == 0 {
+			return nil
+		}
+		m := make(map[string]bool, len(models)*2)
+		for _, model := range models {
+			if model.Name != "" {
+				m[model.Name] = true
+			}
+			if model.ModelID != "" {
+				m[model.ModelID] = true
+			}
+			if model.DisplayName != "" {
+				m[model.DisplayName] = true
+				for prefix := range providerPrefixMap {
+					if strings.HasPrefix(model.DisplayName, prefix) {
+						m[strings.TrimPrefix(model.DisplayName, prefix)] = true
+						break
+					}
+				}
+			}
+		}
+		return m
 	}
 	m, err := proxy.FetchGatewayModels(defaultAPIBaseURL, token)
 	if err != nil {

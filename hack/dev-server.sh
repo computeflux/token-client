@@ -122,6 +122,24 @@ require_command() {
   fi
 }
 
+check_linux_build_deps() {
+  # Wails 的 Linux 构建（含 server 模式）需要这些 pkg-config 开发库（见 release.yml）。
+  if [ "$(uname -s 2>/dev/null || echo unknown)" != "Linux" ]; then
+    return 0
+  fi
+  if ! command -v pkg-config >/dev/null 2>&1; then
+    echo "ERROR: pkg-config not found; install it first." >&2
+    exit 1
+  fi
+  if ! pkg-config --exists gtk4 webkitgtk-6.0 libsoup-3.0 gio-unix-2.0 glib-2.0 2>/dev/null; then
+    echo "ERROR: missing Wails Linux build dependencies (pkg-config: gtk4 webkitgtk-6.0 libsoup-3.0 gio-unix-2.0 glib-2.0)." >&2
+    echo "  Debian/Ubuntu:" >&2
+    echo "    sudo apt-get install -y libgtk-4-dev libwebkitgtk-6.0-dev libsoup-3.0-dev libglib2.0-dev libadwaita-1-dev pkg-config" >&2
+    echo "  See .github/workflows/release.yml for the full dependency list." >&2
+    exit 1
+  fi
+}
+
 generate_bindings() {
   if [ "$BUILD_FRONTEND" != "1" ]; then
     return 0
@@ -186,6 +204,7 @@ changed_frontend_files() {
 }
 
 require_command go "请先安装 Go。"
+check_linux_build_deps
 if [ "$BUILD_FRONTEND" = "1" ]; then
   require_command "$PKG" "请先安装 Node.js / npm，或设置 NPM 指定包管理器。"
 fi

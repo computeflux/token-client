@@ -10,6 +10,13 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"token-wails/app/pkg/proxy"
+)
+
+const (
+	authModeSession = "session"
+	authModeAPIKey  = "apikey"
 )
 
 type UserInfo struct {
@@ -24,6 +31,14 @@ type authData struct {
 	AccessToken  string    `json:"access_token"`
 	RefreshToken string    `json:"refresh_token"`
 	User         *UserInfo `json:"user"`
+	AuthMode     string    `json:"auth_mode,omitempty"`
+}
+
+// getAuthMode 返回当前凭据模式："" 未登录 / session 登录会话 / apikey 平台 API Key。
+func (a *App) getAuthMode() string {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.authMode
 }
 
 // ── 持久化 ──────────────────────────────────────────────────
@@ -44,6 +59,7 @@ func (a *App) saveAuth() {
 		AccessToken:  a.accessToken,
 		RefreshToken: a.refreshToken,
 		User:         a.user,
+		AuthMode:     a.authMode,
 	}
 	a.mu.Unlock()
 
@@ -68,22 +84,32 @@ func (a *App) loadAuth() {
 		return
 	}
 
+	mode := data.AuthMode
+	if mode == "" && data.AccessToken != "" {
+		// 兼容旧版 auth.json（仅存登录 token）
+		mode = authModeSession
+	}
+
 	a.mu.Lock()
 	a.accessToken = data.AccessToken
 	a.refreshToken = data.RefreshToken
 	a.user = data.User
+	a.authMode = mode
+	token, refresh := a.accessToken, a.refreshToken
+	user := a.user
 	a.mu.Unlock()
 
 	// 通知前端恢复登录状态
-	if a.wailsApp != nil && a.user != nil {
+	if a.wailsApp != nil && user != nil {
 		a.emit("auth:login", map[string]interface{}{
-			"accessToken":  a.accessToken,
-			"refreshToken": a.refreshToken,
+			"accessToken":  token,
+			"refreshToken": refresh,
+			"authMode":     mode,
 			"user": map[string]interface{}{
-				"username":      a.user.Username,
-				"address":       a.user.Address,
-				"logo":          a.user.Logo,
-				"walletAddress": a.user.WalletAddress,
+				"username":      user.Username,
+				"address":       user.Address,
+				"logo":          user.Logo,
+				"walletAddress": user.WalletAddress,
 			},
 		})
 	}
@@ -209,6 +235,7 @@ func (a *App) processAuthCallback(rawURL string) error {
 	a.accessToken = accessToken
 	a.refreshToken = refreshToken
 	a.user = user
+	a.authMode = authModeSession
 	a.mu.Unlock()
 
 	a.saveAuth()
@@ -217,6 +244,7 @@ func (a *App) processAuthCallback(rawURL string) error {
 	a.emit("auth:login", map[string]interface{}{
 		"accessToken":  accessToken,
 		"refreshToken": refreshToken,
+		"authMode":     authModeSession,
 		"user": map[string]interface{}{
 			"username":      username,
 			"address":       address,
@@ -242,6 +270,66 @@ func qval2(q url.Values, keys ...string) string {
 	return ""
 }
 
+// validateAPIKeyFunc 校验 ComputeFlux 平台 API Key；测试可替换。
+var validateAPIKeyFunc = func(apiKey string) error {
+	spec, ok := proxy.GetProviderSpec(computeFluxProviderID)
+	if !ok {
+		return fmt.Errorf("ComputeFlux provider not configured")
+	}
+	if _, err := proxy.FetchProviderModelNames(spec, apiKey); err != nil {
+		return fmt.Errorf("invalid API key (%v)", err)
+	}
+	return nil
+}
+
+// LoginWithAPIKey 使用 ComputeFlux 平台 API Key 登录（authMode = "apikey"）。
+// server 模式从非局域网地址访问时，dapp 登录回调仅允许本机/局域网地址，
+// 此时可用平台 API Key 作为凭据直接使用全部功能。
+func (a *App) LoginWithAPIKey(apiKey string) map[string]interface{} {
+	apiKey = strings.TrimSpace(apiKey)
+	if apiKey == "" {
+		return map[string]interface{}{"ok": false, "error": "API key is required"}
+	}
+	if err := validateAPIKeyFunc(apiKey); err != nil {
+		log.Printf("[AUTH] API key validation failed: %v", err)
+		return map[string]interface{}{"ok": false, "error": err.Error()}
+	}
+
+	a.clearAuth()
+
+	user := &UserInfo{Username: "API Key"}
+	a.mu.Lock()
+	a.authState = ""
+	a.accessToken = apiKey
+	a.refreshToken = ""
+	a.user = user
+	a.authMode = authModeAPIKey
+	a.mu.Unlock()
+
+	a.saveAuth()
+	a.InvalidateModelsCache()
+
+	a.emit("auth:login", map[string]interface{}{
+		"accessToken":  apiKey,
+		"refreshToken": "",
+		"authMode":     authModeAPIKey,
+		"user": map[string]interface{}{
+			"username":      user.Username,
+			"address":       user.Address,
+			"logo":          user.Logo,
+			"walletAddress": user.WalletAddress,
+		},
+	})
+	log.Printf("[AUTH] login success with API key, authMode=%s", authModeAPIKey)
+	return map[string]interface{}{
+		"ok":          true,
+		"loggedIn":    true,
+		"authMode":    authModeAPIKey,
+		"accessToken": apiKey,
+		"user":        user,
+	}
+}
+
 // ── GetAuthStatus / GetUserInfo ─────────────────────────────
 
 func (a *App) getAccessToken() string {
@@ -258,6 +346,8 @@ func (a *App) GetAuthStatus() map[string]interface{} {
 		"loggedIn":     a.accessToken != "",
 		"accessToken":  a.accessToken,
 		"refreshToken": a.refreshToken,
+		"authMode":     a.authMode,
+		"serverMode":   isServerMode(),
 	}
 
 	if a.user != nil {
@@ -300,6 +390,7 @@ func (a *App) Logout() {
 	a.accessToken = ""
 	a.refreshToken = ""
 	a.user = nil
+	a.authMode = ""
 	a.mu.Unlock()
 
 	// 登录失效/登出时停止代理并断开网关，但保留 model_backends.json

@@ -73,6 +73,19 @@
     "notLoggedIn": "登录后可解锁算力共享功能",
     "login": "登录"
   },
+  "apiKeyLogin": {
+    "title": "使用 API Key 登录",
+    "description": "当前通过非局域网地址访问，浏览器跳转登录仅支持本机或局域网地址。填写 ComputeFlux API Key 即可直接使用全部功能。",
+    "label": "ComputeFlux API Key",
+    "placeholder": "输入 API Key",
+    "submit": "登录",
+    "submitting": "验证中...",
+    "skip": "稍后再说",
+    "required": "请输入 API Key",
+    "invalid": "API Key 无效",
+    "success": "API Key 登录成功",
+    "hint": "可在 ComputeFlux 控制台创建 API Key"
+  },
   "computeSharingPage": {
     "title": "算力共享",
     "notLoggedIn": "登录后查看挖矿列表并共享模型",

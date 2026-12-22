@@ -73,6 +73,19 @@
     "notLoggedIn": "Login to unlock compute sharing",
     "login": "Login"
   },
+  "apiKeyLogin": {
+    "title": "Sign in with API Key",
+    "description": "You are accessing this server from outside localhost/LAN, where redirect login is not supported. Enter a ComputeFlux API key to use all features directly.",
+    "label": "ComputeFlux API Key",
+    "placeholder": "Enter API Key",
+    "submit": "Sign in",
+    "submitting": "Verifying...",
+    "skip": "Later",
+    "required": "Please enter an API key",
+    "invalid": "Invalid API key",
+    "success": "Signed in with API key",
+    "hint": "Create an API key in the ComputeFlux dashboard"
+  },
   "computeSharingPage": {
     "title": "Compute Sharing",
     "notLoggedIn": "Login to view mining tasks and share models",

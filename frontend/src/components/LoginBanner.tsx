@@ -1,6 +1,7 @@
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
+import { isLocalPage } from "@/lib/localNetwork";
 import { Link2Icon, XIcon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -9,12 +10,16 @@ import { toast } from "sonner";
 // LoginBanner 未登录时的软提示横幅（登录非必须，仅算力共享页需要登录，故只在 ComputeSharing 展示）
 export default function LoginBanner() {
   const { t } = useTranslation();
-  const { loggedIn, loading, startLogin } = useAuth();
+  const { loggedIn, loading, startLogin, serverMode, openApiKeyDialog } = useAuth();
   const [dismissed, setDismissed] = useState(false);
 
   if (loggedIn || dismissed) return null;
 
   const handleLogin = async () => {
+    if (serverMode && !isLocalPage()) {
+      openApiKeyDialog();
+      return;
+    }
     try {
       const redirecting = await startLogin("");
       if (!redirecting) {

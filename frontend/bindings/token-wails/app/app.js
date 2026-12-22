@@ -373,6 +373,19 @@ export function IsModelProxyRunning(modelName) {
 }
 
 /**
+ * LoginWithAPIKey 使用 ComputeFlux 平台 API Key 登录（authMode = "apikey"）。
+ * server 模式从非局域网地址访问时，dapp 登录回调仅允许本机/局域网地址，
+ * 此时可用平台 API Key 作为凭据直接使用全部功能。
+ * @param {string} apiKey
+ * @returns {$CancellablePromise<{ [_ in string]?: any }>}
+ */
+export function LoginWithAPIKey(apiKey) {
+    return $Call.ByID(1058529560, apiKey).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType0($result);
+    }));
+}
+
+/**
  * @returns {$CancellablePromise<void>}
  */
 export function Logout() {

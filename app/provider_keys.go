@@ -13,6 +13,9 @@ import (
 	"token-wails/app/pkg/proxy"
 )
 
+// computeFluxProviderID ComputeFlux 平台厂商 ID（与 provider_registry 中的 65535 一致）。
+const computeFluxProviderID uint16 = 65535
+
 // ProviderKeyConfig 厂商 key 配置（支持同一厂商配置多个不同账号/套餐 Key）
 type ProviderKeyConfig struct {
 	ID           string `json:"id"`
@@ -107,7 +110,7 @@ func (a *App) GetAvailableProviders() []proxy.ProviderSpec {
 		if p.ID == 0 {
 			continue
 		}
-		if p.ID == 65535 {
+		if p.ID == computeFluxProviderID {
 			computeFlux = p
 			continue
 		}
