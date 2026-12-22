@@ -1,7 +1,7 @@
 package app
 
 import (
-	"log"
+	"time"
 
 	"token-wails/app/pkg/proxy"
 )
@@ -33,7 +33,17 @@ func (a *App) gatewayMonitor() {
 	// 初始状态
 	a.emitGatewayStatus()
 
-	// 这里可以通过 ticker 监听，但当前由 reconnect / RegisterModel 内部驱动
-	// 简单起见，在连接变化时由调用方手动触发
-	log.Printf("[GATEWAY] monitor started")
+	last := gatewayClient.GetGatewayStatus()
+	ticker := time.NewTicker(2 * time.Second)
+	defer ticker.Stop()
+	for range ticker.C {
+		cur := gatewayClient.GetGatewayStatus()
+		if cur == last {
+			continue
+		}
+		last = cur
+		if a.wailsApp != nil {
+			a.wailsApp.Event.Emit("gateway:status", cur)
+		}
+	}
 }

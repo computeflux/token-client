@@ -9,7 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { GetModels, GetProxyStatus } from "../../bindings/token-wails/app/app.js";
+import { GetGatewayStatus, GetModels, GetProxyStatus } from "../../bindings/token-wails/app/app.js";
 
 export interface ModelItem {
   id: number;
@@ -34,6 +34,13 @@ export interface ModelItem {
   source: string; // "gateway" | "local"
 }
 
+export interface GatewayStatus {
+  connected: boolean;
+  address: string;
+  reconnecting: boolean;
+  modelCount: number;
+}
+
 interface ModelsContextType {
   models: ModelItem[];
   loading: boolean;
@@ -45,6 +52,7 @@ interface ModelsContextType {
   runningProxies: Set<string>;
   proxyAvailable: Set<string>;
   forwardingStartTimes: Record<string, number>;
+  gatewayStatus: GatewayStatus | null;
 }
 
 const ModelsContext = createContext<ModelsContextType | undefined>(undefined);
@@ -63,6 +71,7 @@ export const ModelsProvider: React.FC<{ children: ReactNode }> = ({ children }) 
   const [runningProxies, setRunningProxies] = useState<Set<string>>(new Set());
   const [proxyAvailable, setProxyAvailable] = useState<Set<string>>(new Set());
   const [forwardingStartTimes, setForwardingStartTimes] = useState<Record<string, number>>({});
+  const [gatewayStatus, setGatewayStatus] = useState<GatewayStatus | null>(null);
 
   const runningProxiesRef = useRef(runningProxies);
   const proxyAvailableRef = useRef(proxyAvailable);
@@ -145,9 +154,19 @@ export const ModelsProvider: React.FC<{ children: ReactNode }> = ({ children }) 
     }
   }, [updateProxyStatus]);
 
+  const refreshGatewayStatus = useCallback(async () => {
+    try {
+      const status = (await GetGatewayStatus()) as unknown as GatewayStatus | null;
+      setGatewayStatus(status ?? null);
+    } catch {
+      // silently ignore errors when refreshing gateway status
+    }
+  }, []);
+
   useEffect(() => {
     refresh();
-  }, [refresh]);
+    refreshGatewayStatus();
+  }, [refresh, refreshGatewayStatus]);
 
   // 每 5 分钟刷新一次模型列表
   useEffect(() => {
@@ -169,6 +188,24 @@ export const ModelsProvider: React.FC<{ children: ReactNode }> = ({ children }) 
     return unlisten;
   }, [refreshRunningProxies]);
 
+  // 监听网关连接状态推送
+  useEffect(() => {
+    // @ts-ignore v3 custom event types
+    const unlisten = Events.On("gateway:status", (payload: unknown) => {
+      const raw = payload as { data?: GatewayStatus } | GatewayStatus | null;
+      const status =
+        raw && typeof raw === "object" && "data" in raw && raw.data
+          ? raw.data
+          : (raw as GatewayStatus | null);
+      if (status && typeof status === "object" && "connected" in status) {
+        setGatewayStatus(status as GatewayStatus);
+      } else {
+        refreshGatewayStatus();
+      }
+    });
+    return unlisten;
+  }, [refreshGatewayStatus]);
+
   // 登录/登出后刷新模型列表（登录后拉取网关模型，登出后回退本地模型）
   useEffect(() => {
     // @ts-ignore v3 custom event types
@@ -189,9 +226,10 @@ export const ModelsProvider: React.FC<{ children: ReactNode }> = ({ children }) 
   useEffect(() => {
     const interval = setInterval(() => {
       refreshRunningProxies();
+      refreshGatewayStatus();
     }, 15000);
     return () => clearInterval(interval);
-  }, [refreshRunningProxies]);
+  }, [refreshRunningProxies, refreshGatewayStatus]);
 
   const selectModel = useCallback((model: ModelItem | null) => {
     setSelectedModel(model);
@@ -210,6 +248,7 @@ export const ModelsProvider: React.FC<{ children: ReactNode }> = ({ children }) 
         runningProxies,
         proxyAvailable,
         forwardingStartTimes,
+        gatewayStatus,
       }}
     >
       {children}

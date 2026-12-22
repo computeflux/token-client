@@ -127,6 +127,7 @@ export default function ModelDetail() {
     runningProxies,
     proxyAvailable,
     forwardingStartTimes,
+    gatewayStatus,
   } = useModels();
   const m = selectedModel;
   const [activeTab, setActiveTab] = useState<string>("ollama");
@@ -216,6 +217,10 @@ export default function ModelDetail() {
 
   const forwardingActive = m ? runningProxies.has(m.name) : false;
   const forwardingAvailable = m ? proxyAvailable.has(m.name) : false;
+  const gatewayDisconnected = !!gatewayStatus && !gatewayStatus.connected;
+  const gatewayStatusText = gatewayStatus?.reconnecting
+    ? t("modelDetail.reconnecting")
+    : t("dashboard.disconnected");
 
   const handleSave = async (backend: string, url: string, enabled: boolean) => {
     if (!m) return { running: false, error: "" };
@@ -393,11 +398,13 @@ export default function ModelDetail() {
           disabled={saving}
           onClick={handleToggleForwarding}
         >
-          {forwardingActive && forwardingAvailable ? (
+          {forwardingActive && forwardingAvailable && !gatewayDisconnected ? (
             <>
               <SquareIcon data-icon="inline-start" />
               <span className="tabular-nums">{formatDuration(elapsed)}</span>
             </>
+          ) : forwardingActive && gatewayDisconnected ? (
+            gatewayStatusText
           ) : forwardingActive ? (
             t("modelDetail.reconnecting")
           ) : current.enabled ? (
@@ -519,7 +526,7 @@ export default function ModelDetail() {
 
           {/* Status */}
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            {forwardingActive && forwardingAvailable ? (
+            {forwardingActive && forwardingAvailable && !gatewayDisconnected ? (
               <>
                 <span className="size-2 shrink-0 rounded-full bg-success" aria-hidden />
                 <span>
@@ -528,6 +535,11 @@ export default function ModelDetail() {
                     url: current.url,
                   })}
                 </span>
+              </>
+            ) : forwardingActive && gatewayDisconnected ? (
+              <>
+                <span className="size-2 shrink-0 rounded-full bg-warning" aria-hidden />
+                <span>{gatewayStatusText}</span>
               </>
             ) : forwardingActive ? (
               <>
@@ -549,8 +561,16 @@ export default function ModelDetail() {
         </CardContent>
 
         <CardFooter className="justify-end">
-          <Badge variant={isRunning ? "success" : "secondary"}>
-            {isRunning ? t("dashboard.connected") : t("modelDetail.forwardingDisabled")}
+          <Badge
+            variant={
+              isRunning && !gatewayDisconnected ? "success" : isRunning ? "warning" : "secondary"
+            }
+          >
+            {isRunning && !gatewayDisconnected
+              ? t("dashboard.connected")
+              : isRunning
+                ? gatewayStatusText
+                : t("modelDetail.forwardingDisabled")}
           </Badge>
         </CardFooter>
       </Card>

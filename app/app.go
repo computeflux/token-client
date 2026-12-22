@@ -53,6 +53,7 @@ func init() {
 	application.RegisterEvent[struct{}]("auth:logout")
 	application.RegisterEvent[struct{}]("proxy:changed")
 	application.RegisterEvent[errlog.Entry]("proxy:error")
+	application.RegisterEvent[proxy.GatewayStatus]("gateway:status")
 }
 
 type RelayServer struct {
@@ -155,6 +156,7 @@ func (a *App) Startup(wailsApp *application.App, windowRef application.Window) {
 	a.restoreProxies()
 	a.startRelay()
 	proxyManager.StartHealthCheck()
+	go a.gatewayMonitor()
 
 	// Enable sleep prevention by default (proxy service needs to stay alive)
 	a.SetPreventSleep(true)

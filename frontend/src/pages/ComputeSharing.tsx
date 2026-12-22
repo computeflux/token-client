@@ -478,7 +478,7 @@ export default function ComputeSharing() {
                       <span>{formatContextLength(model.contextLength)}</span>
                       <span aria-hidden>·</span>
                       <span className="font-mono">
-                        {`$${formatPrice(model.inPrice / 10000)} / $${formatPrice(model.outPrice / 10000)}`}
+                        {`$${formatPrice(model.inPrice / 1000000)} / $${formatPrice(model.outPrice / 1000000)}`}
                       </span>
                     </div>
                   </div>

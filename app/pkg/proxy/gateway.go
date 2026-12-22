@@ -29,6 +29,9 @@ type GatewayClient struct {
 	baseURL       string
 	models        map[string]string // modelName -> localURL
 	reconnecting  bool
+	connectedAt   time.Time
+	nextBackoff   time.Duration
+	reconnectGen  uint64
 	TokenProvider func() string // 获取登录 token（可选）
 
 	p2pCancel context.CancelFunc
@@ -155,6 +158,7 @@ func (gc *GatewayClient) Connect() error {
 	gc.conn = conn
 	gc.session = session
 	gc.reconnecting = false
+	gc.connectedAt = time.Now()
 
 	log.Printf("[GATEWAY] connected to %s, registered %d models", gc.addr, len(modelIDs))
 
@@ -174,7 +178,29 @@ func (gc *GatewayClient) acceptStreams(session *yamux.Session) {
 		stream, err := session.AcceptStream()
 		if err != nil {
 			log.Printf("[GATEWAY] accept stream error: %v", err)
-			if gc.isCurrentSession(session) {
+			gc.mu.Lock()
+			current := gc.session == session
+			lived := time.Duration(0)
+			if current && !gc.connectedAt.IsZero() {
+				lived = time.Since(gc.connectedAt)
+			}
+			if current && lived < 10*time.Second {
+				// 握手后立刻被远端断开：多为凭据失效或模型已在网关侧注册。
+				// yamux 建会话不会等远端确认，因此这里要指数退避，避免每 2s 重连风暴。
+				if gc.nextBackoff < 2*time.Second {
+					gc.nextBackoff = 2 * time.Second
+				} else {
+					gc.nextBackoff *= 2
+					if gc.nextBackoff > 60*time.Second {
+						gc.nextBackoff = 60 * time.Second
+					}
+				}
+				log.Printf("[GATEWAY] connection closed by remote after %v — handshake likely rejected (invalid/expired API key or model already registered on gateway)", lived)
+			} else if current {
+				gc.nextBackoff = 0
+			}
+			gc.mu.Unlock()
+			if current {
 				gc.Disconnect()
 				go gc.reconnect()
 			}
@@ -187,6 +213,11 @@ func (gc *GatewayClient) acceptStreams(session *yamux.Session) {
 
 func (gc *GatewayClient) handleStream(stream localtunnel.Stream) {
 	defer stream.Close()
+
+	// 网关主动打开流说明握手已被接受，重置退避。
+	gc.mu.Lock()
+	gc.nextBackoff = 0
+	gc.mu.Unlock()
 
 	ft, payload, err := localtunnel.ReadTypedFrame(stream)
 	if err != nil {
@@ -405,10 +436,27 @@ func (gc *GatewayClient) Disconnect() {
 }
 
 func (gc *GatewayClient) reconnect() {
+	gc.mu.Lock()
+	if gc.reconnecting {
+		gc.mu.Unlock()
+		return
+	}
 	gc.reconnecting = true
-	defer func() { gc.reconnecting = false }()
+	gc.reconnectGen++
+	gen := gc.reconnectGen
+	backoff := gc.nextBackoff
+	if backoff < 2*time.Second {
+		backoff = 2 * time.Second
+	}
+	gc.mu.Unlock()
+	defer func() {
+		gc.mu.Lock()
+		if gc.reconnectGen == gen {
+			gc.reconnecting = false
+		}
+		gc.mu.Unlock()
+	}()
 
-	backoff := 2 * time.Second
 	maxBackoff := 60 * time.Second
 
 	for {
@@ -435,6 +483,9 @@ func (gc *GatewayClient) reconnect() {
 
 		err := gc.Connect()
 		if err == nil {
+			gc.mu.Lock()
+			gc.nextBackoff = backoff
+			gc.mu.Unlock()
 			return
 		}
 		log.Printf("[GATEWAY] reconnect failed: %v", err)
@@ -446,6 +497,9 @@ func (gc *GatewayClient) reconnect() {
 		if backoff > maxBackoff {
 			backoff = maxBackoff
 		}
+		gc.mu.Lock()
+		gc.nextBackoff = backoff
+		gc.mu.Unlock()
 	}
 }
 

@@ -17,6 +17,11 @@ export const AuthLogin = "auth:login";
 export const AuthLogout = "auth:logout";
 
 /**
+ * Name of the custom event "gateway:status".
+ */
+export const GatewayStatus = "gateway:status";
+
+/**
  * Name of the custom event "proxy:changed".
  */
 export const ProxyChanged = "proxy:changed";
